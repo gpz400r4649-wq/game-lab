@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {TOWN_PARTS,houseGarage,townLocal,visitorParking} from './town3d.js?v=20261127c';
+import {TOWN_PARTS,houseGarage,townDrivewayProfile,townLocal,visitorParking} from './town3d.js?v=20261130a';
 import {makeCarModel,updateCarModel} from './race-model3d.js?v=20261125g';
 import {MAX_PARTS} from './limits3d.js?v=20261119d';
 
@@ -44,7 +44,10 @@ export function makeTownModel(part,preview){
   return group;
  }
  const house=kind==='house'?houseGarage(part):null,visitors=visitorParking(part);
- if(part.townDriveway)box(asphalt,house?.garageX??visitors?.x??0,.155,-(d+part.townDriveway)/2,house?house.garageWidth-.18:visitors?.width??Math.min(4,w),.065,part.townDriveway+.04);
+ if(part.townDriveway){
+  const driveway=townDrivewayProfile(part);
+  box(asphalt,driveway.x,.155,-(d+part.townDriveway)/2,driveway.width,.065,part.townDriveway+.04);
+ }
  if(visitors){
   const {x,width,slots}=visitors;
   box(asphalt,x,.055,0,width,.11,d);

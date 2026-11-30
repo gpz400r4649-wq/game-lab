@@ -546,33 +546,36 @@ export function roadVertex(point,offset,half){
 export function roadBarrierOffset(road,side,point){return side*(roadHalfWidth(road,point)-.12);}
 
 // Keep lines and sidewalk surfaces outside overlapping pavement at the same level.
-export function createRoadOpenings(roads,half,sectionsFor=createRoadSectionQuery(roads)){
+export function createRoadOpenings(roads,half,sectionsFor=createRoadSectionQuery(roads),entrances=[]){
  const cell=16,buckets=new Map(),long=[],triangles=[];
+ function addTriangle(p,q,r,id,span,entrance=false){
+  const ux=q.x-p.x,uz=q.z-p.z,vx=r.x-p.x,vz=r.z-p.z,det=ux*vz-uz*vx;
+  if(Math.abs(det)<1e-8)return;
+  const t={id,span,entrance,p,ux,uz,vx,vz,det,uy:q.y-p.y,vy:r.y-p.y,minX:Math.min(p.x,q.x,r.x),maxX:Math.max(p.x,q.x,r.x),minZ:Math.min(p.z,q.z,r.z),maxZ:Math.max(p.z,q.z,r.z)};
+  triangles.push(t);
+  const left=Math.floor(t.minX/cell),right=Math.floor(t.maxX/cell),near=Math.floor(t.minZ/cell),far=Math.floor(t.maxZ/cell);
+  if((right-left+1)*(far-near+1)>64){long.push(t);return;}
+  for(let x=left;x<=right;x++)for(let z=near;z<=far;z++){
+   const key=x+':'+z;
+   if(!buckets.has(key))buckets.set(key,[]);
+   buckets.get(key).push(t);
+  }
+ }
  for(const road of roads){
   const sections=sectionsFor(road);
   const sides=sections.map(point=>{const radius=roadHalfWidth(road,point);return [roadVertex(point,-radius,half),roadVertex(point,radius,half)];});
   for(let i=1;i<sides.length;i++){
    const [a,b]=sides[i-1],[d,c]=sides[i];
-   for(const [p,q,r] of [[a,b,c],[a,c,d]]){
-    const ux=q.x-p.x,uz=q.z-p.z,vx=r.x-p.x,vz=r.z-p.z,det=ux*vz-uz*vx;
-    if(Math.abs(det)<1e-8)continue;
-    const t={id:road.id,span:i,p,ux,uz,vx,vz,det,uy:q.y-p.y,vy:r.y-p.y,minX:Math.min(p.x,q.x,r.x),maxX:Math.max(p.x,q.x,r.x),minZ:Math.min(p.z,q.z,r.z),maxZ:Math.max(p.z,q.z,r.z)};
-    triangles.push(t);
-    const left=Math.floor(t.minX/cell),right=Math.floor(t.maxX/cell),near=Math.floor(t.minZ/cell),far=Math.floor(t.maxZ/cell);
-    if((right-left+1)*(far-near+1)>64){long.push(t);continue;}
-    for(let x=left;x<=right;x++)for(let z=near;z<=far;z++){
-     const key=x+':'+z;
-     if(!buckets.has(key))buckets.set(key,[]);
-     buckets.get(key).push(t);
-    }
-   }
+   addTriangle(a,b,c,road.id,i);addTriangle(a,c,d,road.id,i);
   }
  }
+ for(const {id,polygon:[a,b,c,d]} of entrances){addTriangle(a,b,c,id,null,true);addTriangle(a,c,d,id,null,true);}
  function coordinates(t,point){
   const x=point.x-t.p.x,z=point.z-t.p.z;
   const u=(x*t.vz-z*t.vx)/t.det,v=(t.ux*z-t.uz*x)/t.det;
   const height=(point.y||0)-(t.p.y+u*t.uy+v*t.vy);
-  return [u,v,1-u-v,.25+height,.25-height];
+  const clearance=t.entrance ? .85 : .25;
+  return [u,v,1-u-v,clearance+height,clearance-height];
  }
  function candidatesFor(points){
   const minX=Math.min(...points.map(p=>p.x)),maxX=Math.max(...points.map(p=>p.x));
@@ -585,10 +588,11 @@ export function createRoadOpenings(roads,half,sectionsFor=createRoadSectionQuery
   }
   return [...candidates].filter(t=>maxX>=t.minX&&minX<=t.maxX&&maxZ>=t.minZ&&minZ<=t.maxZ);
  }
- const openings=(id,a,b,span)=>{
+ const openings=(id,a,b,span,includeEntrances=false)=>{
   const cuts=[];
   for(const t of candidatesFor([a,b])){
-   if(t.id===id&&(span===undefined||t.span===span))continue;
+   if(t.entrance&&(!includeEntrances||t.id!==id))continue;
+   if(!t.entrance&&t.id===id&&(span===undefined||t.span===span))continue;
     const first=coordinates(t,a),last=coordinates(t,b);
     let start=0,end=1;
     for(let i=0;i<first.length&&start<end;i++){
@@ -610,7 +614,7 @@ export function createRoadOpenings(roads,half,sectionsFor=createRoadSectionQuery
  openings.outsideOwnPavement=(id,polygon)=>{
   let pieces=[polygon];
   for(const t of candidatesFor(polygon)){
-   if(t.id!==id)continue;
+   if(t.entrance||t.id!==id)continue;
    pieces=pieces.flatMap(piece=>subtractPavementTriangle(piece,point=>coordinates(t,point)));
    if(!pieces.length)break;
   }
@@ -651,11 +655,11 @@ function subtractPavementTriangle(polygon,coordinates){
  return outside;
 }
 
-export function createRoadBarrierQuery(roads=[],world){
+export function createRoadBarrierQuery(roads=[],world,entrances=[]){
  const fenced=roads.filter(road=>road.barrier||Object.values(road.segmentBarriers||{}).includes('guardrail')||Object.values(road.segmentStyles||{}).some(style=>style.barrier));
  if(!fenced.length)return ()=>null;
  const barriers=[],half=worldHalf(world);
- const sectionsFor=createRoadSectionQuery(roads),openings=createRoadOpenings(roads,half,sectionsFor);
+ const sectionsFor=createRoadSectionQuery(roads),openings=createRoadOpenings(roads,half,sectionsFor,entrances);
  for(const road of fenced){
   const sections=sectionsFor(road);
   for(const side of [-1,1]){
@@ -664,7 +668,7 @@ export function createRoadBarrierQuery(roads=[],world){
     const profile=ROAD_BARRIERS[roadRunBarrier(road,sections[i])];
     if(!profile)continue;
     const from=points[i-1],to=points[i];
-    for(const [start,end] of openings(road.id,from,to,i)){
+    for(const [start,end] of openings(road.id,from,to,i,true)){
      const a=lerp(from,to,start),b=lerp(from,to,end),length=distance(a,b);
      if(length<.0001)continue;
      const along={x:(b.x-a.x)/length,z:(b.z-a.z)/length};

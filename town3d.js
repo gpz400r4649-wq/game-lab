@@ -1,4 +1,4 @@
-import {createRoadFootprintQuery,nearestRoad,savedRoadPath} from './road3d.js?v=20261127p';
+import {createRoadFootprintQuery,nearestRoad,savedRoadPath} from './road3d.js?v=20261130a';
 import {editorPlacementBlocker,editorPlacementReason} from './building3d.js?v=20261119p';
 import {MAX_PARTS} from './limits3d.js?v=20261119d';
 import {worldHalf,coordinateLimit} from './world3d.js?v=20261119d';
@@ -75,6 +75,27 @@ export function visitorParking(part){
  if(!slots)return null;
  const width=Math.min(slots*2.5,part.w*.45),buildingWidth=part.w-width;
  return {slots,width,buildingWidth,x:buildingWidth/2};
+}
+
+export function townDrivewayProfile(part){
+ const garage=part.townKind==='house'?houseGarage(part):null,visitors=visitorParking(part);
+ return {x:garage?.garageX??visitors?.x??0,width:garage?garage.garageWidth-.18:visitors?.width??Math.min(4,part.w)};
+}
+
+export function townRoadEntrances(objects,roads=[]){
+ const byId=new Map(roads.map(road=>[road.id,road]));
+ return objects.flatMap(part=>{
+  if(part.type!=='town'||!part.townAnchor||!townParkingCapacity(part))return [];
+  const road=byId.get(part.townRoadId),fit=road&&nearestRoad([road],part.townAnchor,1.2);
+  if(!fit)return [];
+  const {x,width}=townDrivewayProfile(part),side=part.townSide;
+  const center=townLocal(part,0,1),depth=(part.x-fit.x)*(center.x-part.x)+(part.z-fit.z)*(center.z-part.z);
+  if(depth<=part.d/2)return [];
+  const extent=width/2+.28,left=x-extent,right=x+extent;
+  const polygon=[[left,-depth],[right,-depth],[right,-part.d/2],[left,-part.d/2]].map(([along,across])=>
+   ({...townLocal(part,along,across),y:fit.y+fit.grade*side*along}));
+  return [{id:road.id,polygon}];
+ });
 }
 
 export function fitTownPart(part,roads,point,sideOverride=null){

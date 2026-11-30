@@ -1,7 +1,7 @@
-import {createRoadNetwork} from './road-network3d.js?v=20261127p';
-import {courseStart,savedRoadPath} from './road3d.js?v=20261127p';
+import {createRoadNetwork} from './road-network3d.js?v=20261130a';
+import {courseStart,savedRoadPath} from './road3d.js?v=20261130a';
 import {orderedRaceGates,trafficSignalPhase} from './race3d.js?v=20261127p';
-import {AUTO_TOWN_DESTINATION,MAX_TOWN_CARS,TOWN_PARTS,houseGarage,townFleetSettings,townLocal,townParkingCapacity,visitorParking} from './town3d.js?v=20261127p';
+import {AUTO_TOWN_DESTINATION,MAX_TOWN_CARS,TOWN_PARTS,townDrivewayProfile,townFleetSettings,townLocal,townParkingCapacity,visitorParking} from './town3d.js?v=20261130a';
 
 const gap=(a,b)=>Math.hypot(b.x-a.x,b.z-a.z);
 const near=(a,b)=>gap(a,b)<.01&&Math.abs(a.y-b.y)<.04;
@@ -31,13 +31,9 @@ function setLane(points,amount){
  });
 }
 
-function parkingEntrance(part){
- return part.townKind==='house'?houseGarage(part).garageX:visitorParking(part)?.x??0;
-}
-
 function parkingPath(part,slot){
  const visitors=visitorParking(part),capacity=townParkingCapacity(part);
- const entrance=parkingEntrance(part),width=visitors?.width??part.w-.35;
+ const entrance=townDrivewayProfile(part).x,width=visitors?.width??part.w-.35;
  const lane=entrance+(slot%capacity-(capacity-1)/2)*width/capacity;
  return [townLocal(part,lane,.7),townLocal(part,lane,-part.d/2+.75),
   townLocal(part,visitors?lane:entrance,-part.d/2-(part.townDriveway||0))];
@@ -45,7 +41,7 @@ function parkingPath(part,slot){
 
 const MIN_TOWN_TRIP=.05;
 function townRoadAnchor(part){
- const entrance=townLocal(part,parkingEntrance(part),0);
+ const entrance=townLocal(part,townDrivewayProfile(part).x,0);
  const {x,y,z}=part.townAnchor;
  return {x:x+entrance.x-part.x,y,z:z+entrance.z-part.z};
 }
@@ -135,11 +131,11 @@ function vehicle(path,fields){
  return {...sample(path,0),path,distance:0,speed:0,wheelAngle:0,steering:0,braking:false,...fields};
 }
 
-export function createTownTraffic(project){
+export function createTownTraffic(project,networkOverride){
  const cars=[],rivals=[],roads=project.roads||[],places=project.objects.filter(part=>part.type==='town'&&townParkingCapacity(part));
  const sources=places.filter(part=>TOWN_PARTS[part.townKind].capacity&&townFleetSettings(part).count&&part.townRoadId);
  if(!project.rivals?.length&&!sources.length)return {cars,rivals};
- const network=createRoadNetwork(roads);
+ const network=networkOverride??createRoadNetwork(roads);
  const signals=network.signals;
  const targetSlots=new Map(),autoDepartures=new Map();
  const autoSource=source=>townFleetSettings(source).targetId===AUTO_TOWN_DESTINATION;

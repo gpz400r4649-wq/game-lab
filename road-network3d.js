@@ -1,4 +1,4 @@
-import {roadSegmentStyle,savedRoadPath} from './road3d.js?v=20261127p';
+import {roadSegmentStyle,savedRoadPath} from './road3d.js?v=20261130a';
 
 const LEVEL_TOLERANCE=.28,CELL=16;
 const clamp=value=>Math.max(0,Math.min(1,value));
@@ -73,7 +73,7 @@ function signalJunctions(links){
 }
 
 export function createRoadNetwork(roads=[]){
- const nodes=[],segments=[],links=[],ends=[],buckets=new Map(),long=[];
+ const nodes=[],segments=[],links=[],ends=[],buckets=new Map(),long=[],barrierEntrances=[];
  function node(point){const next={...coordinate(point),edges:[]};nodes.push(next);return next;}
  function edge(a,b,width){
   if(a===b)return;
@@ -129,9 +129,18 @@ export function createRoadNetwork(roads=[]){
    const cosine=Math.abs(s.dx*neighbor.dx+s.dz*neighbor.dz)/Math.sqrt(s.length2*neighbor.length2);
    const u=project(neighbor,p),hit=at(neighbor,u),gap=Math.hypot(hit.x-p.x,hit.z-p.z);
    if(Math.abs(hit.y-p.y)>LEVEL_TOLERANCE||gap>(cosine>.92?.32:neighbor.width/2+.04)||gap>=(nearby.get(neighbor.road)?.gap??Infinity))continue;
-   nearby.set(neighbor.road,{neighbor,u,gap});
+   nearby.set(neighbor.road,{neighbor,u,gap,cosine});
   }
-  for(const {neighbor,u,gap} of nearby.values())connect(s,t,neighbor,u,gap+.00001);
+  for(const {neighbor,u,gap,cosine} of nearby.values()){
+   connect(s,t,neighbor,u,gap+.00001);
+   if(cosine>.92||gap<neighbor.width/2-.15)continue;
+   // The branch can join the network with its pavement ending outside the rail.
+   const q=at(neighbor,u),half=s.width/2,length=Math.sqrt(s.length2);
+   const dx=s.dz/length*half,dz=-s.dx/length*half;
+   const end={x:p.x+(p.x-q.x)*.2/gap,y:p.y,z:p.z+(p.z-q.z)*.2/gap};
+   const edge=(point,side)=>({x:point.x+dx*side,y:point.y,z:point.z+dz*side});
+   barrierEntrances.push({id:neighbor.road.id,polygon:[edge(q,-1),edge(q,1),edge(end,1),edge(end,-1)]});
+  }
  }
  for(const s of segments){
   s.cuts.sort((a,b)=>a.t-b.t);
@@ -178,7 +187,7 @@ export function createRoadNetwork(roads=[]){
   return route.filter((p,i)=>!i||dist(p,route[i-1])>.00001);
  }
  return {
-  signals,junctions,
+  signals,junctions,barrierEntrances,
   route(from,to,{fromRoad,toRoad,range=10}={}){
    return routeBetween(anchor(from,fromRoad,range),anchor(to,toRoad,range));
   },

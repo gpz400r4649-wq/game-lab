@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Scene} from '../vendor/three.module.min.js';
 import {createRoadView} from '../road-model3d.js';
+import {configureTownPart,fitTownPart,refitTownParts,townDrivewayProfile,townLocal,townRoadEntrances} from '../town3d.js';
 import {makeTrafficSignal,updateTrafficSignal} from '../race-model3d.js';
 import {ROAD_BARRIERS,MAX_ROADS,MAX_ROAD_POINTS,courseStart,createRoadBarrierQuery,createRoadFootprintQuery,createRoadOpenings,createRoadSectionQuery,createRoadSurfaceQuery,nearestRoad,removeRoadPoint,replaceRoadSegmentStyle,reverseOpenRoad,roadBarrierOffset,roadPoint,roadGridSites,roadSections,roadSegmentStyle,roadVertex,sampleRoad,splitRoadAt,toggleRoadGuardrail,traceRoadPoints,validRoads} from '../road3d.js';
 import {create3D,fresh3D,part,step3D,validate3D} from '../engine3d.js';
@@ -9,6 +10,53 @@ import {fitRaceGate,updateRaceGates,updateRoadGateWidths} from '../race3d.js';
 import {resizeReason} from '../world3d.js';
 
 const turn=()=>({id:'first',width:8,closed:false,points:[{x:-20,z:0},{x:0,z:0},{x:0,z:-20}]});
+
+test('さくつきの道にかえても、まちの車の出入り口は通れる',()=>{
+ const road={id:'street',width:8,sidewalk:'both',closed:false,points:[{x:-40,z:0},{x:40,z:0}]};
+ const project=fresh3D('car'),scene=new Scene(),view=createRoadView(scene);
+ for(const [i,kind] of ['parking','house','shop','school','garage','busStop'].entries()){
+  const side=i%2===0?1:-1;
+  const original=fitTownPart(configureTownPart(part('town'),kind),[road],{x:0,y:0,z:side*4});
+  for(const barrier of Object.keys(ROAD_BARRIERS)){
+   project.roads=[replaceRoadSegmentStyle(road,0,{width:12,markings:'street',barrier})];
+   project.objects=refitTownParts([original],project.roads,project);
+   const [lot]=project.objects,door=townLocal(lot,townDrivewayProfile(lot).x,-lot.d/2);
+   const {roadBarrierContact:contact}=create3D(validate3D(project));
+   const at=(z,x=door.x)=>({x,y:0,z:z*side});
+   assert.equal(contact(at(2),at(8),0),null,kind+' '+barrier);
+   assert.equal(contact(at(8),at(2),0),null,kind+' '+barrier);
+   assert.ok(contact(at(2,door.x+12),at(8,door.x+12),0));
+   assert.ok(contact(at(-2),at(-8),0));
+   view.sync(project.roads,120,townRoadEntrances(project.objects,project.roads));
+   const mesh=scene.children[0].children[0].children.find(piece=>piece.userData.roadBarrier);
+   const vertices=mesh.geometry.getAttribute('position');
+   assert.ok(Array.from({length:vertices.count/3},(_,i)=>i*3).every(i=>{
+    if(vertices.getZ(i)*side<0)return true;
+    const xs=[i,i+1,i+2].map(j=>vertices.getX(j));
+    return Math.max(...xs)<door.x||Math.min(...xs)>door.x;
+   }));
+  }
+ }
+});
+
+test('道のはしに接続した分かれ道も、同じ高さならさくを通れる',()=>{
+ const main={id:'main',width:8,closed:false,barrier:'highway',points:[{x:-30,z:0},{x:30,z:0}]};
+ const project=fresh3D('car'),scene=new Scene(),view=createRoadView(scene);
+ for(const y of [0,4]){
+  const branch={id:'branch',width:4,closed:false,points:[{x:0,y,z:4},{x:0,y,z:24}]};
+  project.roads=[main,branch];
+  const {roadBarrierContact:contact}=create3D(project),at=(z,x=0)=>({x,y:0,z});
+  assert.equal(!!contact(at(2),at(7),0),y>0);
+  assert.ok(contact(at(2,8),at(7,8),0));
+  assert.ok(contact(at(-2),at(-7),0));
+  view.sync(project.roads,120);
+  const mesh=scene.children[0].children[0].children.find(piece=>piece.userData.roadBarrier);
+  const vertices=mesh.geometry.getAttribute('position');
+  const cuts=Array.from({length:vertices.count},(_,i)=>i)
+   .filter(i=>vertices.getZ(i)>0&&Math.abs(vertices.getX(i))<3);
+  assert.equal(cuts.length>0,y===0);
+ }
+});
 
 test('見本で区間だけを塗り替え、つながり・さく・建物を置く面・ゲートの幅に反映する',()=>{
  const road={id:'main',width:4,markings:'street',closed:false,points:[-30,-10,10,30].map(x=>({x,z:0,corner:'straight'})),segmentBarriers:{1:'guardrail'}};

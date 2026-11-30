@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js';
-import {MAX_ROADS,MAX_ROAD_POINTS,ROAD_BARRIERS,ROAD_DECK_DEPTH,ROAD_SIDEWALK_WIDTH,createRoadFootprintQuery,createRoadOpenings,createRoadSectionQuery,roadBarrierOffset,roadHalfWidth,roadHasSidewalk,roadRunBarrier,roadSegmentStyle,roadVertex} from './road3d.js?v=20261127p';
-import {createRoadNetwork} from './road-network3d.js?v=20261127p';
+import {MAX_ROADS,MAX_ROAD_POINTS,ROAD_BARRIERS,ROAD_DECK_DEPTH,ROAD_SIDEWALK_WIDTH,createRoadFootprintQuery,createRoadOpenings,createRoadSectionQuery,roadBarrierOffset,roadHalfWidth,roadHasSidewalk,roadRunBarrier,roadSegmentStyle,roadVertex} from './road3d.js?v=20261130a';
+import {createRoadNetwork} from './road-network3d.js?v=20261130a';
 import {makeJunctionSignal,updateTrafficSignal} from './race-model3d.js?v=20261126s';
 
 const asphalt=new T.MeshStandardMaterial({color:0x333c4e,roughness:.98,side:T.DoubleSide});
@@ -62,12 +62,12 @@ function roadMesh(road,half,preview,openings,path,ownOpenings=openings){
   }
  }
  const blend=(from,to,t)=>t===0?from:t===1?to:{from,to,t};
- function visibleRuns(a,b,offset,span){
+ function visibleRuns(a,b,offset,span,includeEntrances=false){
   const vertex=point=>roadVertex(point,typeof offset==='function'?offset(point):offset,half);
   const from=vertex(a),to=vertex(b);
-  const runs=openings(road.id,from,to,span);
+  const runs=openings(road.id,from,to,span,includeEntrances);
   if(span===undefined||ownOpenings===openings)return runs;
-  const ownRuns=ownOpenings(road.id,from,to,span);
+  const ownRuns=ownOpenings(road.id,from,to,span,includeEntrances);
   return runs.flatMap(([start,end])=>ownRuns.map(([left,right])=>[Math.max(start,left),Math.min(end,right)]).filter(([l,r])=>r>l));
  }
  function sidewalkTop(a,b,inner,outer){
@@ -121,7 +121,7 @@ function roadMesh(road,half,preview,openings,path,ownOpenings=openings){
   }
   if(profile)for(const side of [-1,1]){
    const offset=point=>roadBarrierOffset(road,side,point);
-   for(const [from,to] of visibleRuns(a,b,offset,i)){
+   for(const [from,to] of visibleRuns(a,b,offset,i,true)){
     rail(barriers[kind],blend(a,b,from),blend(a,b,to),offset,profile.bottom,profile.height,profile.thickness);
     if(kind==='guardrail'){
      for(let post=Math.floor((travelled+from*length)/4)*4;post<travelled+to*length;post+=4){
@@ -158,18 +158,18 @@ export function createRoadView(scene){
   const dot=new T.Mesh(snapDot,snapMaterial);dot.renderOrder=5;snapGuide.add(dot);return dot;
  });
  snapGuide.visible=false;
- let stamp='',roads=[],half=30,draftId=null,draftStamp='',previewIndex=null;
+ let stamp='',roads=[],entrances=[],half=30,draftId=null,draftStamp='',previewIndex=null;
  function clear(group){for(const model of [...group.children]){group.remove(model);model.traverse(child=>{if(child.isMesh&&child.geometry!==pegShape)child.geometry.dispose();});}}
  function showSaved(currentDraft){
   clear(saved);
   const visible=roads.filter(road=>road.id!==draftId);
   const active=currentDraft?[...visible,currentDraft]:visible;
-  const sections=createRoadSectionQuery(active),openings=createRoadOpenings(active,half,sections);
+  const sections=createRoadSectionQuery(active),openings=createRoadOpenings(active,half,sections,entrances);
   for(const road of roads){const model=roadMesh(road,half,false,openings,sections(road));model.visible=road.id!==draftId;model.userData.roadId=road.id;saved.add(model);}
   return {openings,sections};
  }
  function previewOpenings(){
-  if(previewIndex?.id!==draftId)previewIndex={id:draftId,openings:createRoadOpenings(roads.filter(road=>road.id!==draftId),half)};
+  if(previewIndex?.id!==draftId)previewIndex={id:draftId,openings:createRoadOpenings(roads.filter(road=>road.id!==draftId),half,undefined,entrances)};
   for(const model of saved.children)model.visible=model.userData.roadId!==draftId;
   return previewIndex.openings;
  }
@@ -212,11 +212,12 @@ export function createRoadView(scene){
    for(const [i,{point}] of stylePoints.entries())styleMarkers.setMatrixAt(i,matrix.makeScale(.82,.82,.82).setPosition(point.x,(point.y||0)+.35,point.z));
    styleMarkers.instanceMatrix.needsUpdate=true;styleMarkers.computeBoundingSphere();
   },
-  sync(next,extent){
-   const key=JSON.stringify([next||[],extent]);if(key===stamp)return;
-   stamp=key;roads=next||[];half=extent;draftStamp='';previewIndex=null;showSaved();
+  sync(next,extent,townEntrances=[]){
+   const key=JSON.stringify([next||[],extent,townEntrances]);if(key===stamp)return;
+   stamp=key;roads=next||[];half=extent;draftStamp='';previewIndex=null;
+   const {junctions,barrierEntrances}=createRoadNetwork(roads);
+   entrances=[...townEntrances,...barrierEntrances];showSaved();
    signals.clear();
-   const junctions=createRoadNetwork(roads).junctions;
    const footprint=junctions.length?createRoadFootprintQuery(roads,half):null;
    for(const junction of junctions){
     const model=makeJunctionSignal(junction,signalSupportSite(junction,half,footprint));
