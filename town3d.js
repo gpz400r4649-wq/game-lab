@@ -1,4 +1,4 @@
-import {createRoadFootprintQuery,nearestRoad,savedRoadPath} from './road3d.js?v=20261130a';
+import {createRoadFootprintQuery,nearestRoad,savedRoadPath} from './road3d.js?v=20261130b';
 import {editorPlacementBlocker,editorPlacementReason} from './building3d.js?v=20261119p';
 import {MAX_PARTS} from './limits3d.js?v=20261119d';
 import {worldHalf,coordinateLimit} from './world3d.js?v=20261119d';

@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js';
-import {MAX_ROADS,MAX_ROAD_POINTS,ROAD_BARRIERS,ROAD_DECK_DEPTH,ROAD_SIDEWALK_WIDTH,createRoadFootprintQuery,createRoadOpenings,createRoadSectionQuery,roadBarrierOffset,roadHalfWidth,roadHasSidewalk,roadRunBarrier,roadSegmentStyle,roadVertex} from './road3d.js?v=20261130a';
-import {createRoadNetwork} from './road-network3d.js?v=20261130a';
+import {MAX_ROADS,MAX_ROAD_POINTS,ROAD_BARRIERS,ROAD_DECK_DEPTH,createRoadFootprintQuery,createRoadOpenings,createRoadSectionQuery,roadBarrierOffset,roadHalfWidth,roadHasSidewalk,roadRunBarrier,roadSegmentStyle,roadSidewalkWidth,roadVertex} from './road3d.js?v=20261130b';
+import {createRoadNetwork} from './road-network3d.js?v=20261130b';
 import {makeJunctionSignal,updateTrafficSignal} from './race-model3d.js?v=20261126s';
 
 const asphalt=new T.MeshStandardMaterial({color:0x333c4e,roughness:.98,side:T.DoubleSide});
@@ -73,8 +73,12 @@ function roadMesh(road,half,preview,openings,path,ownOpenings=openings){
  function sidewalkTop(a,b,inner,outer){
   const point=(section,offset)=>{const [x,y,z]=at(section,offset,0);return {x,y,z};};
   const p=point(a,inner),q=point(b,inner),r=point(b,outer),s=point(a,outer);
-  for(const triangle of [[p,q,r],[p,r,s]])for(const piece of ownOpenings.outsideOwnPavement(road.id,triangle)){
-   for(let i=2;i<piece.length;i++)for(const {x,y=0,z} of [piece[0],piece[i-1],piece[i]])walk.push(x,y+height+.13,z);
+  for(const triangle of [[p,q,r],[p,r,s]]){
+   const outside=openings.outsidePavement(triangle);
+   const pieces=ownOpenings===openings?outside:outside.flatMap(piece=>ownOpenings.outsidePavement(piece));
+   for(const piece of pieces)for(let i=2;i<piece.length;i++){
+    for(const {x,y=0,z} of [piece[0],piece[i-1],piece[i]])walk.push(x,y+height+.13,z);
+   }
   }
  }
  let travelled=0;
@@ -97,10 +101,8 @@ function roadMesh(road,half,preview,openings,path,ownOpenings=openings){
   }
   const edgeInset=profile?.thickness ? profile.thickness/2+.19 : .16;
   for(const [side,sideName] of [[-1,'left'],[1,'right']])if(roadHasSidewalk(style,sideName)){
-   const factor=point=>point[sideName+'Walk']??1;
-   const inner=point=>side*radius(point),outer=point=>side*(radius(point)+ROAD_SIDEWALK_WIDTH*factor(point));
-   const center=point=>(inner(point)+outer(point))/2;
-   for(const [start,end] of visibleRuns(a,b,center))sidewalkTop(blend(a,b,start),blend(a,b,end),inner,outer);
+   const inner=point=>side*radius(point),outer=point=>side*(radius(point)+roadSidewalkWidth(point,sideName));
+   sidewalkTop(a,b,inner,outer);
    for(const offset of [inner,outer]){
     for(const [start,end] of visibleRuns(a,b,offset,i)){
      const l=blend(a,b,start),r=blend(a,b,end);

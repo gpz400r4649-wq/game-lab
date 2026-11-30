@@ -1,15 +1,55 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Scene} from '../vendor/three.module.min.js';
+import {Raycaster,Scene,Vector3} from '../vendor/three.module.min.js';
 import {createRoadView} from '../road-model3d.js';
 import {configureTownPart,fitTownPart,refitTownParts,townDrivewayProfile,townLocal,townRoadEntrances} from '../town3d.js';
 import {makeTrafficSignal,updateTrafficSignal} from '../race-model3d.js';
-import {ROAD_BARRIERS,MAX_ROADS,MAX_ROAD_POINTS,courseStart,createRoadBarrierQuery,createRoadFootprintQuery,createRoadOpenings,createRoadSectionQuery,createRoadSurfaceQuery,nearestRoad,removeRoadPoint,replaceRoadSegmentStyle,reverseOpenRoad,roadBarrierOffset,roadPoint,roadGridSites,roadSections,roadSegmentStyle,roadVertex,sampleRoad,splitRoadAt,toggleRoadGuardrail,traceRoadPoints,validRoads} from '../road3d.js';
+import {ROAD_BARRIERS,MAX_ROADS,MAX_ROAD_POINTS,courseStart,createRoadBarrierQuery,createRoadFootprintQuery,createRoadOpenings,createRoadSectionQuery,createRoadSurfaceQuery,nearestRoad,removeRoadPoint,replaceRoadSegmentStyle,reverseOpenRoad,roadBarrierOffset,roadPoint,roadGridSites,roadHalfWidth,roadSections,roadSegmentStyle,roadSidewalkWidth,roadVertex,sampleRoad,splitRoadAt,toggleRoadGuardrail,traceRoadPoints,validRoads} from '../road3d.js';
 import {create3D,fresh3D,part,step3D,validate3D} from '../engine3d.js';
 import {fitRaceGate,updateRaceGates,updateRoadGateWidths} from '../race3d.js';
 import {resizeReason} from '../world3d.js';
 
 const turn=()=>({id:'first',width:8,closed:false,points:[{x:-20,z:0},{x:0,z:0},{x:0,z:-20}]});
+
+test('角で少しずれた道路の外側まで車道と歩道がつながる',()=>{
+ const a={id:'west',width:8,sidewalk:'both',closed:false,points:[{x:-30,z:0},{x:-1,z:0}]};
+ const b={...a,id:'south',points:[{x:0,z:1},{x:0,z:28}]};
+ const scene=new Scene(),view=createRoadView(scene);
+ view.sync([a,b],120);
+ scene.updateMatrixWorld(true);
+ const ray=(x,z)=>new Raycaster(new Vector3(x,2,z),new Vector3(0,-1,0)).intersectObjects(scene.children);
+ assert.ok(ray(3,-3).some(hit=>hit.object.userData.roadSurface));
+ assert.ok(ray(5,-5).some(hit=>hit.point.y>.14));
+ assert.ok(createRoadFootprintQuery([a,b],120)(3,-3).length);
+ assert.deepEqual(a.points.at(-1),{x:-1,z:0});
+ const raised={...b,points:b.points.map(point=>({...point,y:5}))};
+ assert.equal(createRoadFootprintQuery([a,raised],120)(3,-3).length,0);
+});
+
+test('丁字路の左右で道の幅や中心が少し違っても車道の縁がそろう',()=>{
+ const a={id:'west',width:12,sidewalk:'both',closed:false,points:[{x:-30,z:0},{x:0,z:0}]};
+ const b={...a,id:'east',width:8,points:[{x:0,z:2},{x:30,z:2}]};
+ const branch={...b,id:'north',points:[{x:0,z:0},{x:0,z:-30}]};
+ const sections=createRoadSectionQuery([a,b,branch]);
+ for(const side of [-1,1]){
+  const edge=(road,point)=>roadVertex(point,side*roadHalfWidth(road,point),120);
+  assert.deepEqual(edge(a,sections(a).at(-1)),edge(b,sections(b)[0]));
+  const outer=(road,point)=>roadVertex(point,side*(roadHalfWidth(road,point)+roadSidewalkWidth(point,'left')),120);
+  assert.deepEqual(outer(a,sections(a).at(-1)),outer(b,sections(b)[0]));
+ }
+ assert.equal(sections(a)[0].z,0);
+ assert.equal(sections(b).at(-1).z,2);
+});
+
+test('直角の手前に短い直線があっても路面の内側が折り返さない',()=>{
+ const points=[[-30,0],[-2,0],[0,0],[0,30]].map(([x,z])=>({x,z,corner:'straight'}));
+ const road={id:'bend',width:8,sidewalk:'both',closed:false,points};
+ const path=createRoadSectionQuery([road])(road);
+ assert.deepEqual(path.map(({x,z})=>[x,z]),[[-30,0],[0,0],[0,30]]);
+ assert.equal(road.points.length,4);
+ const painted=replaceRoadSegmentStyle(road,1,{width:8,sidewalk:'both',barrier:'guardrail'});
+ assert.ok(createRoadSectionQuery([painted])(painted).some(point=>point.x===-2));
+});
 
 test('さくつきの道にかえても、まちの車の出入り口は通れる',()=>{
  const road={id:'street',width:8,sidewalk:'both',closed:false,points:[{x:-40,z:0},{x:40,z:0}]};

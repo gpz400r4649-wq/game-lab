@@ -479,6 +479,50 @@ function withSegmentWidths(path,road){
 }
 export const roadHalfWidth=(road,point)=>point?.roadRadius??road.width/2;
 export const roadHasSidewalk=(style,side)=>style.sidewalk==='both'||style.sidewalk===side;
+export const roadSidewalkWidth=(point,side)=>ROAD_SIDEWALK_WIDTH*(point[side+'Walk']??1)/(point.widthScale??1);
+
+function roadEndJoin(a,b,ends){
+ const close=distance(a.point,b.point),height=Math.abs((a.point.y||0)-(b.point.y||0));
+ if(height>=.12||a.road===b.road)return null;
+ const u=a.inward,v=b.inward,dot=u.x*v.x+u.z*v.z;
+ if(dot>.6)return null;
+ if(close<.04)return {point:lerp(a.point,b.point,.5),dot,close};
+ // Meet at the intersection of the two endpoint directions on older layouts
+ // with a short gap at a bend. The approach portions keep their original line.
+ if(close>Math.min(2.5,a.width/2,b.width/2))return null;
+ const cross=u.x*v.z-u.z*v.x;
+ if(dot<-.94&&Math.abs(cross)<.35){
+  const meetsBranch=ends.some(end=>end.road!==a.road&&end.road!==b.road&&
+   Math.abs(end.inward.x*u.x+end.inward.z*u.z)<.45&&
+   distance(end.point,a.point)<=2.5&&distance(end.point,b.point)<=2.5&&
+   Math.abs((end.point.y||0)-(a.point.y||0))<.12);
+  return close<=.32||meetsBranch?{point:lerp(a.point,b.point,.5),dot,close}:null;
+ }
+ if(Math.abs(cross)<.35)return null;
+ const dx=b.point.x-a.point.x,dz=b.point.z-a.point.z;
+ const alongA=(dx*v.z-dz*v.x)/cross,alongB=(dx*u.z-dz*u.x)/cross;
+ if(Math.abs(alongA)>Math.min(2.5,a.length/3)||Math.abs(alongB)>Math.min(2.5,b.length/3))return null;
+ const point={x:a.point.x+u.x*alongA,z:a.point.z+u.z*alongA,y:((a.point.y||0)+(b.point.y||0))/2};
+ return {point,dot,close};
+}
+
+function roadSectionPath(road){
+ const path=savedRoadPath(road,true);
+ // A redundant peg immediately before a square corner can make the inside
+ // edge double back. Keep the peg editable, but use one strip up to the corner.
+ return path.filter((point,i)=>{
+  const before=path[i-1],after=path[i+1];
+  if(point.corner!=='straight'||!before||!after)return true;
+  const a=roadSegmentStyle(road,point.incomingSegment),b=roadSegmentStyle(road,after.incomingSegment);
+  if(a.width!==b.width||a.sidewalk!==b.sidewalk||a.markings!==b.markings||roadRunBarrier(road,point)!==roadRunBarrier(road,after))return true;
+  const reach=a.width/2+(a.sidewalk?ROAD_SIDEWALK_WIDTH:0);
+  if(distance(before,point)>=reach&&distance(point,after)>=reach)return true;
+  const length=distance(before,after),ratio=distance(before,point)/length;
+  if(!(ratio>0&&ratio<1))return true;
+  const projected=lerp(before,after,ratio);
+  return distance(point,projected)>.00001||Math.abs((point.y||0)-(projected.y||0))>.00001;
+ });
+}
 
 export function createRoadSectionQuery(roads,onlyRoad=null){
  const ends=roads.flatMap(road=>{
@@ -486,34 +530,43 @@ export function createRoadSectionQuery(roads,onlyRoad=null){
   const points=road.points;
   return [true,false].map(first=>{
    const point=first?points[0]:points.at(-1),next=first?points[1]:points.at(-2);
-   return {road,point,first,inward:horizontalDirection(point,next)};
+   const style=roadSegmentStyle(road,first?0:points.length-2);
+   return {road,point,first,style,width:style.width,inward:horizontalDirection(point,next),length:distance(point,next)};
   });
  });
  const joints=new Map(),cache=new Map();
+ const partners=new Map(ends.map(end=>{
+  const candidates=ends.flatMap(other=>{
+   const join=roadEndJoin(end,other,ends);
+   return join?[{...join,other}]:[];
+  });
+  candidates.sort((a,b)=>(a.dot>=-.94)-(b.dot>=-.94)||(a.close>=.04)-(b.close>=.04)||a.dot-b.dot||a.close-b.close);
+  return [end,candidates[0]];
+ }));
  for(const end of ends){
   const {road,point,first,inward}=end;
   if(onlyRoad&&road!==onlyRoad)continue;
-  const matches=ends.filter(other=>road!==other.road&&distance(point,other.point)<.04&&Math.abs((point.y||0)-(other.point.y||0))<.12);
-  if(matches.length!==1)continue;
-  const other=matches[0],outward=other.inward;
-  if(inward.x*outward.x+inward.z*outward.z>.6)continue;
-  if(roads.some(item=>item!==road&&item!==other.road&&
+  const match=partners.get(end);
+  if(!match||partners.get(match.other)?.other!==end)continue;
+  const {other}=match,outward=other.inward;
+  // At a T junction the two through arms still share their cross-section.
+  if(match.dot>-.9&&roads.some(item=>item!==road&&item!==other.road&&
    closestOnPath(savedRoadPath(item),{...point,y:point.y||0},.14,undefined,.12)))continue;
   const direction=first?1:-1,sameOrientation=first!==other.first;
   const dx=(inward.x-outward.x)*direction,dz=(inward.z-outward.z)*direction;
   const divisor=Math.max(.7*Math.hypot(dx,dz),direction*(dx*inward.x+dz*inward.z));
-  const endStyle=entry=>roadSegmentStyle(entry.road,entry.first?0:entry.road.points.length-2);
-  const hasWalk=side=>roadHasSidewalk(endStyle(other),sameOrientation?side:side==='left'?'right':'left');
-  const joint={nx:-dz/divisor,nz:dx/divisor,scale:Math.min(1,endStyle(other).width/endStyle(end).width),
+  const hasWalk=side=>roadHasSidewalk(other.style,sameOrientation?side:side==='left'?'right':'left');
+  const joint={point:match.point,nx:-dz/divisor,nz:dx/divisor,scale:Math.min(1,other.width/end.width),
    leftWalk:hasWalk('left')?1:0,rightWalk:hasWalk('right')?1:0};
   if(!joints.has(road))joints.set(road,{});
   joints.get(road)[first?'start':'end']=joint;
  }
  return road=>{
   if(cache.has(road))return cache.get(road);
-  let path=savedRoadPath(road,true);
+  let path=roadSectionPath(road);
   const joint=joints.get(road);
   if(joint){
+   path=path.map((point,i)=>({...point,...(i===0?joint.start?.point:i===path.length-1?joint.end?.point:null)}));
    const distances=[0];
    for(let i=1;i<path.length;i++)distances.push(distances[i-1]+distance(path[i-1],path[i]));
    const length=distances.at(-1),reach=Math.min(road.width*1.25,length/(joint.start&&joint.end?2:1));
@@ -611,10 +664,10 @@ export function createRoadOpenings(roads,half,sectionsFor=createRoadSectionQuery
   if(1-cursor>1e-7)runs.push([cursor,1]);
   return runs;
  };
- openings.outsideOwnPavement=(id,polygon)=>{
+ openings.outsidePavement=polygon=>{
   let pieces=[polygon];
   for(const t of candidatesFor(polygon)){
-   if(t.entrance||t.id!==id)continue;
+   if(t.entrance)continue;
    pieces=pieces.flatMap(piece=>subtractPavementTriangle(piece,point=>coordinates(t,point)));
    if(!pieces.length)break;
   }
@@ -748,7 +801,7 @@ function createPavementQuery(roads,half,allRoads){
   for(let i=1;i<path.length;i++){
    const a=path[i-1],b=path[i];
    const style=roadSegmentStyle(road,b.incomingSegment);
-   const edge=(point,side,name)=>side*(roadHalfWidth(road,point)+(allRoads&&roadHasSidewalk(style,name)?ROAD_SIDEWALK_WIDTH*(point[name+'Walk']??1):0));
+   const edge=(point,side,name)=>side*(roadHalfWidth(road,point)+(allRoads&&roadHasSidewalk(style,name)?roadSidewalkWidth(point,name):0));
    const p=roadVertex(a,edge(a,-1,'left'),half),q=roadVertex(a,edge(a,1,'right'),half);
    const r=roadVertex(b,edge(b,1,'right'),half),s=roadVertex(b,edge(b,-1,'left'),half);
    for(const [first,second,third] of [[p,q,r],[p,r,s]]){
