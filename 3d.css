@@ -635,8 +635,16 @@ aside>#group-tools3{padding:0;margin:0;border:0;background:transparent;border-ra
 #city-build3[hidden],#city-build3 [hidden],.stage-toolbar.is-playing ~ #city-build3,
 main.range-editing #city-build3 { display:none; }
 #city-build3 {
- position:sticky; bottom:0; z-index:8; flex:none; min-width:0; margin-top:6px;
+ position:sticky; bottom:0; z-index:8; flex:none; min-width:0;
  background:#f7f8fc; border:1px solid #dce3ef; border-radius:12px 12px 0 0;
+}
+@media(min-width:701px){
+ /* The city dock occupies the same 44px row as the regular workshop footer. */
+ #city-build3 { height:44px; }
+ #city-build3>.city-build-categories { height:100%; padding-block:0; border-top:0; }
+ .car-workshop main:not(.range-editing) .stage-toolbar:not(.is-playing) ~ #city-build3:not([hidden])+footer {
+  position:absolute; inline-size:1px; block-size:1px; min-height:0; padding:0; overflow:hidden; clip-path:inset(50%);
+ }
 }
 .city-build-panel {
  position:absolute; inset-inline:-1px; bottom:100%; max-height:min(38dvh,148px); overflow:auto;
