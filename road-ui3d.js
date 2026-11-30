@@ -1,10 +1,11 @@
 import {updateRoadGateWidths} from './race3d.js?v=20261127p';
-import {MAX_ROADS,MAX_ROAD_POINTS,MAX_ROAD_HEIGHT,ROAD_HEIGHT_STEP,ROAD_WIDTHS,alignRoadEndpoints,roadPoint,roadGridSites,roadConnection,roadStartConnection,nearestRoad,nearestRoadHandle,removeRoadPoint,reverseOpenRoad,roadArcPlacement,roadDemolitionSection,roadPiecePlacement,roadStrokeAim,roadStrokePlacement,roadPointsFit,roadSegmentAt,roadSegmentStyle,splitRoadSection,replaceRoadSegmentStyle,validRoads} from './road3d.js?v=20261127p';
+import {MAX_ROADS,MAX_ROAD_POINTS,MAX_ROAD_HEIGHT,ROAD_HEIGHT_STEP,ROAD_WIDTHS,alignRoadEndpoints,roadPoint,roadGridSites,roadConnection,roadStartConnection,nearestRoad,nearestRoadHandle,removeRoadPoint,reverseOpenRoad,roadArcPlacement,roadDemolitionSection,roadPiecePlacement,roadStrokeAim,roadStrokePlacement,roadPointsFit,roadSegmentAt,roadSegmentStyle,splitRoadSection,replaceRoadSegmentStyle,savedRoadPath,validRoads} from './road3d.js?v=20261201a';
 import {closeLiveRangeEditor,mountLiveRangeEditor} from './range-panel3d.js?v=20261124a';
 import {setStageRangePainter} from './stage-range3d.js?v=20261124a';
-import {refitTownParts} from './town3d.js?v=20261127p';
+import {refitTownParts} from './town3d.js?v=20261201a';
+import {terrainBlocksRoad,terrainHeight} from './terrain3d.js?v=20261201a';
 
-export function createRoadEditor({$,getProject,save,rebuild,view,focusRoad,pickRoad,pickPart,erasePart,pickHandle,pickStylePoint,pointerAtHeight,isOnStage,focusHeight,toast}){
+export function createRoadEditor({$,getProject,save,rebuild,view,focusRoad,pickRoad,pickLand,pickPart,erasePart,pickHandle,pickStylePoint,pointerAtHeight,isOnStage,focusHeight,toast}){
  const bar=$('#city-build3'),demolish=$('#city-demolish3'),presets=$('#road-presets3'),host=$('#road-draft3');
  const categories=[...bar.querySelectorAll('[data-city-panel]')];
  const stage=$('#viewport'),panels=[...bar.querySelectorAll('.city-build-panel')];
@@ -227,6 +228,12 @@ export function createRoadEditor({$,getProject,save,rebuild,view,focusRoad,pickR
   function commit(){
    const project=getProject();
    if(!validRoads([draft],project))return;
+   if(terrainBlocksRoad(project.terrain,savedRoadPath(draft))){
+    toast('おかにぶつかるよ。「上る」で高くするか、平らな場所をえらぼう');
+    draft=structuredClone(project.roads?.find(road=>road.id===draft.id)||{...draft,points:[],closed:false});
+    if(!draft.points.length)waiting=false;
+    return;
+   }
    const roads=project.roads||[],saved=structuredClone(draft);
    const next=roads.some(road=>road.id===draft.id)?roads.map(road=>road.id===draft.id?saved:road):[...roads,saved];
    if(validRoads(next,project))draft=structuredClone(applyRoads(next).find(road=>road.id===saved.id));
@@ -371,13 +378,15 @@ export function createRoadEditor({$,getProject,save,rebuild,view,focusRoad,pickR
    let attachment=nextStroke?.attachment??null;
    if(!pointer&&!draft.points.length&&onStage){
     const hit=event&&!heightChosen?pickRoad(event):null;
+    if(!hit&&!heightChosen&&event&&project.terrain)target=pickLand?.(event)||target;
     attachment??=roadStartConnection(connections,target,base,project,hit);
    }
    if(attachment&&event&&attachment.y!==height)target=pointerAtHeight(event,attachment.y)||target;
    const anchor=roadPoint(target,project);
    if(kind==='start'){
     if(!target||!anchor&&!attachment)return true;
-    const start=draft.points.length?null:(attachment||{...anchor,y:base});
+    const land=anchor&&!heightChosen?Math.max(base,terrainHeight(project.terrain,anchor.x,anchor.z)):base;
+    const start=draft.points.length?null:(attachment||{...anchor,y:land});
     pointer={id,start,attachment,height:start?.y??height,grab:target,event,nextStroke,dragged:false,lockedSector:null};
    }
    const start=pointer?.start||(!draft.points.length&&(attachment||anchor&&{...anchor,y:base}));

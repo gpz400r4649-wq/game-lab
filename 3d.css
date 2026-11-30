@@ -795,3 +795,9 @@ main.range-editing #city-build3 { display:none; }
  #car-brake3 { height:59px; }
  #car-accelerator3 { height:75px; }
 }
+
+.car-land-templates3 { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 16px; }
+.car-land-templates3 button { display:grid;gap:6px;min-width:0;padding:10px;text-align:left;font-size:14px; }
+.car-land-templates3 small { color:#596780;line-height:1.5; }
+.car-land-preview3 { display:block;height:64px;border-radius:7px;background:#bdd5ac;overflow:hidden;position:relative; }
+.car-land-preview3.river::after { content:'';position:absolute;inset:-30% 31%;background:#63adc5;border-radius:45% 20% 45% 25%;transform:rotate(-22deg); }

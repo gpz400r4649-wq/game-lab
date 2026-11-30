@@ -1,6 +1,7 @@
 import {GRID} from './building3d.js?v=20261119d';
 import {worldHalf,coordinateLimit} from './world3d.js?v=20261119d';
 import {MAX_BUILD_Y} from './limits3d.js?v=20261119d';
+import {terrainHeight,WATER_LEVEL,waterRuns} from './terrain3d.js?v=20261201a';
 
 export const ROAD_WIDTHS=[4,8,12,16];
 export const MAX_ROADS=64;
@@ -710,6 +711,7 @@ function subtractPavementTriangle(polygon,coordinates){
 
 export function createRoadBarrierQuery(roads=[],world,entrances=[]){
  const fenced=roads.filter(road=>road.barrier||Object.values(road.segmentBarriers||{}).includes('guardrail')||Object.values(road.segmentStyles||{}).some(style=>style.barrier));
+ if(world?.terrain)for(const road of roads)if(!fenced.includes(road))fenced.push(road);
  if(!fenced.length)return ()=>null;
  const barriers=[],half=worldHalf(world);
  const sectionsFor=createRoadSectionQuery(roads),openings=createRoadOpenings(roads,half,sectionsFor,entrances);
@@ -718,10 +720,12 @@ export function createRoadBarrierQuery(roads=[],world,entrances=[]){
   for(const side of [-1,1]){
    const points=sections.map(section=>roadVertex(section,roadBarrierOffset(road,side,section),half));
    for(let i=1;i<points.length;i++){
-    const profile=ROAD_BARRIERS[roadRunBarrier(road,sections[i])];
-    if(!profile)continue;
     const from=points[i-1],to=points[i];
-    for(const [start,end] of openings(road.id,from,to,i,true)){
+    const kind=roadRunBarrier(road,sections[i]),profile=ROAD_BARRIERS[kind||'guardrail'];
+    const railRuns=kind?[[0,1]]:waterRuns(world?.terrain,sections[i-1],sections[i]);
+    for(const [left,right] of railRuns)for(const [openStart,openEnd] of openings(road.id,from,to,i,true)){
+     const start=Math.max(left,openStart),end=Math.min(right,openEnd);
+     if(end<=start)continue;
      const a=lerp(from,to,start),b=lerp(from,to,end),length=distance(a,b);
      if(length<.0001)continue;
      const along={x:(b.x-a.x)/length,z:(b.z-a.z)/length};
@@ -785,18 +789,18 @@ export function createRoadBarrierQuery(roads=[],world,entrances=[]){
 }
 
 export function createRoadSurfaceQuery(roads=[],world){
- return createPavementQuery(roads,worldHalf(world),false);
+ return createPavementQuery(roads,worldHalf(world),false,!!world?.terrain&&Object.keys(world.terrain).length>0);
 }
 
 export function createRoadFootprintQuery(roads,half){
  return createPavementQuery(roads,half,true);
 }
 
-function createPavementQuery(roads,half,allRoads){
+function createPavementQuery(roads,half,allRoads,terrain=false){
  const cell=16,buckets=new Map(),long=[];
  const sectionsFor=createRoadSectionQuery(roads);
  for(const road of roads){
-  if(!allRoads&&!road.points.some(point=>point.y>0))continue;
+  if(!allRoads&&!terrain&&!road.points.some(point=>point.y>0))continue;
   const path=sectionsFor(road);
   for(let i=1;i<path.length;i++){
    const a=path[i-1],b=path[i];
@@ -915,9 +919,15 @@ export function lapRoadMarkers(road,point,heading){
 
 export function courseStart(project){
  const road=project.template==='car'&&project.roads?.[0];
- if(!road)return project.spawn;
+ if(!road){
+  if(!project.terrain)return project.spawn;
+  const start={...project.spawn};
+  while(terrainHeight(project.terrain,start.x,start.z)<WATER_LEVEL&&start.x<coordinateLimit(project))start.x=Math.min(coordinateLimit(project),start.x+2);
+  if(terrainHeight(project.terrain,start.x,start.z)<WATER_LEVEL)start.x=project.spawn.x;
+  return {...start,y:Math.max(0,terrainHeight(project.terrain,start.x,start.z))};
+ }
  const path=savedRoadPath(road);
  const {x,z,corner}=road.points[0];
  const start=closestOnPath(path,{x,z},Infinity,road.closed&&corner!=='straight'?12:1);
- return start?{x:start.x,y:start.y,z:start.z,heading:start.heading}:project.spawn;
+ return start?{x:start.x,y:Math.max(start.y,terrainHeight(project.terrain,start.x,start.z)),z:start.z,heading:start.heading}:project.spawn;
 }

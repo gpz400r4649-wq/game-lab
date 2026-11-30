@@ -1,6 +1,7 @@
 import {GRID_PARTS,GRID,editorPlacementReason,topAt} from './building3d.js?v=20261127o';
 import {MAX_PARTS} from './limits3d.js?v=20261119d';
 import {coordinateLimit} from './world3d.js?v=20261119d';
+import {terrainHeight,WATER_LEVEL} from './terrain3d.js?v=20261201a';
 
 export const MAX_ASSEMBLIES=24;
 export const MAX_ASSEMBLY_PARTS=128;
@@ -64,7 +65,9 @@ export function assemblyCopies(parts){
 export function temporarySpawn(point,surfaces,world){
  const limit=coordinateLimit(world);
  if(Math.abs(point.x)>limit||Math.abs(point.z)>limit||point.y<0)return null;
- const standsOn=point.y<.03||surfaces.some(part=>Math.abs(part.x-point.x)<=part.w/2&&Math.abs(part.z-point.z)<=part.d/2&&Math.abs(topAt(part,point.x,point.z)-point.y)<.06);
+ const ground=terrainHeight(world?.terrain,point.x,point.z);
+ const onLand=ground>=WATER_LEVEL&&Math.abs(Math.max(0,ground)-point.y)<.03;
+ const standsOn=onLand||surfaces.some(part=>Math.abs(part.x-point.x)<=part.w/2&&Math.abs(part.z-point.z)<=part.d/2&&Math.abs(topAt(part,point.x,point.z)-point.y)<.06);
  if(!standsOn)return null;
  const obstructed=surfaces.some(part=>Math.abs(part.x-point.x)<part.w/2+.35&&Math.abs(part.z-point.z)<part.d/2+.35&&part.y<point.y+1.7&&topAt(part,point.x,point.z)>point.y+.06);
  return obstructed?null:{x:point.x,y:point.y,z:point.z};

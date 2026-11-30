@@ -1,7 +1,7 @@
-import {createRoadNetwork} from './road-network3d.js?v=20261130b';
-import {courseStart,savedRoadPath} from './road3d.js?v=20261130b';
+import {createRoadNetwork} from './road-network3d.js?v=20261201a';
+import {courseStart,savedRoadPath} from './road3d.js?v=20261201a';
 import {orderedRaceGates,trafficSignalPhase} from './race3d.js?v=20261127p';
-import {AUTO_TOWN_DESTINATION,MAX_TOWN_CARS,TOWN_PARTS,townDrivewayProfile,townFleetSettings,townLocal,townParkingCapacity,visitorParking} from './town3d.js?v=20261130b';
+import {AUTO_TOWN_DESTINATION,MAX_TOWN_CARS,TOWN_PARTS,townDrivewayProfile,townFleetSettings,townLocal,townParkingCapacity,visitorParking} from './town3d.js?v=20261201a';
 
 const gap=(a,b)=>Math.hypot(b.x-a.x,b.z-a.z);
 const near=(a,b)=>gap(a,b)<.01&&Math.abs(a.y-b.y)<.04;

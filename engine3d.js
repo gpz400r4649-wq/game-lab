@@ -1,8 +1,9 @@
-import {createRoadNetwork} from './road-network3d.js?v=20261130b';
-import {courseStart,createRoadBarrierQuery,createRoadSurfaceQuery,ROAD_DECK_DEPTH,validRoads} from './road3d.js?v=20261130b';
+import {createRoadNetwork} from './road-network3d.js?v=20261201a';
+import {terrainHeight,validTerrain,WATER_LEVEL} from './terrain3d.js?v=20261201a';
+import {courseStart,createRoadBarrierQuery,createRoadSurfaceQuery,ROAD_DECK_DEPTH,validRoads} from './road3d.js?v=20261201a';
 import {carMotion,createCarRun,RACE_LAP_OPTIONS,updateRaceGates,upgradeCarTuning,validCarTuning,validGateFit} from './race3d.js?v=20261127p';
-import {configureTownPart,upgradeTownDriveway,validTownPart,townSolids,townRoadEntrances,validRivals} from './town3d.js?v=20261130b';
-import {createTownTraffic,stepTownTraffic} from './town-traffic3d.js?v=20261130b';
+import {configureTownPart,upgradeTownDriveway,validTownPart,townSolids,townRoadEntrances,validRivals} from './town3d.js?v=20261201a';
+import {createTownTraffic,stepTownTraffic} from './town-traffic3d.js?v=20261201a';
 import {validAssemblies} from './assembly3d.js?v=20261127o';
 import {validSupplyFlight,createSupplyFlight,updateSupplyFlight} from './supply3d.js?v=20261119d';
 import {isFurniture,validFurniture,furnitureSolids} from './furniture3d.js?v=20261119d';
@@ -53,6 +54,7 @@ export function validate3D(data,skipShared=false){
   if(p.template==='car'&&p.carTuning&&typeof p.carTuning==='object')p.carTuning=upgradeCarTuning(p.carTuning);
   if(p.carTuning!==undefined&&(p.template!=='car'||!validCarTuning(p.carTuning)))throw Error('くるまのせっていをたしかめてね');
   if((p.roads!==undefined&&p.template!=='car')||!validRoads(p.roads,p))throw Error('どうろのせっていをたしかめてね');
+  if(p.terrain!==undefined&&(p.template!=='car'||!validTerrain(p.terrain,p)))throw Error('地形のせっていをたしかめてね');
   if(!validSupplyFlight(p.supplyFlight,p))throw Error('そらからアイテムをとどけるせっていをたしかめてね');
   if(!validAssemblies(p.assemblies))throw Error('自分のパーツを確認してください');
   for(const asset of p.assemblies||[]){
@@ -250,7 +252,8 @@ export function movePlayer(p,objects,dx,dz,dt,jump,world=60){
   else if(p.vy>0&&before+1.7*(p.enemyScale||1)<=bottomAt(o,p.x,p.z)+.02&&p.y+1.7*(p.enemyScale||1)>=bottomAt(o,p.x,p.z)){p.y=bottomAt(o,p.x,p.z)-1.7*(p.enemyScale||1);p.vy=0;}
  }
  if(landing){p.y=landing.top;p.vy=0;p.grounded=true;p.supportId=landing.o.id;}
- if(p.y<=0){p.y=0;p.vy=0;p.grounded=true;p.supportId=null;}
+ const ground=Math.max(0,world.landHeight?.(p.x,p.z)??0);
+ if(p.y<=ground){p.y=ground;p.vy=0;p.grounded=true;p.supportId=null;}
 }
 
 function advanceCarOnTerrain(game,terrain,dx,dz,dt){
@@ -276,6 +279,7 @@ function advanceCarOnTerrain(game,terrain,dx,dz,dt){
  }
  p.roadSurface=support;
  if(support)Object.assign(p,{y:support.y,vy:0,grounded:true,supportId:null});
+ if(!support&&game.landHeight?.(p.x,p.z)<WATER_LEVEL&&p.y<=.05)Object.assign(p,before);
 }
 
 function moveCarWithRoad(game,terrain,dx,dz,dt){
@@ -299,8 +303,12 @@ function moveCarWithRoad(game,terrain,dx,dz,dt){
  }
 }
 
-function carGroundSlope(player,objects){
- if(player.roadSurface||!player.supportId)return player.roadSurface;
+function carGroundSlope(player,objects,landHeight){
+ if(player.roadSurface)return player.roadSurface;
+ if(!player.supportId&&landHeight){
+  const {x,z}=player;
+  return {slopeX:(landHeight(x+.05,z)-landHeight(x-.05,z))*10,slopeZ:(landHeight(x,z+.05)-landHeight(x,z-.05))*10};
+ }
  const ramp=objects.find(o=>o.id===player.supportId);
  if(!ramp||!['ramp','roof'].includes(ramp.type))return null;
  const {x,z}=player;
@@ -315,6 +323,7 @@ export function create3D(p,{testSpawn}={}){synchronizeCharacterDefaults(p);const
  if(p.template==='car'){
   game.car=createCarRun(game.objects,start.heading,start,p.carTuning,p.raceLaps,p.roads);
   game.player.collisionRadius=.9;
+  if(p.terrain)game.landHeight=(x,z)=>terrainHeight(p.terrain,x,z);
   game.roadSurfaces=createRoadSurfaceQuery(p.roads,p);
   const network=createRoadNetwork(p.roads);
   const entrances=[...townRoadEntrances(p.objects,p.roads),...network.barrierEntrances];
@@ -335,7 +344,7 @@ export function step3D(g,p,input,dt){
   const yaw=input.yaw||0,beforeDrive={x:player.x,y:player.y,z:player.z},fallBefore={y:player.y,grounded:player.grounded};
   if(g.car){
     const beforeHeading=g.car.heading;
-    const movement=carMotion(g.car,input,player.grounded,dt,carGroundSlope(player,g.objects));
+    const movement=carMotion(g.car,input,player.grounded,dt,carGroundSlope(player,g.objects,g.landHeight));
     if(g.car.heading!==beforeHeading&&g.roadBarrierContact(beforeDrive,beforeDrive,g.car.heading)){
       g.car.heading=beforeHeading;
       movement.x=-Math.sin(beforeHeading)*g.car.speed*dt;

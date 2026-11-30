@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {TOWN_PARTS,houseGarage,townDrivewayProfile,townLocal,visitorParking} from './town3d.js?v=20261130b';
+import {TOWN_PARTS,houseGarage,townDrivewayProfile,townLocal,visitorParking} from './town3d.js?v=20261201a';
 import {makeCarModel,updateCarModel} from './race-model3d.js?v=20261125g';
 import {MAX_PARTS} from './limits3d.js?v=20261119d';
 
