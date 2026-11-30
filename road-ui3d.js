@@ -1,9 +1,9 @@
 import {updateRoadGateWidths} from './race3d.js?v=20261127p';
-import {MAX_ROADS,MAX_ROAD_POINTS,MAX_ROAD_HEIGHT,ROAD_HEIGHT_STEP,ROAD_WIDTHS,alignRoadEndpoints,roadPoint,roadGridSites,roadConnection,roadStartConnection,nearestRoad,nearestRoadHandle,removeRoadPoint,reverseOpenRoad,roadArcPlacement,roadDemolitionSection,roadPiecePlacement,roadStrokeAim,roadStrokePlacement,roadPointsFit,roadSegmentAt,roadSegmentStyle,splitRoadSection,replaceRoadSegmentStyle,savedRoadPath,validRoads} from './road3d.js?v=20261201a';
+import {MAX_ROADS,MAX_ROAD_POINTS,MAX_ROAD_HEIGHT,ROAD_HEIGHT_STEP,ROAD_WIDTHS,alignRoadEndpoints,roadPoint,roadGridSites,roadConnection,roadStartConnection,nearestRoad,nearestRoadHandle,removeRoadPoint,reverseOpenRoad,roadArcPlacement,roadDemolitionSection,roadPiecePlacement,roadStrokeAim,roadStrokePlacement,roadPointsFit,roadSegmentAt,roadSegmentStyle,splitRoadSection,replaceRoadSegmentStyle,roadTerrainConflicts,validRoads} from './road3d.js?v=20261201d';
 import {closeLiveRangeEditor,mountLiveRangeEditor} from './range-panel3d.js?v=20261124a';
 import {setStageRangePainter} from './stage-range3d.js?v=20261124a';
-import {refitTownParts} from './town3d.js?v=20261201a';
-import {terrainBlocksRoad,terrainHeight} from './terrain3d.js?v=20261201a';
+import {refitTownParts} from './town3d.js?v=20261201d';
+import {terrainHeight} from './terrain3d.js?v=20261201d';
 
 export function createRoadEditor({$,getProject,save,rebuild,view,focusRoad,pickRoad,pickLand,pickPart,erasePart,pickHandle,pickStylePoint,pointerAtHeight,isOnStage,focusHeight,toast}){
  const bar=$('#city-build3'),demolish=$('#city-demolish3'),presets=$('#road-presets3'),host=$('#road-draft3');
@@ -169,7 +169,7 @@ export function createRoadEditor({$,getProject,save,rebuild,view,focusRoad,pickR
    chooseStyle=null;
    for(const card of presets.querySelectorAll('[aria-pressed]'))card.removeAttribute('aria-pressed');
    home.insertBefore(widthTabs,roadLimit);home.insertBefore(presets,roadLimit);
-   view.showStylePoints([]);view.showSegment(null);setStageRangePainter(null);
+   view.showStylePoints([]);view.showSegment(null);view.showTerrainConflicts();setStageRangePainter(null);
   },{host});
   header.append(title,button('できた',finish,'primary'));
   panel.append(header,widthTabs,presets,hint);
@@ -202,7 +202,13 @@ export function createRoadEditor({$,getProject,save,rebuild,view,focusRoad,pickR
    if(canceled||!event||!isOnStage(event)||Math.hypot(event.clientX-down.clientX,event.clientY-down.clientY)>10)return true;
    if(!style){hint.textContent='先に道の見本をえらぼう。';return true;}
    const updated=replaceRoadSegmentStyle(road,segment.index,style);
-   if(updated!==road)applyRoads(getProject().roads.map(item=>item.id===road.id?updated:item),getProject().objects,false);
+   if(updated!==road){
+    const project=getProject(),roads=project.roads.map(item=>item.id===road.id?updated:item);
+    const conflict=roadTerrainConflicts(roads,project,[updated]);
+    view.showTerrainConflicts(conflict);
+    if(conflict.length)hint.textContent='赤いところは地形に当たるよ。';
+    else applyRoads(roads,project.objects,false);
+   }
    return true;
   });
  }
@@ -225,10 +231,23 @@ export function createRoadEditor({$,getProject,save,rebuild,view,focusRoad,pickR
   panel.className='road-drawing-panel';panel.tabIndex=-1;panel.setAttribute('aria-label',original.points.length?'道をなおす':'道をひく');
   toolbar.className='road-tools-top';tools.className='stage-range-tools road-tool-strip';controls.className='stage-range-tools road-tool-strip road-tool-options';
   toolbar.append(tools);panel.append(toolbar,controls);
+  function terrainConflicts(road){
+   const project=getProject();
+   const roads=[...(project.roads||[]).filter(item=>item.id!==road.id),road];
+   return roadTerrainConflicts(roads,project,[road]);
+  }
+  function showRoadDraft(road,index,transient){
+   view.showDraft(road,index,transient);
+   const conflict=road?terrainConflicts(road):[];
+   view.showTerrainConflicts(conflict);
+   const text=conflict.length?'赤いところは地形に当たるよ':waiting&&drawingMode()?'次に道を引きたい場所から、指をすべらせよう':
+    mode==='piece'?'タップで１つ、なぞると連続でおけるよ':mode==='move'?'点をドラッグでうごかす':'指をすべらせて、半円のおわりをえらぼう';
+   if(help.textContent!==text)help.textContent=text;
+  }
   function commit(){
    const project=getProject();
    if(!validRoads([draft],project))return;
-   if(terrainBlocksRoad(project.terrain,savedRoadPath(draft))){
+   if(terrainConflicts(draft).length){
     toast('おかにぶつかるよ。「上る」で高くするか、平らな場所をえらぼう');
     draft=structuredClone(project.roads?.find(road=>road.id===draft.id)||{...draft,points:[],closed:false});
     if(!draft.points.length)waiting=false;
@@ -301,7 +320,7 @@ export function createRoadEditor({$,getProject,save,rebuild,view,focusRoad,pickR
   tools.append(...modes.filter(([key])=>!selectionOnly||key==='move').map(([,control])=>control));
   controls.append(ends,grades,startControls,flipArc,heightTools,remove,loop,railSection,help);
   const finish=mountLiveRangeEditor(panel,()=>{
-   setStageRangePainter(null);view.showDraft(null);view.showSnap([],null);
+   setStageRangePainter(null);view.showDraft(null);view.showSnap([],null);view.showTerrainConflicts();
    if(selectionOnly)closeSelectedRoad=null;
   },{host});
   if(selectionOnly)closeSelectedRoad=finish;
@@ -340,10 +359,7 @@ export function createRoadEditor({$,getProject,save,rebuild,view,focusRoad,pickR
    pieceHeight.textContent=`高さ ${Number(base.toFixed(1))} → ${Number(next.toFixed(1))}m`;
    heightLabel.textContent=selected<0?'てんをえらぶと高さをかえられるよ':`てん ${selected+1} の高さ ${height}m`;
    lower.disabled=selected<0||height<=0;raise.disabled=selected<0||height>=MAX_ROAD_HEIGHT;
-   const text=waiting&&drawingMode()?'次に道を引きたい場所から、指をすべらせよう':
-    mode==='piece'?'タップで１つ、なぞると連続でおけるよ':mode==='move'?'点をドラッグでうごかす':'指をすべらせて、半円のおわりをえらぼう';
-   if(help.textContent!==text)help.textContent=text;
-   view.showDraft(waiting?null:draft,selected,!!pointer?.before);
+   showRoadDraft(waiting?null:draft,selected,!!pointer?.before);
   }
   function moveHandle(ground){
    if(!ground||pointer.index<0)return;
@@ -425,7 +441,7 @@ export function createRoadEditor({$,getProject,save,rebuild,view,focusRoad,pickR
    }
    let preview=placement?withDrawnPoints(placement.points,placement.closed):draft;
    if(arc&&placement&&!placement.closed)preview=alignRoadEndpoints([preview,...connections],project)[0];
-   view.showDraft(preview,placement&&fromStart?0:selected,true);
+   showRoadDraft(preview,placement&&fromStart?0:selected,true);
    const snappedStart=pointer?.attachment||attachment;
    const guide=placement?.end||(arc?(road.points.at(-1)||start):null);
    const guides=guide&&guide!==snappedStart?[snappedStart,guide].filter(Boolean):[snappedStart||guide].filter(Boolean);

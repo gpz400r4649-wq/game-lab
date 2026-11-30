@@ -1,7 +1,7 @@
 import {GRID} from './building3d.js?v=20261119d';
 import {worldHalf,coordinateLimit} from './world3d.js?v=20261119d';
 import {MAX_BUILD_Y} from './limits3d.js?v=20261119d';
-import {terrainHeight,WATER_LEVEL,waterRuns} from './terrain3d.js?v=20261201a';
+import {TERRAIN_STEP,terrainHasWater,terrainHeight,waterRuns} from './terrain3d.js?v=20261201d';
 
 export const ROAD_WIDTHS=[4,8,12,16];
 export const MAX_ROADS=64;
@@ -597,6 +597,49 @@ export function roadVertex(point,offset,half){
  return {x:clip(point.x+point.nx*offset),y:point.y||0,z:clip(point.z+point.nz*offset)};
 }
 
+export function roadTerrainConflicts(roads,world,check=roads,previousTerrain){
+ const terrain=world.terrain;
+ if(!terrain||!Object.values(terrain).some(height=>height>0))return [];
+ const half=worldHalf(world),getSections=createRoadSectionQuery(roads),vertices=[];
+ const nearHill=points=>{
+  const xs=points.map(point=>point.x/TERRAIN_STEP),zs=points.map(point=>point.z/TERRAIN_STEP);
+  const right=Math.ceil(Math.max(...xs)),end=Math.ceil(Math.max(...zs));
+  for(let x=Math.floor(Math.min(...xs));x<=right;x++)for(let z=Math.floor(Math.min(...zs));z<=end;z++)
+   if(terrain[x+','+z]>0)return true;
+  return false;
+ };
+ for(const road of check){
+  const sections=getSections(road);
+  for(let i=1;i<sections.length;i++){
+   const a=sections[i-1],b=sections[i],style=roadSegmentStyle(road,b.incomingSegment);
+   const edge=(point,side,sign)=>roadVertex(point,sign*(roadHalfWidth(road,point)+(roadHasSidewalk(style,side)?roadSidewalkWidth(point,side):0)),half);
+   const leftA=edge(a,'left',-1),rightA=edge(a,'right',1),leftB=edge(b,'left',-1),rightB=edge(b,'right',1);
+   if(!nearHill([leftA,rightA,leftB,rightB]))continue;
+   const rows=Math.max(1,Math.ceil(Math.max(distance(leftA,leftB),distance(rightA,rightB))));
+   const cols=Math.max(1,Math.ceil(Math.max(distance(leftA,rightA),distance(leftB,rightB))));
+   const strip=t=>{
+    const left=lerp(leftA,leftB,t),right=lerp(rightA,rightB,t);
+    return Array.from({length:cols+1},(_,j)=>{
+     const point=lerp(left,right,j/cols);
+     return {...point,ground:terrainHeight(terrain,point.x,point.z)};
+    });
+   };
+   let first=strip(0);
+   for(let row=1;row<=rows;row++){
+    const last=strip(row/rows);
+    for(let col=0;col<cols;col++){
+     const p=first[col],q=first[col+1],r=last[col+1],s=last[col];
+     if([p,q,r,s].some(point=>point.ground>(point.y||0)+.035&&
+      (!previousTerrain||point.ground>terrainHeight(previousTerrain,point.x,point.z)+.001)))
+      for(const point of [p,q,r,p,r,s])vertices.push(point.x,Math.max(point.ground,point.y||0)+.08,point.z);
+    }
+    first=last;
+   }
+  }
+ }
+ return vertices;
+}
+
 export function roadBarrierOffset(road,side,point){return side*(roadHalfWidth(road,point)-.12);}
 
 // Keep lines and sidewalk surfaces outside overlapping pavement at the same level.
@@ -722,7 +765,7 @@ export function createRoadBarrierQuery(roads=[],world,entrances=[]){
    for(let i=1;i<points.length;i++){
     const from=points[i-1],to=points[i];
     const kind=roadRunBarrier(road,sections[i]),profile=ROAD_BARRIERS[kind||'guardrail'];
-    const railRuns=kind?[[0,1]]:waterRuns(world?.terrain,sections[i-1],sections[i]);
+    const railRuns=kind?[[0,1]]:waterRuns(world?.terrain,sections[i-1],sections[i],world?.water);
     for(const [left,right] of railRuns)for(const [openStart,openEnd] of openings(road.id,from,to,i,true)){
      const start=Math.max(left,openStart),end=Math.min(right,openEnd);
      if(end<=start)continue;
@@ -922,9 +965,9 @@ export function courseStart(project){
  if(!road){
   if(!project.terrain)return project.spawn;
   const start={...project.spawn};
-  while(terrainHeight(project.terrain,start.x,start.z)<WATER_LEVEL&&start.x<coordinateLimit(project))start.x=Math.min(coordinateLimit(project),start.x+2);
-  if(terrainHeight(project.terrain,start.x,start.z)<WATER_LEVEL)start.x=project.spawn.x;
-  return {...start,y:Math.max(0,terrainHeight(project.terrain,start.x,start.z))};
+  while(terrainHasWater(project.terrain,project.water,start.x,start.z)&&start.x<coordinateLimit(project))start.x=Math.min(coordinateLimit(project),start.x+2);
+  if(terrainHasWater(project.terrain,project.water,start.x,start.z))start.x=project.spawn.x;
+  return {...start,y:terrainHeight(project.terrain,start.x,start.z)};
  }
  const path=savedRoadPath(road);
  const {x,z,corner}=road.points[0];

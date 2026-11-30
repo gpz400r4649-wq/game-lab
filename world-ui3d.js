@@ -1,16 +1,16 @@
-import {courseStart,roadSegmentStyle,savedRoadPath} from './road3d.js?v=20261201a';
+import {courseStart,roadSegmentStyle,savedRoadPath} from './road3d.js?v=20261201d';
 import {createChoiceControl} from './choices3d.js?v=20261119d';
 import {MAX_PARTS} from './limits3d.js?v=20261119d';
 import {worldSize,coordinateLimit,WORLD_SIZES,resizeReason,spawnReason} from './world3d.js?v=20261119d';
 import {setReadingText} from './readings3d.js?v=20261119d';
-import {validTerrain,terrainHeight,TERRAIN_STEP,WATER_LEVEL} from './terrain3d.js?v=20261201a';
+import {validTerrain,terrainHasWater,terrainHeight,TERRAIN_STEP} from './terrain3d.js?v=20261201d';
 function drawMapTerrain(ctx,project,at,half,size){
  if(!project.terrain)return;
  const step=TERRAIN_STEP/2;
  for(let z=-half;z<half;z+=step)for(let x=-half;x<half;x+=step){
   const y=terrainHeight(project.terrain,x+step/2,z+step/2);
-  if(y>=WATER_LEVEL&&y<.1)continue;
-  ctx.fillStyle=y<WATER_LEVEL?'#63adc5':'#a1c18f';
+  if(Math.abs(y)<.1)continue;
+  ctx.fillStyle=terrainHasWater(project.terrain,project.water,x+step/2,z+step/2)?'#63adc5':y<0?'#9cad98':'#a1c18f';
   ctx.fillRect(at(x),at(z),step/size*512+.35,step/size*512+.35);
  }
 }
@@ -44,12 +44,12 @@ export function createWorldUI(api){
  function choose(x,z){const limit=Math.floor(coordinateLimit(api.getProject())/4)*4;point={x:Math.max(-limit,Math.min(limit,Math.round(x/4)*4)),z:Math.max(-limit,Math.min(limit,Math.round(z/4)*4))};draw();}
  canvas.onpointerdown=e=>{e.preventDefault();const r=canvas.getBoundingClientRect(),size=worldSize(api.getProject());choose((e.clientX-r.left)/r.width*size-size/2,(e.clientY-r.top)/r.height*size-size/2);};
  canvas.onkeydown=e=>{const d={ArrowLeft:[-4,0],ArrowRight:[4,0],ArrowUp:[0,-4],ArrowDown:[0,4]}[e.key];if(d){e.preventDefault();choose(point.x+d[0],point.z+d[1]);}};
- sizes.onchange=()=>{const p=api.getProject(),size=Number(sizes.value),reason=resizeReason(p,size)||(!validTerrain(p.terrain,size)?'外にはみ出す地形を、さきに平らにもどそう。':'');if(reason){sizes.value=worldSize(p);setReadingText(status,reason);return;}api.resize(size);choose(point.x,point.z);};
+ sizes.onchange=()=>{const p=api.getProject(),size=Number(sizes.value),reason=resizeReason(p,size)||(!validTerrain(p.terrain,size)||!validTerrain(p.water,size,[1])?'外にはみ出す地形を、さきに平らにもどそう。':'');if(reason){sizes.value=worldSize(p);setReadingText(status,reason);return;}api.resize(size);choose(point.x,point.z);};
  function button(text,action){const b=document.createElement('button');setReadingText(b,text);b.onclick=action;actions.append(b);return b;}
  button('この場所を見る',()=>{api.focus(point);dialog.close();}).className='primary';
  const spawnButton=button('ここをスタートにする',()=>{
   const project=api.getProject(),reason=spawnReason(project,point.x,point.z)||
-   (terrainHeight(project.terrain,point.x,point.z)<WATER_LEVEL?'水のない土地をえらぼう':'');
+   (terrainHasWater(project.terrain,project.water,point.x,point.z)?'水のない土地をえらぼう':'');
   if(reason){setReadingText(status,reason);return;}api.spawn(point);draw();
  });button('とじる',()=>dialog.close());actions.className='map-actions';
  dialog.append(title,label,note,canvas,status,actions);document.body.append(dialog);

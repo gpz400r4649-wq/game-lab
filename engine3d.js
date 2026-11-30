@@ -1,8 +1,8 @@
 import {createRoadNetwork} from './road-network3d.js?v=20261201a';
-import {terrainHeight,validTerrain,WATER_LEVEL} from './terrain3d.js?v=20261201a';
-import {courseStart,createRoadBarrierQuery,createRoadSurfaceQuery,ROAD_DECK_DEPTH,validRoads} from './road3d.js?v=20261201a';
+import {terrainHasWater,terrainHeight,validTerrain,WATER_LEVEL} from './terrain3d.js?v=20261201d';
+import {courseStart,createRoadBarrierQuery,createRoadSurfaceQuery,ROAD_DECK_DEPTH,validRoads} from './road3d.js?v=20261201d';
 import {carMotion,createCarRun,RACE_LAP_OPTIONS,updateRaceGates,upgradeCarTuning,validCarTuning,validGateFit} from './race3d.js?v=20261127p';
-import {configureTownPart,upgradeTownDriveway,validTownPart,townSolids,townRoadEntrances,validRivals} from './town3d.js?v=20261201a';
+import {configureTownPart,upgradeTownDriveway,validTownPart,townSolids,townRoadEntrances,validRivals} from './town3d.js?v=20261201d';
 import {createTownTraffic,stepTownTraffic} from './town-traffic3d.js?v=20261201a';
 import {validAssemblies} from './assembly3d.js?v=20261127o';
 import {validSupplyFlight,createSupplyFlight,updateSupplyFlight} from './supply3d.js?v=20261119d';
@@ -55,6 +55,7 @@ export function validate3D(data,skipShared=false){
   if(p.carTuning!==undefined&&(p.template!=='car'||!validCarTuning(p.carTuning)))throw Error('くるまのせっていをたしかめてね');
   if((p.roads!==undefined&&p.template!=='car')||!validRoads(p.roads,p))throw Error('どうろのせっていをたしかめてね');
   if(p.terrain!==undefined&&(p.template!=='car'||!validTerrain(p.terrain,p)))throw Error('地形のせっていをたしかめてね');
+  if(p.water!==undefined&&(!p.terrain||!validTerrain(p.water,p,[1])))throw Error('水のせっていをたしかめてね');
   if(!validSupplyFlight(p.supplyFlight,p))throw Error('そらからアイテムをとどけるせっていをたしかめてね');
   if(!validAssemblies(p.assemblies))throw Error('自分のパーツを確認してください');
   for(const asset of p.assemblies||[]){
@@ -252,7 +253,7 @@ export function movePlayer(p,objects,dx,dz,dt,jump,world=60){
   else if(p.vy>0&&before+1.7*(p.enemyScale||1)<=bottomAt(o,p.x,p.z)+.02&&p.y+1.7*(p.enemyScale||1)>=bottomAt(o,p.x,p.z)){p.y=bottomAt(o,p.x,p.z)-1.7*(p.enemyScale||1);p.vy=0;}
  }
  if(landing){p.y=landing.top;p.vy=0;p.grounded=true;p.supportId=landing.o.id;}
- const ground=Math.max(0,world.landHeight?.(p.x,p.z)??0);
+ const ground=world.landHeight?.(p.x,p.z)??0;
  if(p.y<=ground){p.y=ground;p.vy=0;p.grounded=true;p.supportId=null;}
 }
 
@@ -261,10 +262,12 @@ function advanceCarOnTerrain(game,terrain,dx,dz,dt){
  const before={x:p.x,y:p.y,z:p.z,vy:p.vy,grounded:p.grounded,supportId:p.supportId,roadSurface:p.roadSurface};
  movePlayer(p,terrain,dx,dz,dt,false,game);
  const rise=Math.hypot(p.x-before.x,p.z-before.z)*1.5+.07;
+ const land=game.landHeight?.(p.x,p.z)??0;
  let support=null;
  const surfaces=game.roadSurfaces(p.x,p.z);
  for(const surface of surfaces){
   const height=surface.y;
+  if(height+.035<land)continue;
   if(before.grounded&&height>before.y+rise&&height-ROAD_DECK_DEPTH<before.y+1.25){
    // The deck is too low to drive under and too high to drive onto.
    Object.assign(p,before);return;
@@ -279,7 +282,10 @@ function advanceCarOnTerrain(game,terrain,dx,dz,dt){
  }
  p.roadSurface=support;
  if(support)Object.assign(p,{y:support.y,vy:0,grounded:true,supportId:null});
- if(!support&&game.landHeight?.(p.x,p.z)<WATER_LEVEL&&p.y<=.05)Object.assign(p,before);
+ else if(game.landHeight&&!p.supportId&&before.grounded&&!before.supportId&&Math.abs(land-before.y)<=rise)
+  Object.assign(p,{y:land,vy:0,grounded:true});
+ if(!support&&!p.supportId&&game.isWater?.(p.x,p.z)&&
+  (before.grounded||p.y<WATER_LEVEL+.07))Object.assign(p,before);
 }
 
 function moveCarWithRoad(game,terrain,dx,dz,dt){
@@ -323,7 +329,10 @@ export function create3D(p,{testSpawn}={}){synchronizeCharacterDefaults(p);const
  if(p.template==='car'){
   game.car=createCarRun(game.objects,start.heading,start,p.carTuning,p.raceLaps,p.roads);
   game.player.collisionRadius=.9;
-  if(p.terrain)game.landHeight=(x,z)=>terrainHeight(p.terrain,x,z);
+  if(p.terrain){
+   game.landHeight=(x,z)=>terrainHeight(p.terrain,x,z);
+   game.isWater=(x,z)=>terrainHasWater(p.terrain,p.water,x,z);
+  }
   game.roadSurfaces=createRoadSurfaceQuery(p.roads,p);
   const network=createRoadNetwork(p.roads);
   const entrances=[...townRoadEntrances(p.objects,p.roads),...network.barrierEntrances];

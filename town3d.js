@@ -1,8 +1,8 @@
-import {createRoadFootprintQuery,nearestRoad,savedRoadPath} from './road3d.js?v=20261201a';
+import {createRoadFootprintQuery,nearestRoad,savedRoadPath} from './road3d.js?v=20261201d';
 import {editorPlacementBlocker,editorPlacementReason} from './building3d.js?v=20261119p';
 import {MAX_PARTS} from './limits3d.js?v=20261119d';
 import {worldHalf,coordinateLimit} from './world3d.js?v=20261119d';
-import {terrainHeight,WATER_LEVEL} from './terrain3d.js?v=20261201a';
+import {terrainHasWater,terrainHeight} from './terrain3d.js?v=20261201d';
 
 export const TOWN_PARTS=Object.freeze({
  crosswalk:{name:'おうだんほどう',icon:'▥',w:8,h:.5,d:2.4,marking:true},
@@ -136,12 +136,9 @@ export function townPlacementReason(part,objects,world){
  if(TOWN_PARTS[part.townKind].marking)return '';
  if(world.terrain){
   const corners=[[-1,-1],[-1,1],[0,0],[1,-1],[1,1]];
-  const heights=corners.map(([x,z])=>{
-   const point=townLocal(part,x*part.w/2,z*part.d/2);
-   return terrainHeight(world.terrain,point.x,point.z);
-  });
-  if(heights.some(y=>y<WATER_LEVEL))return '水のない土地をえらぼう';
-  if(heights.some(y=>Math.abs(Math.max(0,y)-part.y)>1))return '道と高さがそろう土地をえらぼう';
+  const points=corners.map(([x,z])=>townLocal(part,x*part.w/2,z*part.d/2));
+  if(points.some(({x,z})=>terrainHasWater(world.terrain,world.water,x,z)))return '水のない土地をえらぼう';
+  if(points.some(({x,z})=>Math.abs(terrainHeight(world.terrain,x,z)-part.y)>1))return '道と高さがそろう土地をえらぼう';
  }
  const overlaps=objects.some(other=>{
   if(other.id===part.id||other.type!=='town'||TOWN_PARTS[other.townKind].marking||Math.abs(other.y-part.y)>2)return false;

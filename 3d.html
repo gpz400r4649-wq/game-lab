@@ -14,7 +14,7 @@
  <div id="city-terrain3" class="city-build-panel" hidden><div id="city-parts3" class="city-build-options" role="group" aria-label="コースのパーツ"></div><div id="city-variants3" hidden></div></div>
  <div id="city-land3" class="city-build-panel city-build-options" role="group" aria-label="地形をつくる" hidden>
  <button type="button" data-land-tool="hill" aria-pressed="false">おかをつくる</button>
- <button type="button" data-land-tool="water" aria-pressed="false">水をひく</button>
+ <button type="button" data-land-tool="dig" aria-pressed="false">地面をほる</button><button type="button" data-land-tool="water" aria-pressed="false">水を入れる</button><button type="button" data-land-tool="drain" aria-pressed="false">水をぬく</button>
  <button type="button" data-land-tool="flat" aria-pressed="false">平らにもどす</button>
  </div>
  <div id="road-draft3" class="city-build-panel" hidden></div>
@@ -93,7 +93,7 @@
 <script type="module">
   const params=new URLSearchParams(location.search);
   const reload=params.get('reload3d');
-  const entry='./app3d.js?v=20261201c'+(reload?'&reload3d='+encodeURIComponent(reload):'');
+  const entry='./app3d.js?v=20261201d'+(reload?'&reload3d='+encodeURIComponent(reload):'');
   import(entry).catch(error=>{
     console.error('3D startup failed',error);
     const loading=document.querySelector('#loading');
