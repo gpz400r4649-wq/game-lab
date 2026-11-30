@@ -394,7 +394,8 @@ export function createRoadEditor({$,getProject,save,rebuild,view,focusRoad,pickR
    const delta=grab&&target?{x:target.x-grab.x,z:target.z-grab.z}:null;
    let sector=null;
    if(pointer&&delta&&event&&pointer.event){
-    pointer.dragged||=Math.hypot(event.clientX-pointer.event.clientX,event.clientY-pointer.event.clientY)>=6&&Math.hypot(delta.x,delta.z)>=.5;
+    const moved=event.cameraMoved||Math.hypot(event.clientX-pointer.event.clientX,event.clientY-pointer.event.clientY)>=6;
+    pointer.dragged||=moved&&Math.hypot(delta.x,delta.z)>=.5;
     if(pointer.dragged&&!arc){
      const aim=roadStrokeAim(draft.width,delta,pointer.lockedSector);
      sector=aim.sector;pointer.lockedSector=aim.lockedSector;

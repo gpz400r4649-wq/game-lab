@@ -9,7 +9,7 @@ const canvas=$('#stage'),ctx=canvas.getContext('2d'),overview=$('#overview'),map
 const settingsDialog=$('#settings-dialog'),mapDialog=$('#map-dialog'),KEY='tsukuru-lab-v1';
 const keys=new Set(),setGamePageMode=createGamePageMode(document);
 let project=freshProject(),selected=null,tool='select',mode='edit',game=null;
-let stick={x:0,y:0},firing=false,gesture=null,preview=null,last=0,saveTimer,toastTimer;
+let stick={x:0,y:0},firing=false,gesture=null,cameraGesture=null,preview=null,last=0,saveTimer,toastTimer;
 let settingsTarget=null,stickPointer=null,lastMessageId=0;
 
 function toast(message){
@@ -225,14 +225,19 @@ function setMode(next){
  else{updateTool(tool);renderSelection();}
  syncHistory();canvas.focus({preventScroll:true});
 }
-function centerOn(point){camera.x=clamp(point.x,0,WORLD.w);camera.y=clamp(point.y,0,WORLD.h);}
+function centerOn(point){
+ const x=clamp(point.x,0,WORLD.w),y=clamp(point.y,0,WORLD.h);
+ if(x===camera.x&&y===camera.y)return;
+ camera.x=x;camera.y=y;
+ if(gesture&&(gesture.from||gesture.tool!=='select'&&gesture.tool!=='erase'))moveGesture(gesture.event,true);
+}
 $('#play').onclick=()=>setMode('play');$('#edit').onclick=()=>setMode('edit');$('#restart').onclick=()=>setMode('play');
 bindGameAction($('#retry'),()=>setMode('play'));bindGameAction($('#back'),()=>setMode('edit'));
 $('#home').onclick=()=>centerOn(mode==='play'?game.player:start());
 $('#title').oninput=()=>{project.title=$('#title').value;save({record:false});};
 $('#title').onchange=()=>save();
 for(const button of document.querySelectorAll('[data-pan]'))button.onclick=()=>{
- const [x,y]=button.dataset.pan.split(',').map(Number);centerOn({x:camera.x+x*240,y:camera.y+y*240});preview=null;
+ const [x,y]=button.dataset.pan.split(',').map(Number);centerOn({x:camera.x+x*240,y:camera.y+y*240});if(!gesture)preview=null;
 };
 
 function view(){
@@ -260,19 +265,36 @@ function placement(point){
  return {...snapped,reason:project.objects.length>=300?'パーツは300こまでおけます':full?'てきがでるばしょは12こまで':blocked?'すこしはなれたばしょにおこう':''};
 }
 canvas.onpointerdown=event=>{
- if(mode!=='edit'||gesture)return;
+ if(mode!=='edit')return;
+ if(gesture){
+  if(!cameraGesture&&event.pointerType==='touch'&&(gesture.from||!['select','erase'].includes(gesture.tool))){
+   event.preventDefault();canvas.setPointerCapture(event.pointerId);
+   cameraGesture={pointer:event.pointerId,x:event.clientX,y:event.clientY,camera:{...camera}};
+  }
+  return;
+ }
+ if(cameraGesture)return;
  event.preventDefault();canvas.setPointerCapture(event.pointerId);
  const location=point(event),part=hit(location);
- gesture={pointer:event.pointerId,tool,part,startX:event.clientX,startY:event.clientY,camera:{...camera},moved:false};
+ gesture={event,pointer:event.pointerId,tool,part,startX:event.clientX,startY:event.clientY,camera:{...camera},moved:false};
  if(tool==='select'&&part){gesture.from={x:part.x,y:part.y};gesture.grab=location;selected=part.id;renderSelection();}
  if(tool!=='select'&&tool!=='erase')preview=placement(location);
 };
 canvas.onpointermove=event=>{
  if(mode!=='edit')return;
+ if(cameraGesture?.pointer===event.pointerId){
+  const {x,y,camera:from}=cameraGesture,{scale}=view();
+  centerOn({x:from.x-(event.clientX-x)/scale,y:from.y-(event.clientY-y)/scale});
+  return;
+ }
  if(!gesture){if(event.pointerType!=='touch'&&tool!=='select'&&tool!=='erase')preview=placement(point(event));return;}
  if(event.pointerId!==gesture.pointer)return;
+ moveGesture(event);
+};
+function moveGesture(event,cameraMoved=false){
+ gesture.event=event;
  const dx=event.clientX-gesture.startX,dy=event.clientY-gesture.startY;
- if(Math.hypot(dx,dy)>5)gesture.moved=true;
+ if(cameraMoved||Math.hypot(dx,dy)>5)gesture.moved=true;
  if(gesture.tool==='select'&&gesture.moved){
   if(gesture.part){
    const {from,grab,part}=gesture,now=point(event);
@@ -280,8 +302,10 @@ canvas.onpointermove=event=>{
    part.y=clamp(Math.round((from.y+now.y-grab.y)/16)*16,32,WORLD.h-32);
   }else{const {scale}=view();centerOn({x:gesture.camera.x-dx/scale,y:gesture.camera.y-dy/scale});}
  }else if(gesture.tool!=='select'&&gesture.tool!=='erase')preview=insideStage(event)?placement(point(event)):null;
-};
+}
 function finishGesture(commit,event){
+ if(event&&cameraGesture?.pointer===event.pointerId){cameraGesture=null;return;}
+ if(!event)cameraGesture=null;
  if(!gesture||event&&gesture.pointer!==event.pointerId)return;
  const action=gesture;gesture=null;
  const candidate=commit&&insideStage(event)&&action.tool!=='select'&&action.tool!=='erase'?placement(point(event)):null;
