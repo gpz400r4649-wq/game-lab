@@ -1,17 +1,19 @@
 import {worldHalf} from './world3d.js?v=20261119d';
+import {MAX_CAR_ELEVATION} from './limits3d.js?v=20261201f';
 
 export const TERRAIN_STEP=10;
 export const WATER_LEVEL=-.45;
-export const TERRAIN_TOOLS=Object.freeze({hill:6,dig:-3,flat:0});
 export const WATER_MASK_THRESHOLD=.15;
 const BRIDGE_CLEARANCE=.6;
 
-export function validTerrain(terrain,world,values=[-3,6]){
+export function validTerrain(terrain,world,values){
  if(terrain===undefined)return true;
  if(!terrain||typeof terrain!=='object'||Array.isArray(terrain))return false;
  const limit=worldHalf(world)/TERRAIN_STEP;
  return Object.entries(terrain).every(([key,value])=>{
-  if(!/^-?\d{1,2},-?\d{1,2}$/.test(key)||!values.includes(value))return false;
+  if(!/^-?\d{1,2},-?\d{1,2}$/.test(key))return false;
+  const validHeight=values?values.includes(value):Number.isFinite(value)&&value>=-3&&value<=MAX_CAR_ELEVATION;
+  if(!validHeight)return false;
   const [x,z]=key.split(',').map(Number);
   return Math.abs(x)<=limit&&Math.abs(z)<=limit&&key===x+','+z;
  });
@@ -56,6 +58,31 @@ export function paintTerrain(terrain,from,to,height,world,accept=()=>true){
   if((terrain[key]||0)===height)continue;
   if(height)terrain[key]=height;else delete terrain[key];
   changed=true;
+ }
+ return changed;
+}
+
+export function sculptTerrain(terrain,from,to,world,{tool,radius=0,strength=6,level=0,visited=new Map()}){
+ const extent=worldHalf(world)/TERRAIN_STEP,steps=Math.max(1,Math.ceil(Math.hypot(from.x-to.x,from.z-to.z)/(TERRAIN_STEP/2)));
+ let changed=false;
+ for(let i=0;i<=steps;i++){
+  const x=Math.round((from.x+(to.x-from.x)*i/steps)/TERRAIN_STEP),z=Math.round((from.z+(to.z-from.z)*i/steps)/TERRAIN_STEP);
+  for(let dx=-radius;dx<=radius;dx++)for(let dz=-radius;dz<=radius;dz++){
+   const distance=Math.hypot(dx,dz),gx=x+dx,gz=z+dz;
+   if(distance>radius||Math.abs(gx)>extent||Math.abs(gz)>extent)continue;
+   const key=gx+','+gz,weight=radius?1-.8*distance/(radius+1):1;
+   const height=terrain[key]||0;
+   const prior=visited.get(key);
+   if(prior?.weight>=weight)continue;
+   const original=prior?.original??height;
+   visited.set(key,{original,weight});
+   const difference=tool==='hill'?strength:tool==='dig'?-strength:0;
+   const target=tool==='flat'?0:tool==='level'?level:original+difference*weight;
+   const y=Math.round(Math.max(-3,Math.min(MAX_CAR_ELEVATION,target))*2)/2;
+   if(y===height)continue;
+   if(y)terrain[key]=y;else delete terrain[key];
+   changed=true;
+  }
  }
  return changed;
 }

@@ -1,7 +1,8 @@
-import {MAX_BUILD_Y} from './limits3d.js?v=20261119d';
+import {MAX_BUILD_Y,MAX_CAR_ELEVATION} from './limits3d.js?v=20261201f';
 import {worldHalf} from './world3d.js?v=20261119d';
 import {bindHeldButton} from './input3d.js?v=20261119d';
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+const editorCeiling=world=>(world?.template==='car'?MAX_CAR_ELEVATION:MAX_BUILD_Y)+10;
 export const CITY_TOP_PITCH=Math.PI/2-.02;
 export const CITY_ANGLE_PITCH=.82;
 export const DEFAULT_PLAY_PITCH=-.05;
@@ -35,7 +36,7 @@ export function cityRouteView(path,aspect,fov,world){
 export function editorViewFromPlay(player,yaw,pitch,world){
  if(!player||!['x','y','z'].every(key=>Number.isFinite(player[key])))return null;
  const half=worldHalf(world);
- return {target:{x:clamp(player.x,-half,half),y:clamp(player.y+1,1,MAX_BUILD_Y+10),z:clamp(player.z,-half,half)},yaw:Number.isFinite(yaw)?yaw:0,pitch:clamp(Number.isFinite(pitch)?-pitch:.35,.35,1.1),distance:12};
+ return {target:{x:clamp(player.x,-half,half),y:clamp(player.y+1,1,editorCeiling(world)),z:clamp(player.z,-half,half)},yaw:Number.isFinite(yaw)?yaw:0,pitch:clamp(Number.isFinite(pitch)?-pitch:.35,.35,1.1),distance:12};
 }
 // Move the camera and its orbit target together in camera-relative directions.
 export function moveEditorCamera(target,input,yaw,distance,dt,world,pitch=.7){
@@ -44,7 +45,7 @@ export function moveEditorCamera(target,input,yaw,distance,dt,world,pitch=.7){
  const speed=(wideView?Math.max(28,distance*.42):clamp(distance*.55,6,28))*(input.fast?2.5:1),step=speed*clamp(dt,0,.05),half=worldHalf(world);
  target.x=clamp(target.x+(x*Math.cos(yaw)+z*Math.sin(yaw))*step,-half,half);
  target.z=clamp(target.z+(-x*Math.sin(yaw)+z*Math.cos(yaw))*step,-half,half);
- target.y=clamp(target.y+y*step,.5-Math.sin(pitch)*distance,MAX_BUILD_Y+10);return true;
+ target.y=clamp(target.y+y*step,.5-Math.sin(pitch)*distance,editorCeiling(world));return true;
 }
 export function createEditorNavigation(root,focus=()=>{}){
  const stick=root.querySelector('#edit-stick3'),thumb=stick.querySelector('.edit-stick-thumb');let pointer=null,position={x:0,z:0},up=false,down=false;

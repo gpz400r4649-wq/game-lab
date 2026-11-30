@@ -1,6 +1,6 @@
 import {createRoadNetwork} from './road-network3d.js?v=20261201a';
-import {terrainHasWater,terrainHeight,validTerrain,WATER_LEVEL} from './terrain3d.js?v=20261201e';
-import {courseStart,createRoadBarrierQuery,createRoadSurfaceQuery,ROAD_DECK_DEPTH,validRoads} from './road3d.js?v=20261201e';
+import {terrainHasWater,terrainHeight,validTerrain,WATER_LEVEL} from './terrain3d.js?v=20261201f';
+import {courseStart,createRoadBarrierQuery,createRoadSurfaceQuery,ROAD_DECK_DEPTH,validRoads} from './road3d.js?v=20261201f';
 import {carMotion,createCarRun,RACE_LAP_OPTIONS,updateRaceGates,upgradeCarTuning,validCarTuning,validGateFit} from './race3d.js?v=20261127p';
 import {configureTownPart,upgradeTownDriveway,validTownPart,townSolids,townRoadEntrances,validRivals} from './town3d.js?v=20261201d';
 import {createTownTraffic,stepTownTraffic} from './town-traffic3d.js?v=20261201a';
@@ -20,7 +20,7 @@ import {worldMoveRange,validMoveRange,validAttackRange,inAttackRange,enemyYaw,de
 import {enemyGunMuzzle,playerGunMuzzle,finitePoint} from './muzzle3d.js?v=20261119d';
 import {doorSolids,doorCanOpen,doorInteraction,prepareDoorPanels,setDoorPanelOpen,doorFrameSolids,validDoor,nearbyDoor,doorwayOccupied,animateDoors} from './doors3d.js?v=20261119d';
 import {nearbyObjects} from './spatial3d.js?v=20261119d';
-import {MAX_PARTS,MAX_BUILD_Y} from './limits3d.js?v=20261119d';
+import {MAX_PARTS,MAX_BUILD_Y,MAX_CAR_ELEVATION} from './limits3d.js?v=20261201f';
 import {worldSize,worldHalf,coordinateLimit,WORLD_SIZES} from './world3d.js?v=20261119d';
 import {settleLoot} from './loot3d.js?v=20261119d';
 import {validEvents,actionsFor,fireEvents} from './events3d.js?v=20261119d';
@@ -83,7 +83,7 @@ export function validate3D(data,skipShared=false){
     const sizeLimit=o.type==='town'?16:o.type==='enemy'?Math.max(10,2*(o.enemyScale||1)):o.type==='raceGate'&&o.gateWidth!==undefined?Math.max(13,o.gateWidth+1):10;
     const sizes=['w','h','d'].every(k=>number(o[k],['wall','floor','roof','ramp','bounce','hazard','door'].includes(o.type)?.2:.5,sizeLimit));
     if(o.rotation!==undefined&&!(o.type==='ramp'||o.type==='door'||o.type==='ladder'||o.type==='trafficSignal'||o.furnitureKind||o.wallHalf||o.roofStyle==='slope'?[0,90,180,270]:[0,90]).includes(o.rotation))throw Error('部品の向きを確認してください');
-    if(!Object.hasOwn(PARTS,o.type)||typeof o.id!=='string'||ids.has(o.id)||!['x','z'].every(k=>number(o[k],-limit,limit))||!number(o.y,0,MAX_BUILD_Y)||!sizes||!Number.isInteger(o.hp)||!number(o.hp,1,o.type==='enemy'?500:DESTRUCTIBLE_TYPES.has(o.type)?200:20)||!Array.isArray(o.program)||o.program.length>8)throw Error('パーツの設定を確認してください');ids.add(o.id);if(DESTRUCTIBLE_TYPES.has(o.type)){if(o.destructible===undefined)o.destructible=true;if(typeof o.destructible!=='boolean')throw Error('ブロックの体力設定を確認してください');}
+    if(!Object.hasOwn(PARTS,o.type)||typeof o.id!=='string'||ids.has(o.id)||!['x','z'].every(k=>number(o[k],-limit,limit))||!number(o.y,0,p.template==='car'&&['town','raceGate'].includes(o.type)?MAX_CAR_ELEVATION:MAX_BUILD_Y)||!sizes||!Number.isInteger(o.hp)||!number(o.hp,1,o.type==='enemy'?500:DESTRUCTIBLE_TYPES.has(o.type)?200:20)||!Array.isArray(o.program)||o.program.length>8)throw Error('パーツの設定を確認してください');ids.add(o.id);if(DESTRUCTIBLE_TYPES.has(o.type)){if(o.destructible===undefined)o.destructible=true;if(typeof o.destructible!=='boolean')throw Error('ブロックの体力設定を確認してください');}
     for(const b of o.program)if((!Object.hasOwn(BEHAVIORS,b.action)&&b.action!=='shoot')||!number(b.speed,.5,8))throw Error('うごきの設定を確認してください');
     if(o.type==='enemy'){if(o.facing!==undefined&&![0,90,180,270].includes(o.facing))throw Error('敵の向きを確認してください');if(o.attackEnabled!==undefined&&typeof o.attackEnabled!=='boolean'||o.attackSpeed!==undefined&&!number(o.attackSpeed,.5,8)||o.enemyWeaponId!==undefined&&typeof o.enemyWeaponId!=='string')throw Error('敵の攻撃設定を確認してください');upgradeEnemy(o);}
     if(o.settings===undefined)o.settings=settingsFor(o.type);

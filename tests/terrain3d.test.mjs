@@ -4,8 +4,9 @@ import {Matrix4,Raycaster,Scene,Vector3} from '../vendor/three.module.min.js';
 import {create3D,fresh3D,step3D,validate3D} from '../engine3d.js';
 import {createRoadView} from '../road-model3d.js';
 import {createTerrainView} from '../terrain-view3d.js';
-import {createRoadSurfaceQuery,roadTerrainConflicts,savedRoadPath} from '../road3d.js';
-import {bridgeRuns,paintTerrain,riverTerrain,terrainHasWater,terrainHeight,validTerrain,WATER_LEVEL,waterRuns} from '../terrain3d.js';
+import {createRoadSurfaceQuery,roadArcPlacement,roadStrokePlacement,roadTerrainConflicts,savedRoadPath} from '../road3d.js';
+import {editorViewFromPlay} from '../editor-camera3d.js';
+import {bridgeRuns,paintTerrain,riverTerrain,sculptTerrain,terrainHasWater,terrainHeight,validTerrain,WATER_LEVEL,waterRuns} from '../terrain3d.js';
 
 test('平地をなぞって高低差をつくり、保存してから平らにもどせる',()=>{
  const p=fresh3D('car'),terrain={};
@@ -118,4 +119,73 @@ test('平地の上に浮いた道路には橋脚と欄干がつき、下の道�
  const a={x:0,y:0,z:0},b={x:10,y:6,z:0};
  assert.deepEqual(bridgeRuns({'1,0':6},a,b,{}),[]);
  assert.deepEqual(bridgeRuns(undefined,{...a,y:5},{...b,y:5}),[[0,1]]);
+});
+
+test('120mまで盛り土でき、坂の割合は道幅や曲線に左右されない',()=>{
+ const p=fresh3D('car'),terrain={},center={x:0,z:0};
+ for(let i=0;i<8;i++)sculptTerrain(terrain,center,center,p,{tool:'hill',radius:2,strength:24});
+ assert.equal(terrain['0,0'],120);
+ assert.ok(validTerrain(terrain,p)&&!validTerrain({'0,0':121},p));
+ const visited=new Map();
+ for(let i=0;i<10;i++)sculptTerrain(terrain,center,center,p,{tool:'dig',strength:6,visited});
+ assert.equal(terrain['0,0'],114);
+ const road={width:8,closed:false,points:[]},start={x:0,y:80,z:0};
+ for(const width of [4,8,16]){
+  const piece=roadStrokePlacement({...road,width},{x:48,z:0},0,p,{start,slope:.1});
+  assert.ok(Math.abs((piece.end.y-80)/piece.end.x-.1)<1e-8);
+ }
+ const curve=roadArcPlacement(road,{x:40,z:0},p,{start,slope:-.1});
+ const along=curve.points.slice(1).reduce((sum,point,i)=>sum+Math.hypot(point.x-curve.points[i].x,point.z-curve.points[i].z),0);
+ assert.ok(Math.abs((80-curve.end.y)/along-.1)<1e-8);
+ p.terrain=terrain;p.roads=[{id:'summit',...road,points:[{...start,y:120},{x:32,y:120,z:0}]}];
+ assert.equal(validate3D(JSON.parse(JSON.stringify(p))).roads[0].points[0].y,120);
+ assert.equal(editorViewFromPlay({x:2,y:120,z:0},0,0,p).target.y,121);
+});
+
+test('高さ80mまでヘアピンを2回まわり、保存後に上りと下りを走れる',()=>{
+ const p=fresh3D('car');p.worldSize=480;p.roads=[];p.terrain={};
+ let start={x:-132,y:0,z:-100};
+ for(const [delta,sector,side] of [[264,0,0],[60,0,-1],[-264,4,0],[60,0,1],[96,0,0]]){
+  const road={id:'pass-'+p.roads.length,width:8,closed:false,points:[]};
+  const options={start,slope:.1};
+  const result=side?roadArcPlacement(road,{x:start.x,z:start.z+delta},p,{...options,side}):
+   roadStrokePlacement(road,{x:delta,z:0},sector,p,options);
+  p.roads.push({...road,points:result.points});start=result.end;
+ }
+ for(let x=-22;x<=22;x++)for(let z=-13;z<=22;z++){
+  const height=Math.round(Math.max(0,Math.min(80,(z*10+100)*.47-8,110-2.5*Math.abs(x)))*2)/2;
+  if(height)p.terrain[x+','+z]=height;
+ }
+ assert.equal(roadTerrainConflicts(p.roads,p).length,0);
+ const saved=validate3D(JSON.parse(JSON.stringify(p)));
+ const nodes=saved.roads.flatMap((road,i)=>savedRoadPath(road).slice(i?1:0)),route=[];
+ for(let i=1;i<nodes.length;i++){
+  const a=nodes[i-1],b=nodes[i],count=Math.ceil(Math.hypot(a.x-b.x,a.z-b.z));
+  for(let j=0;j<count;j++)route.push({x:a.x+(b.x-a.x)*j/count,z:a.z+(b.z-a.z)*j/count});
+ }
+ route.push(nodes.at(-1));
+ for(const backwards of [false,true]){
+  const course=backwards?route.slice().reverse():route;
+  const a=course[0],b=course[4],height=backwards?nodes.at(-1).y:nodes[0].y;
+  const game=create3D(saved,{testSpawn:{...a,y:height,heading:Math.atan2(a.x-b.x,a.z-b.z)}});
+  let i=0,stopped=false;
+  for(let ticks=0;ticks<6000&&i<course.length-2;ticks++){
+   let best=Infinity,next=i;
+   for(let j=i;j<Math.min(course.length,i+9);j++){
+    const gap=Math.hypot(course[j].x-game.player.x,course[j].z-game.player.z);
+    if(gap<best){best=gap;next=j;}
+   }
+   i=next;
+   if(!stopped&&!backwards&&i>120){
+    for(let frame=0;frame<170;frame++)step3D(game,saved,{brake:1},.03);
+    assert.ok(game.car.actualSpeed<.05&&game.player.grounded);
+    stopped=true;
+   }
+   const target=course[Math.min(i+5,course.length-1)],turn=Math.atan2(game.player.x-target.x,game.player.z-target.z)-game.car.heading;
+   const steer=Math.max(-1,Math.min(1,-Math.atan2(Math.sin(turn),Math.cos(turn))*2.3));
+   step3D(game,saved,{x:steer,z:-.56},.03);
+  }
+  assert.ok(i>=course.length-2);
+  assert.ok(backwards?game.player.y<1:stopped&&game.player.y>80);
+ }
 });

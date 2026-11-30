@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js';
-import {TERRAIN_STEP,WATER_LEVEL,WATER_MASK_THRESHOLD,bridgeRuns,legacyTerrainWater,terrainHeight} from './terrain3d.js?v=20261201e';
-import {createRoadFootprintQuery,createRoadSectionQuery} from './road3d.js?v=20261201e';
+import {TERRAIN_STEP,WATER_LEVEL,WATER_MASK_THRESHOLD,bridgeRuns,legacyTerrainWater,terrainHeight} from './terrain3d.js?v=20261201f';
+import {createRoadFootprintQuery,createRoadSectionQuery} from './road3d.js?v=20261201f';
 
 export function createTerrainView(scene){
  const materials={land:new T.MeshStandardMaterial({vertexColors:true,roughness:1}),
@@ -9,7 +9,7 @@ export function createTerrainView(scene){
  const land=new T.Mesh(new T.BufferGeometry(),materials.land),water=new T.Mesh(new T.BufferGeometry(),materials.water);
  const pier=new T.InstancedMesh(new T.BoxGeometry(1,1,1),materials.pier,64*64);
  pier.count=0;scene.add(land,water,pier);
- const flat=new T.Color(0xbcd5ac),hill=new T.Color(0x87b377),bed=new T.Color(0x91ab91);
+ const flat=new T.Color(0xbcd5ac),hill=new T.Color(0x87b377),summit=new T.Color(0x9caa90),bed=new T.Color(0x91ab91);
  const tint=new T.Color(),matrix=new T.Matrix4();
  let previous=null,extent=0,previousRoads,previousWater;
  function drawLand(terrain,half){
@@ -19,7 +19,8 @@ export function createTerrainView(scene){
   const points=geometry.attributes.position,colors=[];
   for(let i=0;i<points.count;i++){
    const y=terrainHeight(terrain,points.getX(i),points.getZ(i));points.setY(i,y);
-   tint.copy(flat).lerp(y<0?bed:hill,Math.min(1,Math.abs(y)/6));colors.push(tint.r,tint.g,tint.b);
+   tint.copy(flat).lerp(y<0?bed:hill,Math.min(1,Math.abs(y)/18));
+   tint.lerp(summit,Math.min(1,Math.max(0,(y-36)/84)));colors.push(tint.r,tint.g,tint.b);
   }
   geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));geometry.computeVertexNormals();
   land.geometry=geometry;

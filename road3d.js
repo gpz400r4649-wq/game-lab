@@ -1,13 +1,14 @@
 import {GRID} from './building3d.js?v=20261119d';
 import {worldHalf,coordinateLimit} from './world3d.js?v=20261119d';
-import {MAX_BUILD_Y} from './limits3d.js?v=20261119d';
-import {TERRAIN_STEP,bridgeRuns,terrainHasWater,terrainHeight} from './terrain3d.js?v=20261201e';
+import {MAX_CAR_ELEVATION} from './limits3d.js?v=20261201f';
+import {TERRAIN_STEP,bridgeRuns,terrainHasWater,terrainHeight} from './terrain3d.js?v=20261201f';
 
 export const ROAD_WIDTHS=[4,8,12,16];
 export const MAX_ROADS=64;
 export const MAX_ROAD_POINTS=64;
 export const ROAD_HEIGHT_STEP=1.5;
-export const MAX_ROAD_HEIGHT=MAX_BUILD_Y;
+export const MAX_ROAD_HEIGHT=MAX_CAR_ELEVATION;
+const roadEndHeight=(base,rise)=>Math.max(0,Math.min(MAX_ROAD_HEIGHT,base+rise));
 export const ROAD_DECK_DEPTH=.32;
 export const ROAD_BARRIERS=Object.freeze({
  mini:{height:.45,thickness:.16,bottom:0},
@@ -196,15 +197,15 @@ function straightEndConnection(roads,aim,from,end,unit,world){
  return find(aim,2.5)||find(end,margin);
 }
 
-export function roadPiecePlacement(road,aim,world,{start=null,height=0,grade=0,connections=[]}={}){
+export function roadPiecePlacement(road,aim,world,{start=null,height=0,grade=0,slope,connections=[]}={}){
  if(!roadPoint(aim,world)||road.closed)return null;
  const tail=road.points.at(-1),origin=tail||start||roadPoint(aim,world);
  const base=origin.y??height,x=aim.x-origin.x,z=aim.z-origin.z;
  if(tail&&Math.hypot(x,z)<.55)return null;
  const sector=Math.hypot(x,z)<1?-2:Math.round(Math.atan2(z,x)/(Math.PI/4));
  const length=Math.max(GRID.cell,road.width);
- const y=Math.max(0,Math.min(MAX_ROAD_HEIGHT,base+grade*ROAD_HEIGHT_STEP));
  const step=roadUnitStep(road.width,sector);
+ const y=roadEndHeight(base,slope===undefined?grade*ROAD_HEIGHT_STEP:slope*Math.hypot(step.x,step.z));
  const nominal={x:origin.x+step.x,y,z:origin.z+step.z};
  const join=straightEndConnection(connections,aim,origin,nominal,length,world);
  const end=join?{x:join.x,y:join.y,z:join.z}:nominal;
@@ -216,11 +217,12 @@ export function roadPiecePlacement(road,aim,world,{start=null,height=0,grade=0,c
  return points.length<=MAX_ROAD_POINTS&&roadPointsFit(points,false)?{points,end}:null;
 }
 
-export function roadStrokePlacement(road,displacement,sector,world,{start,height=0,grade=0,connections=[]}){
+export function roadStrokePlacement(road,displacement,sector,world,{start,height=0,grade=0,slope,connections=[]}){
  if(road.closed)return null;
  const origin=road.points.at(-1)||start;
  if(!origin)return null;
  const step=roadUnitStep(road.width,sector),limit=coordinateLimit(world);
+ const rise=slope===undefined?grade*ROAD_HEIGHT_STEP:slope*Math.hypot(step.x,step.z);
  const distanceInUnits=strokeUnits(displacement,step);
  if(distanceInUnits<=0)return null;
  const points=road.points.length?road.points.slice():[{x:origin.x,y:origin.y??height,z:origin.z}];
@@ -228,7 +230,7 @@ export function roadStrokePlacement(road,displacement,sector,world,{start,height
  const count=Math.min(MAX_ROAD_POINTS-points.length,Math.max(1,Math.round(distanceInUnits)));
  for(let i=1;i<=count;i++){
   const previous=points.at(-1);
-  const end={x:origin.x+step.x*i,y:Math.max(0,Math.min(MAX_ROAD_HEIGHT,(origin.y??height)+i*grade*ROAD_HEIGHT_STEP)),
+  const end={x:origin.x+step.x*i,y:roadEndHeight(origin.y??height,i*rise),
    z:origin.z+step.z*i};
   if(Math.abs(end.x)>limit||Math.abs(end.z)>limit||distance(previous,end)<MIN_SPACING)break;
   if(points.length>1&&distance(points.at(-2),end)<MIN_SPACING&&Math.abs((points.at(-2).y||0)-end.y)<.3)break;
@@ -241,32 +243,35 @@ export function roadStrokePlacement(road,displacement,sector,world,{start,height
  return points.length>Math.max(road.points.length,1)?{points,end:points.at(-1)}:null;
 }
 
-export function roadArcPlacement(road,aim,world,{start,side=1,connections=[]}={}){
+export function roadArcPlacement(road,aim,world,{start,side=1,slope=0,connections=[]}={}){
  if(road.closed)return null;
  const origin=road.points.at(-1)||start,point=roadPoint(aim,world);
  if(!origin||!point)return null;
  const base=origin.y||0,head=road.points[0],limit=coordinateLimit(world),minDiameter=Math.max(8,road.width+2);
- const closes=road.points.length>=2&&Math.abs((head.y||0)-base)<=.3&&distance(aim,head)<=2.5;
+ const heightAt=end=>roadEndHeight(base,slope*distance(origin,end)*Math.PI/2);
+ const closes=road.points.length>=2&&Math.abs((head.y||0)-heightAt(head))<=.3&&distance(aim,head)<=2.5;
  const margin=roadEndSnapMargin(road.width);
- const join=closes?head:roadConnection(connections,aim,base,world,{
+ const join=closes?head:roadConnection(connections,aim,heightAt(aim),world,{
   endpointRange:margin,centerRange:margin,accept:end=>distance(origin,end)>=minDiameter
  });
- function buildArc(end,closed){
+ function buildArc(end,closed,snapped=false){
   const dx=end.x-origin.x,dz=end.z-origin.z,diameter=Math.hypot(dx,dz);
   if(diameter<minDiameter)return null;
   // The snapped endpoints define the diameter, so the result stays semicircular.
   const divisions=Math.min(16,Math.floor(Math.PI/(2*Math.asin((MIN_SPACING+.00001)/diameter))));
+  const step=diameter*Math.sin(Math.PI/(2*divisions));
+  const yAt=i=>snapped?base+((end.y||0)-base)*i/divisions:roadEndHeight(base,slope*i*step);
   const points=road.points.length?road.points.slice():[{x:origin.x,y:base,z:origin.z}];
   if(points.length+divisions-(closed?1:0)>MAX_ROAD_POINTS)return null;
   for(let i=1;i<divisions;i++){
    const angle=Math.PI*i/divisions,along=(1-Math.cos(angle))/2,across=side*Math.sin(angle)/2;
-   points.push({x:origin.x+dx*along-dz*across,y:base+((end.y||0)-base)*i/divisions,z:origin.z+dz*along+dx*across});
+   points.push({x:origin.x+dx*along-dz*across,y:yAt(i),z:origin.z+dz*along+dx*across});
   }
-  if(!closed)points.push({x:end.x,y:end.y||0,z:end.z});
+  if(!closed)points.push({x:end.x,y:yAt(divisions),z:end.z});
   if(points.some(p=>Math.abs(p.x)>limit||Math.abs(p.z)>limit)||!roadPointsFit(points,closed))return null;
-  return {points,end,closed};
+  return {points,end:closed?end:{...end,y:yAt(divisions)},closed};
  }
- return (join&&buildArc(join,closes))||buildArc({...point,y:base},false);
+ return (join&&buildArc(join,closes,true))||buildArc(point,false);
 }
 
 function horizontalDirection(a,b){

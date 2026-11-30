@@ -1,9 +1,9 @@
-import {TERRAIN_TOOLS,paintTerrain,riverTerrain,legacyTerrainWater,terrainHasWater,terrainHeight} from './terrain3d.js?v=20261201e';
-import {createTerrainView} from './terrain-view3d.js?v=20261201e';
+import {paintTerrain,sculptTerrain,riverTerrain,legacyTerrainWater,terrainHasWater,terrainHeight} from './terrain3d.js?v=20261201f';
+import {createTerrainView} from './terrain-view3d.js?v=20261201f';
 import {createCarAudio} from './car-audio3d.js?v=20261119g';
-import {alignRoadEndpoints,courseStart,nearestRoad,roadTerrainConflicts} from './road3d.js?v=20261201e';
-import {createRoadView} from './road-model3d.js?v=20261201e';
-import {createRoadEditor} from './road-ui3d.js?v=20261201d';
+import {alignRoadEndpoints,courseStart,nearestRoad,roadTerrainConflicts} from './road3d.js?v=20261201f';
+import {createRoadView} from './road-model3d.js?v=20261201f';
+import {createRoadEditor} from './road-ui3d.js?v=20261201f';
 import {createLapGateView,makeCarModel,updateCarModel,makeRaceGateModel,updateRaceGateModel,updateRaceGateNumber,makeTrafficSignal,updateTrafficSignal} from './race-model3d.js?v=20261125g';
 import {CAR_TUNING,DEFAULT_CAR_TUNING,RACE_LAP_OPTIONS,fitRaceGate,orderedRaceGates,turnRaceGate,updateRoadGateWidths} from './race3d.js?v=20261127p';
 import {assemblyCandidate,assemblyCopies,saveAssembly,temporarySpawn} from './assembly3d.js?v=20261201a';
@@ -35,11 +35,11 @@ import {ROBOT_BARREL,TPS_GUN_MOUNT} from './muzzle3d.js?v=20261119d';
 import {DOOR_PRESETS,configureDoor,doorInteraction,isSlidingDoor,nearbyDoor} from './doors3d.js?v=20261119d';
 import {appearanceFor} from './appearance3d.js?v=20261119d';
 import {makeGunModel,applyFPSGunPose,worldGunMuzzle} from './gun-model3d.js?v=20261119d';
-import {CITY_TOP_PITCH,CITY_ANGLE_PITCH,DEFAULT_PLAY_PITCH,cityZoomLimit,recenterCarCamera,editorViewFromPlay,moveEditorCamera,createEditorNavigation} from './editor-camera3d.js?v=20261127n';
+import {CITY_TOP_PITCH,CITY_ANGLE_PITCH,DEFAULT_PLAY_PITCH,cityZoomLimit,recenterCarCamera,editorViewFromPlay,moveEditorCamera,createEditorNavigation} from './editor-camera3d.js?v=20261201f';
 import {createStructureRenderer,isBatchedStructure} from './structure-render3d.js?v=20261119d';
-import {MAX_PARTS,MAX_PROJECT_BYTES,MAX_BUILD_Y} from './limits3d.js?v=20261119d';
+import {MAX_PARTS,MAX_PROJECT_BYTES,MAX_BUILD_Y,MAX_CAR_ELEVATION} from './limits3d.js?v=20261201f';
 import {worldSize,worldHalf,coordinateLimit} from './world3d.js?v=20261119d';
-import {createWorldUI} from './world-ui3d.js?v=20261201d';
+import {createWorldUI} from './world-ui3d.js?v=20261201f';
 import {configureNumericInput} from './numeric3d.js?v=20261119d';
 import {setReadingText,applyReadings,kanaText} from './readings3d.js?v=20261119d';
 import {installGameTouchGuard,bindHeldButton,bindGameAction,createCarControls,createGamePageMode} from './input3d.js?v=20261120m';
@@ -48,7 +48,7 @@ import {LIMITS,DESTRUCTIBLE_TYPES} from './weapons3d.js?v=20261119d';
 import {rotatePiece,BUILD_TYPES,placement,GRID_PARTS,snapEditorPiece,topAt,editorPlacementReason,editorPlacementBlocker,blockPlacement} from './building3d.js?v=20261127o';
 import {createToolsUI} from './tools3d.js?v=20261125g';
 import * as T from './vendor/three.module.min.js';
-import {enemyWeapon,PARTS,BEHAVIORS,clamp,part,fresh3D,validate3D,create3D,step3D,solids,conditionMet,nearbyChair} from './engine3d.js?v=20261201e';
+import {enemyWeapon,PARTS,BEHAVIORS,clamp,part,fresh3D,validate3D,create3D,step3D,solids,conditionMet,nearbyChair} from './engine3d.js?v=20261201f';
 import {TOWN_PARTS,addTownStroke,configureTownPart,fitTownPart,isTownLotKind,refitTownParts,townLots,townPlacementReason,townRoadEntrances} from './town3d.js?v=20261201d';
 import {createTownView,makeTownModel} from './town-model3d.js?v=20261201a';
 import {townRaceRank} from './town-traffic3d.js?v=20261201a';
@@ -69,7 +69,7 @@ if(carTemplate){
  const link=$('#template-link3');link.href='3d.html';link.textContent='3D版へ';
 }
 let enemyRangeView='attackRange';
-let terrainTool='hill',terrainStroke=null;
+let terrainTool='hill',terrainStroke=null,terrainRadius=0,terrainStrength=6;
 let project=fresh3D(carTemplate?'car':undefined),selected=null,tool='select',doorPreset='key',piecePresets={box:'box',floor:'floor',wall:'wall',ramp:'ramp',roof:'roof'},weaponPresetId='@random',mode='edit',perspective='tps',game=null,yaw=0,pitch=DEFAULT_PLAY_PITCH,editYaw=.55,editPitch=.7,editDistance=30,editTarget=new T.Vector3(0,0,0),stick={x:0,z:0},keys=new Set(),fireHeld=false,firePressed=false,jumpPressed=false,doorPressed=false,look=null,saveTimer,toastTimer,lastTime=0;
 if(checkCarStartup)project.title='動作確認用のくるまコース';
 const carControls=carTemplate?createCarControls({
@@ -418,6 +418,12 @@ function withinSurface(e){const r=surface.getBoundingClientRect();return e.clien
 function selectTerrainTool(tool){
  terrainTool=tool;
  for(const button of document.querySelectorAll('[data-land-tool]'))button.setAttribute('aria-pressed',String(button.dataset.landTool===tool));
+ $('#land-parameters3').hidden=tool==='water'||tool==='drain';
+ $('#land-level-hint3').hidden=tool!=='level';
+ const strengthVisible=tool==='hill'||tool==='dig';
+ for(const node of document.querySelectorAll('[data-land-strength],[data-land-strength-label]'))node.hidden=!strengthVisible;
+ for(const button of document.querySelectorAll('[data-land-radius]'))button.setAttribute('aria-pressed',String(Number(button.dataset.landRadius)===terrainRadius));
+ for(const button of document.querySelectorAll('[data-land-strength]'))button.setAttribute('aria-pressed',String(Number(button.dataset.landStrength)===terrainStrength));
 }
 function finishTerrainStroke(commit){
  const stroke=terrainStroke;
@@ -432,6 +438,15 @@ function finishTerrainStroke(commit){
   if(covered||submerged){updateWorld();toast('道や建物のまわりをよけて、地形をつくろう');return;}
   if(Object.keys(terrain).length){project.terrain=terrain;project.water=water;}
   else {delete project.terrain;delete project.water;}
+  if((stroke.brush.tool==='hill'||stroke.brush.tool==='level')&&stroke.brush.visited.size){
+   let highest=terrainHeight(terrain,camera.position.x,camera.position.z);
+   for(const key of stroke.brush.visited.keys())highest=Math.max(highest,terrain[key]||0);
+   const clearance=camera.position.y-highest;
+   if(clearance<Math.max(8,stroke.brush.strength*.7)){
+    const lift=Math.max(12,stroke.brush.strength+5)-clearance;
+    editTarget.y=Math.min(MAX_CAR_ELEVATION+10,editTarget.y+lift);
+   }
+  }
   save();rebuild();
  }else {roadView.showTerrainConflicts();updateWorld();}
 }
@@ -439,7 +454,8 @@ function terrainPointer(action,event){
  if(action==='start'){
   if(!terrainView||mode!=='edit'||$('#city-land3').hidden||isLiveRangeEditing()||stageExtra)return false;
   if(terrainStroke)return true;
-  terrainStroke={id:event.pointerId,terrain:{...project.terrain},water:{...(project.water??legacyTerrainWater(project.terrain))},previous:null,changed:false};
+  terrainStroke={id:event.pointerId,terrain:{...project.terrain},water:{...(project.water??legacyTerrainWater(project.terrain))},previous:null,changed:false,
+   brush:{tool:terrainTool,radius:terrainRadius,strength:terrainStrength,visited:new Map()}};
   event.preventDefault();surface.setPointerCapture(event.pointerId);
  }
  const stroke=terrainStroke;
@@ -450,14 +466,16 @@ function terrainPointer(action,event){
  if(point){
   const from=stroke.previous||point;
   let {terrain,water}=stroke,changed=false;
-  if(terrainTool==='water'||terrainTool==='drain'){
+  const brush=stroke.brush;
+  if(brush.tool==='water'||brush.tool==='drain'){
    water={...water};
-   changed=paintTerrain(water,from,point,Number(terrainTool==='water'),project,key=>terrainTool==='drain'||terrain[key]<0);
-   if(action==='end'&&!changed&&!stroke.changed&&terrainTool==='water')toast('先に地面をほってから、水を入れよう');
+   changed=paintTerrain(water,from,point,Number(brush.tool==='water'),project,key=>brush.tool==='drain'||terrain[key]<0);
+   if(action==='end'&&!changed&&!stroke.changed&&brush.tool==='water')toast('先に地面をほってから、水を入れよう');
   }else{
    terrain={...terrain};water={...water};
-   changed=paintTerrain(terrain,from,point,TERRAIN_TOOLS[terrainTool],project);
-   if(terrainTool!=='dig')changed=paintTerrain(water,from,point,0,project)||changed;
+   brush.level??=terrainHeight(terrain,point.x,point.z);
+   changed=sculptTerrain(terrain,from,point,project,brush);
+   for(const key of brush.visited.keys())if(water[key]&&!(terrain[key]<0)){delete water[key];changed=true;}
   }
   if(changed){
    Object.assign(stroke,{terrain,water,changed:true});
@@ -474,6 +492,8 @@ function terrainPointer(action,event){
 }
 if(carTemplate){
  for(const button of document.querySelectorAll('[data-land-tool]'))button.onclick=()=>selectTerrainTool(button.dataset.landTool);
+ for(const button of document.querySelectorAll('[data-land-radius]'))button.onclick=()=>{terrainRadius=Number(button.dataset.landRadius);selectTerrainTool(terrainTool);};
+ for(const button of document.querySelectorAll('[data-land-strength]'))button.onclick=()=>{terrainStrength=Number(button.dataset.landStrength);selectTerrainTool(terrainTool);};
  selectTerrainTool(terrainTool);
  for(const button of document.querySelectorAll('[data-car-land]'))button.onclick=async()=>{
   $('#car-land-start3').close();
@@ -1059,7 +1079,7 @@ function handleStageExtra(event){
  if(start)setMode('play',{spawn:start});else toast('立てる地面や床をえらぼう');
  return true;
 }
-createWorldUI({getProject:()=>project,beforeOpen:()=>{if(mode==='play')setMode('edit');},center:()=>editTarget,resize:size=>{project.worldSize=size;rebuild();save();inspector();},focus:point=>{editTarget.set(point.x,0,point.z);editDistance=30;},spawn:point=>{project.spawn={...point,y:0};spawnMark.position.set(point.x,courseStart(project).y+.015,point.z);save();toast('スタートを動かしました');}});
+createWorldUI({getProject:()=>project,beforeOpen:()=>{if(mode==='play')setMode('edit');},center:()=>editTarget,resize:size=>{project.worldSize=size;rebuild();save();inspector();},focus:point=>{editTarget.set(point.x,terrainHeight(project.terrain,point.x,point.z),point.z);editDistance=30;},spawn:point=>{project.spawn={...point,y:0};spawnMark.position.set(point.x,courseStart(project).y+.015,point.z);save();toast('スタートを動かしました');}});
 loadingScreen.dataset.phase='道路とパーツの表示';
 rebuild();
 loadingScreen.dataset.phase='編集画面の表示';
