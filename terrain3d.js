@@ -4,6 +4,7 @@ export const TERRAIN_STEP=10;
 export const WATER_LEVEL=-.45;
 export const TERRAIN_TOOLS=Object.freeze({hill:6,dig:-3,flat:0});
 export const WATER_MASK_THRESHOLD=.15;
+const BRIDGE_CLEARANCE=.6;
 
 export function validTerrain(terrain,world,values=[-3,6]){
  if(terrain===undefined)return true;
@@ -61,22 +62,42 @@ export function paintTerrain(terrain,from,to,height,world,accept=()=>true){
 
 export function waterRuns(terrain,a,b,water){
  if(!terrain)return [];
+ return terrainIntervals(a,b,terrain,(p,q)=>{
+  const tests=[[WATER_LEVEL-p.ground,WATER_LEVEL-q.ground]];
+  if(water)tests.push([terrainHeight(water,p.x,p.z)-WATER_MASK_THRESHOLD,terrainHeight(water,q.x,q.z)-WATER_MASK_THRESHOLD]);
+  return tests;
+ });
+}
+
+export function bridgeRuns(terrain,a,b,water){
+ if(!terrain&&Math.max(a.y||0,b.y||0)<=BRIDGE_CLEARANCE)return [];
+ const air=terrainIntervals(a,b,terrain,(p,q)=>[[p.y-p.ground-BRIDGE_CLEARANCE,q.y-q.ground-BRIDGE_CLEARANCE]]);
+ const runs=[];
+ for(const [start,end] of [...air,...waterRuns(terrain,a,b,water)].sort((a,b)=>a[0]-b[0])){
+  const previous=runs.at(-1);
+  if(previous&&start<=previous[1]+1e-8)previous[1]=Math.max(previous[1],end);
+  else runs.push([start,end]);
+ }
+ return runs;
+}
+
+function terrainIntervals(a,b,terrain,conditions){
  const cuts=[0,1],runs=[];
  // The grid edges and its diagonals divide the line into parts with linear heights.
- for(const [from,to] of [[a.x,b.x],[a.z,b.z],[a.x+a.z,b.x+b.z]]){
+ if(terrain)for(const [from,to] of [[a.x,b.x],[a.z,b.z],[a.x+a.z,b.x+b.z]]){
   for(let line=(Math.floor(Math.min(from,to)/TERRAIN_STEP)+1)*TERRAIN_STEP;line<Math.max(from,to);line+=TERRAIN_STEP)
    cuts.push((line-from)/(to-from));
  }
  cuts.sort((a,b)=>a-b);
- const at=t=>[a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t];
+ const at=t=>{
+  const x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t;
+  return {x,z,y:(a.y||0)+((b.y||0)-(a.y||0))*t,ground:terrainHeight(terrain,x,z)};
+ };
  for(let i=1;i<cuts.length;i++){
   const start=cuts[i-1],end=cuts[i];
   if(end-start<1e-8)continue;
-  const p=at(start),q=at(end);
-  const tests=[[WATER_LEVEL-terrainHeight(terrain,...p),WATER_LEVEL-terrainHeight(terrain,...q)]];
-  if(water)tests.push([terrainHeight(water,...p)-WATER_MASK_THRESHOLD,terrainHeight(water,...q)-WATER_MASK_THRESHOLD]);
   let low=0,high=1;
-  for(const [from,to] of tests){
+  for(const [from,to] of conditions(at(start),at(end))){
    if(from<=0&&to<=0){high=0;break;}
    if(from<0)low=Math.max(low,-from/(to-from));
    if(to<0)high=Math.min(high,from/(from-to));

@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Raycaster,Scene,Vector3} from '../vendor/three.module.min.js';
+import {Matrix4,Raycaster,Scene,Vector3} from '../vendor/three.module.min.js';
 import {create3D,fresh3D,step3D,validate3D} from '../engine3d.js';
 import {createRoadView} from '../road-model3d.js';
 import {createTerrainView} from '../terrain-view3d.js';
 import {createRoadSurfaceQuery,roadTerrainConflicts,savedRoadPath} from '../road3d.js';
-import {paintTerrain,riverTerrain,terrainHasWater,terrainHeight,validTerrain,WATER_LEVEL,waterRuns} from '../terrain3d.js';
+import {bridgeRuns,paintTerrain,riverTerrain,terrainHasWater,terrainHeight,validTerrain,WATER_LEVEL,waterRuns} from '../terrain3d.js';
 
 test('平地をなぞって高低差をつくり、保存してから平らにもどせる',()=>{
  const p=fresh3D('car'),terrain={};
@@ -94,4 +94,28 @@ test('斜めの橋は低速で往復でき、カーブした橋も路面が途�
  const curve={...road,points:[{x:-18,z:-14},{x:23,y:2,z:16},{x:68,z:-12}]};
  const surface=createRoadSurfaceQuery([curve],p);
  for(const {x,y=0,z} of savedRoadPath(curve))assert.ok(surface(x,z).some(deck=>Math.abs(deck.y-y)<.01));
+});
+
+test('平地の上に浮いた道路には橋脚と欄干がつき、下の道路は空けておく',()=>{
+ const p=fresh3D('car'),upper={id:'upper',width:8,closed:false,points:[{x:-18,y:5,z:0},{x:18,y:5,z:0}]};
+ const lower={id:'lower',width:8,sidewalk:'both',closed:false,points:[{x:0,z:-18},{x:0,z:18}]};
+ p.roads=[upper,lower];
+ const scene=new Scene(),roadView=createRoadView(scene),terrainView=createTerrainView(scene),matrix=new Matrix4();
+ roadView.sync(p.roads,120);
+ assert.equal(terrainView.sync(undefined,p.roads,120),false);
+ const model=scene.children[0].children[0];
+ assert.ok(model.children.some(mesh=>mesh.userData.roadBarrier));
+ const piers=scene.children.find(mesh=>mesh.isInstancedMesh&&mesh.material.color.getHex()===0xa2a9ae);
+ assert.equal(piers.count,2);
+ for(let i=0;i<piers.count;i++){
+  piers.getMatrixAt(i,matrix);
+  assert.ok(Math.abs(matrix.elements[12])>6);
+  assert.ok(matrix.elements[13]>0);
+ }
+ const {roadBarrierContact}=create3D(p);
+ const contact=y=>roadBarrierContact({x:0,y,z:2},{x:0,y,z:6},0);
+ assert.ok(contact(5));assert.equal(contact(0),null);
+ const a={x:0,y:0,z:0},b={x:10,y:6,z:0};
+ assert.deepEqual(bridgeRuns({'1,0':6},a,b,{}),[]);
+ assert.deepEqual(bridgeRuns(undefined,{...a,y:5},{...b,y:5}),[[0,1]]);
 });

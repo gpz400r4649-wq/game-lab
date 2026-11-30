@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.min.js';
-import {MAX_ROADS,MAX_ROAD_POINTS,ROAD_BARRIERS,ROAD_DECK_DEPTH,createRoadFootprintQuery,createRoadOpenings,createRoadSectionQuery,roadBarrierOffset,roadHalfWidth,roadHasSidewalk,roadRunBarrier,roadSegmentStyle,roadSidewalkWidth,roadVertex} from './road3d.js?v=20261201d';
+import {MAX_ROADS,MAX_ROAD_POINTS,ROAD_BARRIERS,ROAD_DECK_DEPTH,createRoadFootprintQuery,createRoadOpenings,createRoadSectionQuery,roadBarrierOffset,roadHalfWidth,roadHasSidewalk,roadRunBarrier,roadSegmentStyle,roadSidewalkWidth,roadVertex} from './road3d.js?v=20261201e';
 import {createRoadNetwork} from './road-network3d.js?v=20261201a';
-import {waterRuns} from './terrain3d.js?v=20261201d';
+import {bridgeRuns} from './terrain3d.js?v=20261201e';
 import {makeJunctionSignal,updateTrafficSignal} from './race-model3d.js?v=20261126s';
 
 const asphalt=new T.MeshStandardMaterial({color:0x333c4e,roughness:.98,side:T.DoubleSide});
@@ -89,7 +89,7 @@ function roadMesh(road,half,preview,openings,path,ownOpenings=openings,terrain,w
   const radius=point=>roadHalfWidth(road,point),left=point=>-radius(point),right=radius;
   if(length<.0001)continue;
   const preset=roadRunBarrier(road,b),kind=preset||'guardrail',profile=ROAD_BARRIERS[kind];
-  const overWater=waterRuns(terrain,a,b,water),deckRuns=a.y>0||b.y>0?[[0,1]]:overWater;
+  const deckRuns=bridgeRuns(terrain,a,b,water);
   strip(pavement,a,b,left,right,height);
   for(const [deckStart,deckEnd] of deckRuns){
    for(const offset of [left,right]){
@@ -125,7 +125,7 @@ function roadMesh(road,half,preview,openings,path,ownOpenings=openings,terrain,w
     if(end>start)strip(street?streetLine:raceLine,blend(a,b,start),blend(a,b,end),-.065,.065,height+.009);
    }
   }
-  for(const [railStart,railEnd] of preset?[[0,1]]:overWater)for(const side of [-1,1]){
+  for(const [railStart,railEnd] of preset?[[0,1]]:deckRuns)for(const side of [-1,1]){
    const offset=point=>roadBarrierOffset(road,side,point);
    for(const [openStart,openEnd] of visibleRuns(a,b,offset,i,true)){
     const from=Math.max(railStart,openStart),to=Math.min(railEnd,openEnd);

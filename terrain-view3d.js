@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js';
-import {TERRAIN_STEP,WATER_LEVEL,WATER_MASK_THRESHOLD,legacyTerrainWater,terrainHasWater,terrainHeight} from './terrain3d.js?v=20261201d';
-import {savedRoadPath} from './road3d.js?v=20261201d';
+import {TERRAIN_STEP,WATER_LEVEL,WATER_MASK_THRESHOLD,bridgeRuns,legacyTerrainWater,terrainHeight} from './terrain3d.js?v=20261201e';
+import {createRoadFootprintQuery,createRoadSectionQuery} from './road3d.js?v=20261201e';
 
 export function createTerrainView(scene){
  const materials={land:new T.MeshStandardMaterial({vertexColors:true,roughness:1}),
@@ -53,32 +53,53 @@ export function createTerrainView(scene){
   water.geometry.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
   water.geometry.computeVertexNormals();water.visible=vertices.length>0;
  }
- function drawPiers(terrain,roads,mask){
+ function drawPiers(terrain,roads,mask,half){
   let count=0;
+  const sections=createRoadSectionQuery(roads);
+  let footprint;
   for(const road of roads){
-   const path=savedRoadPath(road);
-   let distance=0,next=6;
-   for(let i=1;i<path.length&&count<pier.instanceMatrix.count;i++){
+   const path=sections(road),spans=[],runs=[];
+   let distance=0;
+   for(let i=1;i<path.length;i++){
     const a=path[i-1],b=path[i],length=Math.hypot(b.x-a.x,b.z-a.z);
-    for(;next<=distance+length&&count<pier.instanceMatrix.count;next+=12){
-     const t=(next-distance)/length,x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t;
-     const bottom=terrainHeight(terrain,x,z),deck=(a.y||0)+((b.y||0)-(a.y||0))*t;
-     const height=deck-bottom-.12;
-     if(height<.45||!terrainHasWater(terrain,mask,x,z))continue;
-     pier.setMatrixAt(count++,matrix.makeScale(1.25,height,1.25).setPosition(x,bottom+height/2,z));
+    if(length<1e-8)continue;
+    spans.push({a,b,length,start:distance});
+    for(const [from,to] of bridgeRuns(terrain,a,b,mask)){
+     const start=distance+from*length,end=distance+to*length,previous=runs.at(-1);
+     if(previous&&start-previous[1]<1e-6)previous[1]=end;
+     else runs.push([start,end]);
     }
     distance+=length;
    }
+   let i=0;
+   for(const [start,end] of runs){
+    const supports=Math.max(1,Math.ceil((end-start)/12));
+    for(let j=0;j<supports&&count<pier.instanceMatrix.count;j++){
+     const site=start+(end-start)*(j+.5)/supports;
+     while(i<spans.length-1&&site>spans[i].start+spans[i].length)i++;
+     const span=spans[i],{a,b}=span,t=(site-span.start)/span.length;
+     const x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t,deck=(a.y||0)+((b.y||0)-(a.y||0))*t;
+     const bottom=terrainHeight(terrain,x,z),height=deck-bottom-.12;
+     if(height<.45)continue;
+     footprint??=createRoadFootprintQuery(roads,half);
+     // Leave the full width of any road under the bridge free of piers.
+     const blocked=[[-.7,-.7],[-.7,.7],[0,0],[.7,-.7],[.7,.7]].some(([dx,dz])=>
+      footprint(x+dx,z+dz).some(lower=>lower.y>=bottom-.15&&lower.y<deck-.45));
+     if(!blocked)pier.setMatrixAt(count++,matrix.makeScale(1.25,height,1.25).setPosition(x,bottom+height/2,z));
+    }
+   }
   }
-  pier.count=count;pier.instanceMatrix.needsUpdate=true;pier.computeBoundingSphere();
+  pier.count=count;pier.visible=count>0;pier.instanceMatrix.needsUpdate=true;pier.computeBoundingSphere();
  }
  return {land,water,sync(terrain,roads,half,mask){
-  land.visible=pier.visible=!!terrain&&Object.keys(terrain).length>0;
-  if(!land.visible){water.visible=false;previous=null;return false;}
+  land.visible=!!terrain&&Object.keys(terrain).length>0;
   const dirty=previous!==terrain||extent!==half;
-  if(dirty)drawLand(terrain,half);
-  if(dirty||previousWater!==mask)drawWater(terrain,mask,half);
-  if(dirty||previousRoads!==roads||previousWater!==mask)drawPiers(terrain,roads||[],mask);
-  previous=terrain;extent=half;previousRoads=roads;previousWater=mask;return true;
+  if(!land.visible)water.visible=false;
+  else {
+   if(dirty)drawLand(terrain,half);
+   if(dirty||previousWater!==mask)drawWater(terrain,mask,half);
+  }
+  if(dirty||previousRoads!==roads||previousWater!==mask)drawPiers(terrain,roads||[],mask,half);
+  previous=terrain;extent=half;previousRoads=roads;previousWater=mask;return land.visible;
  }};
 }

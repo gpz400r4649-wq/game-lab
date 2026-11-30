@@ -1,7 +1,7 @@
 import {GRID} from './building3d.js?v=20261119d';
 import {worldHalf,coordinateLimit} from './world3d.js?v=20261119d';
 import {MAX_BUILD_Y} from './limits3d.js?v=20261119d';
-import {TERRAIN_STEP,terrainHasWater,terrainHeight,waterRuns} from './terrain3d.js?v=20261201d';
+import {TERRAIN_STEP,bridgeRuns,terrainHasWater,terrainHeight} from './terrain3d.js?v=20261201e';
 
 export const ROAD_WIDTHS=[4,8,12,16];
 export const MAX_ROADS=64;
@@ -754,7 +754,7 @@ function subtractPavementTriangle(polygon,coordinates){
 
 export function createRoadBarrierQuery(roads=[],world,entrances=[]){
  const fenced=roads.filter(road=>road.barrier||Object.values(road.segmentBarriers||{}).includes('guardrail')||Object.values(road.segmentStyles||{}).some(style=>style.barrier));
- if(world?.terrain)for(const road of roads)if(!fenced.includes(road))fenced.push(road);
+ for(const road of roads)if(!fenced.includes(road)&&(world?.terrain||road.points.some(point=>point.y>0)))fenced.push(road);
  if(!fenced.length)return ()=>null;
  const barriers=[],half=worldHalf(world);
  const sectionsFor=createRoadSectionQuery(roads),openings=createRoadOpenings(roads,half,sectionsFor,entrances);
@@ -765,7 +765,7 @@ export function createRoadBarrierQuery(roads=[],world,entrances=[]){
    for(let i=1;i<points.length;i++){
     const from=points[i-1],to=points[i];
     const kind=roadRunBarrier(road,sections[i]),profile=ROAD_BARRIERS[kind||'guardrail'];
-    const railRuns=kind?[[0,1]]:waterRuns(world?.terrain,sections[i-1],sections[i],world?.water);
+    const railRuns=kind?[[0,1]]:bridgeRuns(world?.terrain,sections[i-1],sections[i],world?.water);
     for(const [left,right] of railRuns)for(const [openStart,openEnd] of openings(road.id,from,to,i,true)){
      const start=Math.max(left,openStart),end=Math.min(right,openEnd);
      if(end<=start)continue;
