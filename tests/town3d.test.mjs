@@ -401,9 +401,9 @@ test('レースのあいてがゲート間を走り、先着するとプレイ�
  p.objects=[fitRaceGate(part('raceGate'),p.roads,{x:-30,y:0,z:0}),fitRaceGate(part('raceGate'),p.roads,{x:15,y:0,z:0})];
  p.objects[1].gateOrder=2;p.rivals=[{speed:.9,corner:1}];
  const game=create3D(validate3D(p));
- advance(game,p,1,{z:-.25,coast:true});
+ advance(game,p,1,{z:-.1,coast:true});
  assert.equal(game.town.rivals[0].distance,0);
- advance(game,p,30,{z:-.25,coast:true});
+ advance(game,p,30,{z:-.1,coast:true});
  assert.equal(game.state,'won');assert.ok(game.town.rivals[0].finishedAt>0);
  assert.deepEqual(townRaceRank(game),{rank:2,total:2});
 });

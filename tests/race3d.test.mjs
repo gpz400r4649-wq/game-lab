@@ -87,7 +87,7 @@ test('道路をひかずに置いたスロープでも車は下りに転がる',
 });
 
 test('ペダルを軽く踏むと加速や減速を控えめにできる',()=>{
- const p=fresh3D('car'),half=create3D(p),full=create3D(p);
+ const p={...fresh3D('car'),carTuning:{maxSpeed:45/3.6}},half=create3D(p),full=create3D(p);
  tick(half,p,.6,{z:-.5,coast:true});
  tick(full,p,.6,{z:-1,coast:true});
  assert.ok(half.car.speed>0&&half.car.speed<full.car.speed);
@@ -99,7 +99,7 @@ test('ペダルを軽く踏むと加速や減速を控えめにできる',()=>{
 });
 
 test('ハンドルを大きく切るほどスピードが落ち、短いブレーキで急停止しない',()=>{
- const p=fresh3D('car');
+ const p={...fresh3D('car'),carTuning:{maxSpeed:45/3.6}};
  const [straight,smallTurn,fullTurn,lightBrake]=Array.from({length:4},()=>create3D(p));
  for(const run of [straight,smallTurn,fullTurn,lightBrake])run.car.speed=12.5;
  tick(straight,p,.5,{z:-1,coast:true});
@@ -172,7 +172,7 @@ test('発進直後やバックでは車体がその場で回らず、進んだ�
 });
 
 test('車のせっていは保存でき、速さ・加速・ハンドル・ブレーキに反映される',()=>{
- const base=fresh3D('car');
+ const base={...fresh3D('car'),worldSize:960};
  const tuning={maxSpeed:65/3.6,acceleration:10,steering:6,braking:32};
  const tuned=validate3D(JSON.parse(JSON.stringify({...base,carTuning:tuning})));
  assert.deepEqual(tuned.carTuning,tuning);
@@ -184,12 +184,13 @@ test('車のせっていは保存でき、速さ・加速・ハンドル・ブ�
  const normal=create3D(base),fast=create3D(tuned);
  tick(normal,base,.5,{z:-1});tick(fast,tuned,.5,{z:-1});
  assert.ok(fast.car.speed>normal.car.speed);
- tick(normal,base,2,{z:-1});tick(fast,tuned,2,{z:-1});
- assert.ok(Math.abs(normal.car.actualSpeed*3.6-45)<1e-9);
+ tick(normal,base,10,{z:-1});tick(fast,tuned,10,{z:-1});
+ assert.ok(Math.abs(normal.car.actualSpeed*3.6-120)<1e-9);
  assert.ok(Math.abs(fast.car.actualSpeed*3.6-65)<1e-9);
- normal.car.speed=fast.car.speed=8;
- tick(normal,base,.1,{x:1,z:-1});tick(fast,tuned,.1,{x:1,z:-1});
- assert.ok(Math.abs(fast.car.heading)>Math.abs(normal.car.heading));
+ const gentle=create3D({...tuned,carTuning:{...tuning,steering:CAR_TUNING.steering[0]}});
+ gentle.car.speed=fast.car.speed=8;
+ tick(gentle,tuned,.3,{x:1,z:-1});tick(fast,tuned,.3,{x:1,z:-1});
+ assert.ok(Math.abs(fast.car.heading)>Math.abs(gentle.car.heading));
  normal.car.speed=fast.car.speed=8;
  tick(normal,base,.1,{brake:true});tick(fast,tuned,.1,{brake:true});
  assert.ok(fast.car.speed<normal.car.speed);

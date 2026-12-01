@@ -12,7 +12,7 @@ export const CAR_TUNING=Object.freeze({
  grip:Object.freeze([.72,1,1.24])
 });
 export const DEFAULT_CAR_TUNING=Object.freeze(Object.fromEntries(
- Object.entries(CAR_TUNING).map(([key,levels])=>[key,levels[1]])
+ Object.entries(CAR_TUNING).map(([key,levels])=>[key,key==='maxSpeed'?120/3.6:levels[1]])
 ));
 export const RACE_LAP_OPTIONS=Object.freeze([0,1,2,3,5]);
 const REVERSE_SPEED=4;
