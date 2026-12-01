@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {CAR_WHEELBASE,DEFAULT_CAR_APPEARANCE,raceGateWidth,raceGateHeading,trafficSignalPhase} from './race3d.js?v=20261201o';
+import {CAR_WHEELBASE,DEFAULT_CAR_APPEARANCE,raceGateWidth,raceGateHeading,trafficSignalPhase} from './race3d.js?v=20261201p';
 
 const material=(color)=>new T.MeshStandardMaterial({color,roughness:.8});
 const paints=new Map(),trim=material(0x443b7d),glass=material(0x86d7de),tire=material(0x27364a),hub=material(0xaabbd2),lamp=material(0xffeeaa),tail=material(0x6c2638);
@@ -70,7 +70,55 @@ export function makeCarModel({body:style,paint}=DEFAULT_CAR_APPEARANCE){
  if(!paints.has(paint))paints.set(paint,material(paint));
  const body=paints.get(paint);
  let lampHeight=.58,tailHeight=.6;
- if(style==='sport'){
+ if(style==='formula'){
+  box(model,body,0,.45,0,.76,.27,1.91);
+  box(model,body,0,.48,.17,1.26,.3,.66);
+  box(model,body,0,.42,-.86,.4,.16,.79);
+  box(model,trim,0,.33,-1.13,1.56,.09,.26);
+  box(model,trim,0,.64,-.11,.5,.12,.51);
+  box(model,glass,0,.71,-.37,.46,.12,.11).rotation.x=-.24;
+  box(model,body,0,.72,.5,.36,.24,.39);
+  for(const side of [-1,1]){
+   box(model,trim,side*.39,.63,1.09,.09,.45,.15);
+   box(model,body,side*.76,.84,1.09,.08,.19,.32);
+  }
+  box(model,body,0,.84,1.09,1.48,.09,.32);
+  box(model,trim,0,.47,1.15,1.39,.14,.15);
+  lampHeight=.34;tailHeight=.47;
+ }else if(style==='truck'){
+  box(model,body,0,.51,0,1.66,.31,2.45);
+  box(model,trim,0,.37,0,1.7,.15,2.44);
+  box(model,body,0,.92,-.82,1.63,.7,.78);
+  box(model,glass,0,1.11,-.821,1.65,.29,.8);
+  box(model,body,0,1.31,-.82,1.67,.12,.83);
+  box(model,body,0,1.05,.42,1.68,1.03,1.6);
+  box(model,trim,0,1.05,1.227,1.48,.85,.04);
+  box(model,hub,0,1.02,1.254,.025,.8,.025);
+  lampHeight=.65;tailHeight=.47;
+ }else if(style==='bulldozer'||style==='tank'){
+  box(model,body,0,.57,0,1.44,.48,2.45);
+  for(const side of [-1,1]){
+   box(model,tire,side*.82,.64,0,.29,.12,2.22);
+   box(model,tire,side*.82,.09,0,.29,.12,2.22);
+   box(model,tire,side*.82,.365,-1.05,.29,.46,.28).rotation.x=-.35;
+   box(model,tire,side*.82,.365,1.05,.29,.46,.28).rotation.x=.35;
+   box(model,body,side*.84,.72,.04,.31,.12,2.12);
+  }
+  if(style==='bulldozer'){
+   box(model,body,0,.82,-.45,1.18,.26,.8);
+   box(model,glass,0,1.03,.38,1.08,.58,.8);
+   box(model,body,0,1.34,.38,1.19,.12,.88);
+   box(model,body,0,.4,-1.33,1.94,.49,.15).rotation.x=-.14;
+   box(model,hub,0,.17,-1.379,1.94,.09,.16);
+   for(const side of [-1,1])box(model,trim,side*.67,.42,-.87,.11,.12,.79);
+  }else{
+   box(model,body,0,.97,.17,1.15,.43,1.26);
+   box(model,trim,0,1.105,.53,.49,.19,.36);
+   box(model,body,0,1,-.63,.2,.19,.94);
+   box(model,trim,0,1,-1.105,.25,.24,.17);
+  }
+  lampHeight=tailHeight=.57;
+ }else if(style==='sport'){
   box(model,body,0,.5,0,1.66,.38,2.45);
   box(model,trim,0,.34,0,1.7,.12,2.44);
   box(model,body,0,.66,-.64,1.58,.13,1.05).rotation.x=-.08;
