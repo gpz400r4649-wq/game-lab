@@ -1,12 +1,12 @@
 import {paintTerrain,sculptTerrain,legacyTerrainWater,terrainHasWater,terrainHeight} from './terrain3d.js?v=20261201f';
-import {createCarTemplate} from './car-templates3d.js?v=20261201i';
+import {createCarTemplate} from './car-templates3d.js?v=20261201j';
 import {createTerrainView} from './terrain-view3d.js?v=20261201f';
 import {createCarAudio} from './car-audio3d.js?v=20261119g';
 import {alignRoadEndpoints,courseStart,nearestRoad,roadTerrainConflicts} from './road3d.js?v=20261201f';
 import {createRoadView} from './road-model3d.js?v=20261201f';
 import {createRoadEditor} from './road-ui3d.js?v=20261201f';
 import {createLapGateView,makeCarModel,updateCarModel,makeRaceGateModel,updateRaceGateModel,updateRaceGateNumber,makeTrafficSignal,updateTrafficSignal} from './race-model3d.js?v=20261125g';
-import {CAR_TUNING,DEFAULT_CAR_TUNING,RACE_LAP_OPTIONS,fitRaceGate,orderedRaceGates,turnRaceGate,updateRoadGateWidths} from './race3d.js?v=20261127p';
+import {CAR_TUNING,DEFAULT_CAR_TUNING,carTurnRadius,RACE_LAP_OPTIONS,fitRaceGate,orderedRaceGates,turnRaceGate,updateRoadGateWidths} from './race3d.js?v=20261201j';
 import {assemblyCandidate,assemblyCopies,saveAssembly,temporarySpawn} from './assembly3d.js?v=20261201a';
 import {createSupplyUI,createSupplyView} from './supply-ui3d.js?v=20261124a';
 import {FURNITURE_PRESETS,configureFurniture,isFurniture} from './furniture3d.js?v=20261119d';
@@ -49,7 +49,7 @@ import {LIMITS,DESTRUCTIBLE_TYPES} from './weapons3d.js?v=20261119d';
 import {rotatePiece,BUILD_TYPES,placement,GRID_PARTS,snapEditorPiece,topAt,editorPlacementReason,editorPlacementBlocker,blockPlacement} from './building3d.js?v=20261127o';
 import {createToolsUI} from './tools3d.js?v=20261125g';
 import * as T from './vendor/three.module.min.js';
-import {enemyWeapon,PARTS,BEHAVIORS,clamp,part,fresh3D,validate3D,create3D,step3D,solids,conditionMet,nearbyChair} from './engine3d.js?v=20261201f';
+import {enemyWeapon,PARTS,BEHAVIORS,clamp,part,fresh3D,validate3D,create3D,step3D,solids,conditionMet,nearbyChair} from './engine3d.js?v=20261201j';
 import {TOWN_PARTS,addTownStroke,configureTownPart,fitTownPart,isTownLotKind,refitTownParts,townLots,townPlacementReason,townRoadEntrances} from './town3d.js?v=20261201d';
 import {createTownView,makeTownModel} from './town-model3d.js?v=20261201a';
 import {townRaceRank} from './town-traffic3d.js?v=20261201a';
@@ -323,6 +323,7 @@ if(carTemplate){
   ['maxSpeed','いちばん速いスピード',CAR_TUNING.maxSpeed.map(speed=>Math.round(speed*3.6)+' km/h'),speedExamples],
   ['acceleration','スピードの上がり方',['ゆっくり','ふつう','すばやい']],
   ['steering','ハンドルのきき方',['ゆるやか','ふつう','よくまがる']],
+  ['highSpeedSteering','高速での曲がりやすさ',['ひかえめ','ふつう','よくまがる'],null,'時速80kmくらいからの曲がりやすさをえらべるよ。'],
   ['braking','ブレーキのきき方',['よわい','ふつう','つよい']],
   ['mass','くるまのおもさ',['かるい','ふつう','おもい'],null,'おもいと、走り出しや上り坂でゆっくり加速するよ。'],
   ['grip','タイヤのグリップ',['よわい','ふつう','つよい'],null,'つよいと、カーブでタイヤが道をつかみやすいよ。']
@@ -334,7 +335,8 @@ if(carTemplate){
   note.hidden=tuning.maxSpeed<=CAR_TUNING.maxSpeed[2];
   if(!note.hidden){
    const length=Math.ceil(tuning.maxSpeed**2*tuning.mass/(2*tuning.acceleration)/10)*10;
-   note.textContent=`このスピードまで出すには、平らな直線が約 ${length} m いるよ。`;
+   const radius=Math.ceil(carTurnRadius(tuning.maxSpeed,tuning)/5)*5;
+   setReadingText(note,`この速さまで出すには、平らな直線が約 ${length} m いるよ。この速さでハンドルをいっぱいに切ると、曲がる半径は約 ${radius} m。`);
   }
  };
  for(const [key,label,options,examples,description] of rows){

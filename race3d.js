@@ -6,6 +6,7 @@ export const CAR_TUNING=Object.freeze({
  maxSpeed:Object.freeze([30,45,65,120,240,F1_TOP_SPEED_KMH].map(kmh=>kmh/3.6)),
  acceleration:Object.freeze([4,7,10]),
  steering:Object.freeze([1.6,5,6]),
+ highSpeedSteering:Object.freeze([0,1,1.6]),
  braking:Object.freeze([12,22,32]),
  mass:Object.freeze([.75,1,1.35]),
  grip:Object.freeze([.72,1,1.24])
@@ -33,12 +34,33 @@ export function upgradeCarTuning(tuning){
 
 export function validCarTuning(tuning){
  if(!tuning)return false;
- const settings={mass:DEFAULT_CAR_TUNING.mass,grip:DEFAULT_CAR_TUNING.grip,...tuning};
+ const {mass,grip,highSpeedSteering}=DEFAULT_CAR_TUNING;
+ const settings={mass,grip,highSpeedSteering,...tuning};
  return Object.entries(CAR_TUNING).every(([key,levels])=>levels.includes(settings[key]));
 }
 
 function approach(value,target,step){
  return value+Math.sign(target-value)*Math.min(Math.abs(target-value),step);
+}
+
+function steeringYawRate(speed,angle,tuning){
+ const {maxSpeed,steering,grip,highSpeedSteering}=tuning;
+ const wheel=Math.abs(angle)/STEERING_LIMIT;
+ const turnFactor=Math.min(1,speed/2)*(1-.45*Math.min(1,speed/maxSpeed));
+ const requested=turnFactor*steering;
+ // Blend in additional turning authority at speed. Keep the rolling limit
+ // so the car still needs to travel to turn, especially when starting or reversing.
+ const blend=Math.max(0,Math.min(1,(speed-22)/18));
+ const assist=.72*speed*highSpeedSteering*blend*blend*(3-2*blend);
+ const cornering=(CORNERING_ACCELERATION+assist)*grip;
+ const gripYawRate=wheel*requested/Math.hypot(1,requested*speed/cornering);
+ const rollingYawRate=speed*Math.abs(Math.tan(angle))/CAR_WHEELBASE;
+ return Math.min(gripYawRate,rollingYawRate);
+}
+
+export function carTurnRadius(speed,tuning){
+ const rate=steeringYawRate(speed,STEERING_LIMIT,tuning);
+ return rate>0?speed/rate:Infinity;
 }
 
 export function orderedRaceGates(objects){
@@ -72,7 +94,7 @@ export function carMotion(car,input,grounded,dt,roadSurface=null){
  const throttle=Math.max(-1,Math.min(1,-(input.z||0)));
  const pedal=Math.abs(throttle),brake=Math.max(0,Math.min(1,Number(input.brake)||0));
  const steer=Math.max(-1,Math.min(1,input.x||0));
- const {maxSpeed,acceleration,steering,braking,mass,grip}=car.tuning;
+ const {maxSpeed,acceleration,braking,mass,grip}=car.tuning;
  car.steering=approach(car.steering,steer*STEERING_LIMIT,dt*(steer?2.1:2.7));
  const wheel=car.steering/STEERING_LIMIT;
  const turning=grounded?wheel**2:0;
@@ -99,12 +121,7 @@ export function carMotion(car,input,grounded,dt,roadSurface=null){
   car.speed=approach(car.speed,target,dt*rate);
  }
  if(grounded&&car.speed!==0){
-  const movingSpeed=Math.abs(car.speed);
-  const turnFactor=Math.min(1,movingSpeed/2)*(1-.45*Math.min(1,movingSpeed/maxSpeed));
-  const requested=turnFactor*steering;
-  const gripYawRate=Math.abs(wheel)*requested/Math.hypot(1,requested*movingSpeed/(CORNERING_ACCELERATION*grip));
-  const rollingYawRate=movingSpeed*Math.abs(Math.tan(car.steering))/CAR_WHEELBASE;
-  car.heading-=Math.sign(wheel*car.speed)*Math.min(gripYawRate,rollingYawRate)*dt;
+  car.heading-=Math.sign(wheel*car.speed)*steeringYawRate(Math.abs(car.speed),car.steering,car.tuning)*dt;
  }
  const distance=car.speed*dt;
  car.wheelAngle-=distance/.36;
