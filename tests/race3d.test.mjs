@@ -316,6 +316,9 @@ test('くるまの形と色は作品に保存され、各モデルで同じ車�
   updateCarModel(model,car,true);
   assert.equal(model.userData.wheels.length,4);
   assert.ok(model.userData.wheels.every(({wheel,steering,front})=>wheel.rotation.y===1&&steering.rotation.y===(front?-.3:0)));
+  const rollers=model.userData.trackRollers;
+  assert.equal(rollers.length,['bulldozer','tank'].includes(body)?8:0);
+  assert.ok(rollers.every(roller=>roller.rotation.x===4));
   assert.ok(model.userData.brakeLights.every(light=>light.material.isMeshBasicMaterial));
  }
  assert.throws(()=>validate3D({...base,carAppearance:{body:'unknown',paint:'#cb3b49'}}),/くるまのみため/);

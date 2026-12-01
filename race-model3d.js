@@ -6,6 +6,8 @@ const paints=new Map(),trim=material(0x443b7d),glass=material(0x86d7de),tire=mat
 const brakeLamp=new T.MeshBasicMaterial({color:0xff3344,toneMapped:false});
 const gateFrame=material(0x7e83ad),gateReady=material(0x50d5bd),gatePassed=material(0x557978),gateAccent=material(0xf2f4fc);
 const unit=new T.BoxGeometry(),wheelShape=new T.CylinderGeometry(.36,.36,.2,16),hubShape=new T.CylinderGeometry(.16,.16,.025,12);
+const trackRollerRadius=.09,trackRollerShape=new T.CylinderGeometry(trackRollerRadius,trackRollerRadius,.14,12);
+const trackRollerHub=new T.CylinderGeometry(.066,.066,.025,10);
 function box(parent,mat,x,y,z,w,h,d){
  const mesh=new T.Mesh(unit,mat);mesh.position.set(x,y,z);mesh.scale.set(w,h,d);parent.add(mesh);return mesh;
 }
@@ -67,7 +69,7 @@ export function updateTrafficSignal(model,rotation,time,phaseOffset){
 
 export function makeCarModel(appearance=DEFAULT_CAR_APPEARANCE){
  const {body:style,paint}=appearance;
- const model=new T.Group(),wheels=[],brakeLights=[];
+ const model=new T.Group(),wheels=[],trackRollers=[],brakeLights=[];
  if(!paints.has(paint))paints.set(paint,material(paint));
  const body=paints.get(paint);
  let lampHeight=.58,tailHeight=.6;
@@ -104,6 +106,15 @@ export function makeCarModel(appearance=DEFAULT_CAR_APPEARANCE){
    box(model,tire,side*.82,.365,-1.05,.29,.46,.28).rotation.x=-.35;
    box(model,tire,side*.82,.365,1.05,.29,.46,.28).rotation.x=.35;
    box(model,body,side*.84,.72,.04,.31,.12,2.12);
+   for(const z of [-.285,-.095,.095,.285]){
+    const roller=new T.Group();
+    roller.position.set(side*.85,.26,z);
+    const rim=new T.Mesh(trackRollerShape,tire),cap=new T.Mesh(trackRollerHub,hub);
+    rim.rotation.z=cap.rotation.z=-Math.PI/2;cap.position.x=side*.076;
+    roller.add(rim,cap);
+    box(roller,trim,side*.091,.035,0,.009,.025,.025);
+    model.add(roller);trackRollers.push(roller);
+   }
   }
   if(style==='bulldozer'){
    box(model,body,0,.82,-.45,1.18,.26,.8);
@@ -159,6 +170,7 @@ export function makeCarModel(appearance=DEFAULT_CAR_APPEARANCE){
   }
  }
  model.userData.wheels=wheels;
+ model.userData.trackRollers=trackRollers;
  model.userData.brakeLights=brakeLights;
  const dimensions=carDimensions(appearance);
  if(dimensions){
@@ -176,6 +188,7 @@ export function updateCarModel(model,car,braking=false){
   steering.rotation.y=front?-car.steering:0;
   wheel.rotation.y=car.wheelAngle;
  }
+ for(const roller of model.userData.trackRollers)roller.rotation.x=car.wheelAngle*.36/trackRollerRadius;
  for(const light of model.userData.brakeLights)light.material=braking?brakeLamp:tail;
 }
 
