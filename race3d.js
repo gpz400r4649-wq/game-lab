@@ -8,10 +8,24 @@ export const CAR_BODY_STYLES=Object.freeze({
 });
 export const CAR_PAINTS=Object.freeze({'#7563db':'むらさき','#cb3b49':'あか','#3186ca':'あお','#e7ae31':'きいろ','#42976d':'みどり','#e7edf4':'しろ','#404958':'グレー'});
 export const DEFAULT_CAR_APPEARANCE=Object.freeze({body:'compact',paint:'#7563db'});
+const VEHICLE_DIMENSIONS={
+ compact:{width:1.7,height:1.5,length:4,wheelbase:2.55},
+ sport:{width:1.85,height:1.3,length:4.55,wheelbase:2.45},
+ formula:{width:1.9,height:1,length:5.3,wheelbase:3.4},
+ pickup:{width:1.9,height:1.85,length:5.3,wheelbase:3.1},
+ truck:{width:2.5,height:3.5,length:8,wheelbase:5.2},
+ bulldozer:{width:3.3,height:3.2,length:5.4,wheelbase:3},
+ tank:{width:3.5,height:2.5,length:7.2,wheelbase:4.6}
+};
+
+export function carDimensions(appearance){
+ return appearance?.size==='vehicle'?VEHICLE_DIMENSIONS[appearance.body]:null;
+}
 
 export function validCarAppearance(appearance){
  return typeof appearance?.body==='string'&&typeof appearance.paint==='string'&&
-  Object.hasOwn(CAR_BODY_STYLES,appearance.body)&&Object.hasOwn(CAR_PAINTS,appearance.paint);
+  Object.hasOwn(CAR_BODY_STYLES,appearance.body)&&Object.hasOwn(CAR_PAINTS,appearance.paint)&&
+  (appearance.size===undefined||appearance.size==='shared'||appearance.size==='vehicle');
 }
 export const CAR_TUNING=Object.freeze({
  maxSpeed:Object.freeze([30,45,65,120,240,F1_TOP_SPEED_KMH].map(kmh=>kmh/3.6)),
@@ -62,7 +76,7 @@ function blendSteering(value){
  return t*t*(3-2*t);
 }
 
-function steeringYawRate(speed,angle,tuning){
+function steeringYawRate(speed,angle,tuning,wheelbase=CAR_WHEELBASE){
  const {maxSpeed,steering,grip,highSpeedSteering}=tuning;
  const wheel=Math.abs(angle)/STEERING_LIMIT;
  const turnFactor=Math.min(1,speed/2)*(1-.45*Math.min(1,speed/maxSpeed));
@@ -77,12 +91,12 @@ function steeringYawRate(speed,angle,tuning){
  const entryYaw=Math.min(requested,speed*grip/entryRadius);
  const entryAssist=blendSteering((speed-16.5)/4.5);
  const gripYawRate=wheel*(available+Math.max(0,entryYaw-available)*entryAssist);
- const rollingYawRate=speed*Math.abs(Math.tan(angle))/CAR_WHEELBASE;
+ const rollingYawRate=speed*Math.abs(Math.tan(angle))/wheelbase;
  return Math.min(gripYawRate,rollingYawRate);
 }
 
-export function carTurnRadius(speed,tuning){
- const rate=steeringYawRate(speed,STEERING_LIMIT,tuning);
+export function carTurnRadius(speed,tuning,dimensions){
+ const rate=steeringYawRate(speed,STEERING_LIMIT,tuning,dimensions?.wheelbase);
  return rate>0?speed/rate:Infinity;
 }
 
@@ -144,10 +158,10 @@ export function carMotion(car,input,grounded,dt,roadSurface=null){
   car.speed=approach(car.speed,target,dt*rate);
  }
  if(grounded&&car.speed!==0){
-  car.heading-=Math.sign(wheel*car.speed)*steeringYawRate(Math.abs(car.speed),car.steering,car.tuning)*dt;
+  car.heading-=Math.sign(wheel*car.speed)*steeringYawRate(Math.abs(car.speed),car.steering,car.tuning,car.dimensions?.wheelbase)*dt;
  }
  const distance=car.speed*dt;
- car.wheelAngle-=distance/.36;
+ car.wheelAngle-=distance/(.36*(car.dimensions?car.dimensions.length/2.5:1));
  return {x:-Math.sin(car.heading)*distance,z:-Math.cos(car.heading)*distance};
 }
 

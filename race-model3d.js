@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {CAR_WHEELBASE,DEFAULT_CAR_APPEARANCE,raceGateWidth,raceGateHeading,trafficSignalPhase} from './race3d.js?v=20261201p';
+import {CAR_WHEELBASE,DEFAULT_CAR_APPEARANCE,carDimensions,raceGateWidth,raceGateHeading,trafficSignalPhase} from './race3d.js?v=20261201q';
 
 const material=(color)=>new T.MeshStandardMaterial({color,roughness:.8});
 const paints=new Map(),trim=material(0x443b7d),glass=material(0x86d7de),tire=material(0x27364a),hub=material(0xaabbd2),lamp=material(0xffeeaa),tail=material(0x6c2638);
@@ -65,7 +65,8 @@ export function updateTrafficSignal(model,rotation,time,phaseOffset){
  model.userData.signalLamps.forEach((lens,index)=>{lens.material=signalLamps[index][index===active?'on':'off'];});
 }
 
-export function makeCarModel({body:style,paint}=DEFAULT_CAR_APPEARANCE){
+export function makeCarModel(appearance=DEFAULT_CAR_APPEARANCE){
+ const {body:style,paint}=appearance;
  const model=new T.Group(),wheels=[],brakeLights=[];
  if(!paints.has(paint))paints.set(paint,material(paint));
  const body=paints.get(paint);
@@ -159,6 +160,14 @@ export function makeCarModel({body:style,paint}=DEFAULT_CAR_APPEARANCE){
  }
  model.userData.wheels=wheels;
  model.userData.brakeLights=brakeLights;
+ const dimensions=carDimensions(appearance);
+ if(dimensions){
+  const bounds=new T.Box3().setFromObject(model,true),offset=bounds.getCenter(new T.Vector3()),size=bounds.getSize(new T.Vector3());
+  offset.y=bounds.min.y;
+  model.scale.set(dimensions.width/size.x,dimensions.height/size.y,dimensions.length/size.z);
+  for(const child of model.children)child.position.sub(offset);
+  for(const {steering,front} of wheels)steering.position.z=(front?-1:1)*dimensions.wheelbase/(2*model.scale.z);
+ }
  return model;
 }
 
@@ -178,16 +187,18 @@ export function createCarPreview(renderer,canvas){
  key.position.set(-3,5,-4);scene.add(key);
  const deck=new T.Mesh(new T.CircleGeometry(2,40),material(0x8ea2bc));
  deck.rotation.x=-Math.PI/2;scene.add(deck);
- camera.position.set(4,3,-5);camera.lookAt(0,.58,0);
  let model;
  return function draw(appearance){
   const source=renderer.domElement;
   if(!context||!source.width||!source.height)return;
   if(model)scene.remove(model);
   model=makeCarModel(appearance);scene.add(model);
+  const zoom=carDimensions(appearance)?3:1;
+  deck.scale.setScalar(zoom);
+  camera.position.set(4*zoom,3*zoom,-5*zoom);camera.lookAt(0,.58*zoom,0);
   const aspect=canvas.width/canvas.height;
   const height=Math.min(source.height,source.width/aspect),width=height*aspect;
-  camera.top=1.23*source.height/height;camera.bottom=-camera.top;
+  camera.top=1.23*zoom*source.height/height;camera.bottom=-camera.top;
   camera.right=camera.top*source.width/source.height;camera.left=-camera.right;
   camera.updateProjectionMatrix();
   renderer.render(scene,camera);

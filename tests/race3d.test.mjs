@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {create3D,fresh3D,part,step3D,validate3D} from '../engine3d.js';
-import {CAR_BODY_STYLES,CAR_TUNING,DEFAULT_CAR_TUNING,F1_TOP_SPEED_KMH,carTurnRadius,fitRaceGate,moveRaceGate,raceGateHeading,raceGateWidth,updateRaceGates,updateRoadGateWidths} from '../race3d.js';
+import {CAR_BODY_STYLES,CAR_TUNING,DEFAULT_CAR_TUNING,F1_TOP_SPEED_KMH,carDimensions,carTurnRadius,fitRaceGate,moveRaceGate,raceGateHeading,raceGateWidth,updateRaceGates,updateRoadGateWidths} from '../race3d.js';
 import {createLapGateView,makeCarModel,makeRaceGateModel,updateCarModel} from '../race-model3d.js';
-import {Quaternion,Scene,Vector3} from '../vendor/three.module.min.js';
+import {Box3,Quaternion,Scene,Vector3} from '../vendor/three.module.min.js';
 
 function tick(game,project,seconds,input){
  for(let step=0;step<Math.round(seconds/.02);step++)step3D(game,project,input,.02);
@@ -320,6 +320,30 @@ test('くるまの形と色は作品に保存され、各モデルで同じ車�
  }
  assert.throws(()=>validate3D({...base,carAppearance:{body:'unknown',paint:'#cb3b49'}}),/くるまのみため/);
  assert.throws(()=>validate3D({...base,carAppearance:{body:'sport',paint:'#000000'}}),/くるまのみため/);
+});
+
+test('車種のおおきさは見た目と壁・柵の当たり判定に反映される',()=>{
+ const base=fresh3D('car'),paint='#7563db',wall=part('wall',0,0);
+ for(const body of Object.keys(CAR_BODY_STYLES)){
+  const look={body,paint,size:'vehicle'},dims=carDimensions(look);
+  const model=makeCarModel(look),bounds=new Box3().setFromObject(model,true),size=bounds.getSize(new Vector3());
+  assert.ok(Math.abs(size.x-dims.width)<.001&&Math.abs(size.y-dims.height)<.001&&Math.abs(size.z-dims.length)<.001,body);
+  assert.ok(Math.abs(bounds.min.y)<.001,body);
+ }
+ const shared={...base,objects:[wall],carAppearance:{body:'truck',paint}};
+ const real=validate3D(JSON.parse(JSON.stringify({...shared,carAppearance:{...shared.carAppearance,size:'vehicle'}})));
+ assert.equal(real.carAppearance.size,'vehicle');
+ const small=create3D(shared),large=create3D(real);
+ tick(small,shared,3,{z:-1});tick(large,real,3,{z:-1});
+ assert.ok(Math.abs(small.player.z-wall.d/2-.9)<.01);
+ assert.ok(Math.abs(large.player.z-wall.d/2-4)<.01);
+ const road={id:'size-check',width:8,barrier:'guardrail',points:[{x:0,z:-36},{x:0,z:36}]};
+ const sharedRail=create3D({...shared,objects:[],roads:[road]});
+ const largeRail=create3D({...real,objects:[],roads:[road]});
+ const at={x:2.75,y:0,z:0};
+ assert.equal(sharedRail.roadBarrierContact(at,at,0),null);
+ assert.ok(largeRail.roadBarrierContact(at,at,0));
+ assert.throws(()=>validate3D({...shared,carAppearance:{...shared.carAppearance,size:'custom'}}),/くるまのみため/);
 });
 
 test('最初の道路のはじめを向いて走り出し、ここからためすは選んだ場所を使う',()=>{

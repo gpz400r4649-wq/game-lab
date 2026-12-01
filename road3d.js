@@ -757,7 +757,7 @@ function subtractPavementTriangle(polygon,coordinates){
  return outside;
 }
 
-export function createRoadBarrierQuery(roads=[],world,entrances=[]){
+export function createRoadBarrierQuery(roads=[],world,entrances=[],dimensions=null){
  const fenced=roads.filter(road=>road.barrier||Object.values(road.segmentBarriers||{}).includes('guardrail')||Object.values(road.segmentStyles||{}).some(style=>style.barrier));
  for(const road of roads)if(!fenced.includes(road)&&(world?.terrain||road.points.some(point=>point.y>0)))fenced.push(road);
  if(!fenced.length)return ()=>null;
@@ -785,12 +785,13 @@ export function createRoadBarrierQuery(roads=[],world,entrances=[]){
  }
  const dot=(a,b)=>a.x*b.x+a.z*b.z;
  // The rendered car is longer than it is wide. Sweep its full outline, including the nose and rear.
- const halfWidth=.87,halfLength=1.27,carHeight=1.4;
+ const halfWidth=dimensions?dimensions.width/2:.87,halfLength=dimensions?dimensions.length/2:1.27,carHeight=dimensions?.height??1.4;
+ const reachLimit=Math.max(1.8,Math.hypot(halfWidth,halfLength)+.25);
  return (before,after,heading)=>{
   const right={x:Math.cos(heading),z:-Math.sin(heading)},forward={x:-right.z,z:right.x};
   const move={x:after.x-before.x,z:after.z-before.z},stationary=!move.x&&!move.z;
-  const left=Math.min(before.x,after.x)-1.8,rightEdge=Math.max(before.x,after.x)+1.8;
-  const near=Math.min(before.z,after.z)-1.8,far=Math.max(before.z,after.z)+1.8;
+  const left=Math.min(before.x,after.x)-reachLimit,rightEdge=Math.max(before.x,after.x)+reachLimit;
+  const near=Math.min(before.z,after.z)-reachLimit,far=Math.max(before.z,after.z)+reachLimit;
   let contact=null;
   for(const edge of barriers){
    if(rightEdge<edge.minX||left>edge.maxX||far<edge.minZ||near>edge.maxZ)continue;

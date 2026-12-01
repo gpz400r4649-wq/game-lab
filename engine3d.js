@@ -1,7 +1,7 @@
 import {createRoadNetwork} from './road-network3d.js?v=20261201a';
 import {terrainHasWater,terrainHeight,validTerrain,WATER_LEVEL} from './terrain3d.js?v=20261201f';
-import {courseStart,createRoadBarrierQuery,createRoadSurfaceQuery,ROAD_DECK_DEPTH,validRoads} from './road3d.js?v=20261201f';
-import {carMotion,createCarRun,RACE_LAP_OPTIONS,updateRaceGates,upgradeCarTuning,validCarAppearance,validCarTuning,validGateFit} from './race3d.js?v=20261201p';
+import {courseStart,createRoadBarrierQuery,createRoadSurfaceQuery,ROAD_DECK_DEPTH,validRoads} from './road3d.js?v=20261201q';
+import {carDimensions,carMotion,createCarRun,RACE_LAP_OPTIONS,updateRaceGates,upgradeCarTuning,validCarAppearance,validCarTuning,validGateFit} from './race3d.js?v=20261201q';
 import {configureTownPart,upgradeTownDriveway,validTownPart,townSolids,townRoadEntrances,validRivals} from './town3d.js?v=20261201d';
 import {createTownTraffic,stepTownTraffic} from './town-traffic3d.js?v=20261201a';
 import {validAssemblies} from './assembly3d.js?v=20261127o';
@@ -114,7 +114,14 @@ export function validate3D(data,skipShared=false){
 }
 export const solids=objects=>objects.flatMap(o=>o.type==='town'?townSolids(o):isFurniture(o)?furnitureSolids(o):o.type==='door'?doorSolids(o):o.wallStyle&&!isDiagonal(o)?fenceSolids(o):solidTypes.has(o.type)&&!o.open?[o]:[]);
 const bodyRadius=p=>p.collisionRadius??(p.type==='enemy'?.55*(p.enemyScale||1):.35);
-function overlaps(p,o){return (!isDiagonal(o)||diagonalContains(o,p.x,p.z,bodyRadius(p)))&&Math.abs(p.x-o.x)<o.w/2+(bodyRadius(p))-.00001&&Math.abs(p.z-o.z)<o.d/2+(bodyRadius(p))-.00001&&p.y<topAt(o,p.x,p.z)-.001&&p.y+1.7*(p.enemyScale||1)>bottomAt(o,p.x,p.z)+.001;}
+const bodyExtent=(p,axis)=>p.collisionExtents?.[axis]??bodyRadius(p);
+const bodyHeight=p=>p.collisionExtents?.height??1.7*(p.enemyScale||1);
+function overlaps(p,o){return (!isDiagonal(o)||diagonalContains(o,p.x,p.z,bodyRadius(p)))&&Math.abs(p.x-o.x)<o.w/2+bodyExtent(p,'x')-.00001&&Math.abs(p.z-o.z)<o.d/2+bodyExtent(p,'z')-.00001&&p.y<topAt(o,p.x,p.z)-.001&&p.y+bodyHeight(p)>bottomAt(o,p.x,p.z)+.001;}
+
+function carCollisionExtents({width,length,height},heading){
+ const sine=Math.abs(Math.sin(heading)),cosine=Math.abs(Math.cos(heading));
+ return {x:(width*cosine+length*sine)/2,z:(width*sine+length*cosine)/2,height};
+}
 const ladderFacing=ladder=>({x:Math.sin((ladder.rotation||0)*Math.PI/180),z:Math.cos((ladder.rotation||0)*Math.PI/180)});
 function ladderContact(player,ladder){
  const n=ladderFacing(ladder),dx=player.x-ladder.x,dz=player.z-ladder.z;
@@ -230,13 +237,13 @@ export function movePlayer(p,objects,dx,dz,dt,jump,world=60){
   const landing=onSlope&&o.type==='floor'&&o.h<=.4&&Math.abs(o.y-support.y-support.h)<=.3&&topAt(support,p.x,p.z)>support.y+support.h-.8;
   // Include the capsule radius on a slope, and legacy floor-thickness offsets.
   const height=landing ? .95 : .4;
-  return (['floor','roof','ramp'].includes(o.type)||onSlope||['wall','floor'].includes(support?.type))&&p.grounded&&top-p.y<height&&!walls.some(ceiling=>ceiling!==o&&bottomAt(ceiling,p.x,p.z)>=p.y+1.7*(p.enemyScale||1)-.02&&overlaps({...p,y:top},ceiling));
+  return (['floor','roof','ramp'].includes(o.type)||onSlope||['wall','floor'].includes(support?.type))&&p.grounded&&top-p.y<height&&!walls.some(ceiling=>ceiling!==o&&bottomAt(ceiling,p.x,p.z)>=p.y+bodyHeight(p)-.02&&overlaps({...p,y:top},ceiling));
  };
  function moveAxis(axis,amount){
-  if(!amount)return;const start=p[axis];p[axis]=clamp(start+amount,-worldHalf(world)+1,worldHalf(world)-1);
+  if(!amount)return;const start=p[axis],margin=Math.max(1,p.collisionExtents?.[axis]||0);p[axis]=clamp(start+amount,-worldHalf(world)+margin,worldHalf(world)-margin);
   for(const o of walls){if(!overlaps(p,o))continue;const top=topAt(o,p.x,p.z);
    if(canStep(o,top)){p.y=top;if(!['roof','ramp'].includes(o.type))steppedOntoOther=true;continue;}
-   const radius=bodyRadius(p),extent=(axis==='x'?o.w:o.d)/2+radius,[lo,hi]=isDiagonal(o)?diagonalInterval(o,axis,p[axis==='x'?'z':'x'],radius):[o[axis]-extent,o[axis]+extent];
+   const extent=(axis==='x'?o.w:o.d)/2+bodyExtent(p,axis),[lo,hi]=isDiagonal(o)?diagonalInterval(o,axis,p[axis==='x'?'z':'x'],bodyRadius(p)):[o[axis]-extent,o[axis]+extent];
    // Resolve only the crossed face. A corner overlap must never send the
    // player to the opposite end of a long wall.
    if(amount>0&&start<=lo+.00001)p[axis]=Math.min(p[axis],lo);
@@ -248,10 +255,10 @@ export function movePlayer(p,objects,dx,dz,dt,jump,world=60){
  if(!steppedOntoOther&&onSlope&&Math.abs(p.x-support.x)<=support.w/2&&Math.abs(p.z-support.z)<=support.d/2){const top=topAt(support,p.x,p.z);if(Math.abs(top-p.y)<.4)p.y=top;}
  if(jump&&p.grounded){p.vy=p.jumpSpeed??7;p.grounded=false;}const before=p.y;p.vy-=19*dt;p.y+=p.vy*dt;p.grounded=false;p.supportId=null;
  let landing=null;
- for(const o of walls){if(isDiagonal(o)&&!diagonalContains(o,p.x,p.z,bodyRadius(p)))continue;if(Math.abs(p.x-o.x)>=o.w/2+(bodyRadius(p))||Math.abs(p.z-o.z)>=o.d/2+(bodyRadius(p)))continue;
+ for(const o of walls){if(isDiagonal(o)&&!diagonalContains(o,p.x,p.z,bodyRadius(p)))continue;if(Math.abs(p.x-o.x)>=o.w/2+bodyExtent(p,'x')||Math.abs(p.z-o.z)>=o.d/2+bodyExtent(p,'z'))continue;
   const top=topAt(o,p.x,p.z);
   if(p.vy<=0&&before>=top-.02&&p.y<=top&&(!landing||top>landing.top))landing={o,top};
-  else if(p.vy>0&&before+1.7*(p.enemyScale||1)<=bottomAt(o,p.x,p.z)+.02&&p.y+1.7*(p.enemyScale||1)>=bottomAt(o,p.x,p.z)){p.y=bottomAt(o,p.x,p.z)-1.7*(p.enemyScale||1);p.vy=0;}
+  else if(p.vy>0&&before+bodyHeight(p)<=bottomAt(o,p.x,p.z)+.02&&p.y+bodyHeight(p)>=bottomAt(o,p.x,p.z)){p.y=bottomAt(o,p.x,p.z)-bodyHeight(p);p.vy=0;}
  }
  if(landing){p.y=landing.top;p.vy=0;p.grounded=true;p.supportId=landing.o.id;}
  const ground=world.landHeight?.(p.x,p.z)??0;
@@ -269,7 +276,7 @@ function advanceCarOnTerrain(game,terrain,dx,dz,dt){
  for(const surface of surfaces){
   const height=surface.y;
   if(height+.035<land)continue;
-  if(before.grounded&&height>before.y+rise&&height-ROAD_DECK_DEPTH<before.y+1.25){
+  if(before.grounded&&height>before.y+rise&&height-ROAD_DECK_DEPTH<before.y+(game.car.dimensions?.height??1.25)){
    // The deck is too low to drive under and too high to drive onto.
    Object.assign(p,before);return;
   }
@@ -329,7 +336,9 @@ export function enemyWeapon(o,catalog=[]){return catalog.find(t=>t.id===o.enemyW
 export function create3D(p,{testSpawn}={}){synchronizeCharacterDefaults(p);const start=testSpawn||courseStart(p);const inventory=(p.loadout||[]).filter(t=>!t.pickupOnly).map(t=>t.id);const game={playerHitsAlly:p.playerHitsAlly===true,inventoryCounts:Object.fromEntries(inventory.map(id=>[id,1])),buildSelection:{},worldSize:worldSize(p),inventory,toolCatalog:structuredClone(p.loadout||[]),drops:[],blockInventory:[],blockEquipped:null,supply:createSupplyFlight(p),player:{...start,vy:0,grounded:true,hp:p.playerRules?.hp??5,maxHp:p.playerRules?.hp??5,walkSpeed:p.playerRules?.speed??5,jumpSpeed:p.playerRules?Math.sqrt(38*p.playerRules.jumpHeight):7,invincible:0},objects:structuredClone(p.objects).map(upgradeEnemy).map(o=>({...o,heading:(o.facing||0)*Math.PI/180,routeTravel:false,patrolNext:0,waypointIndex:0,waypointFrom:0,waypointDirection:1,waypointFinished:false,lootDropped:false,foundPlayer:false,vy:0,grounded:false,supportId:null,chaseGraceRemaining:0,navigation:null,roamTarget:null,previousRoamCell:null,roamStep:0,maxHp:o.hp,settings:o.settings||settingsFor(o.type),origin:{x:o.x,y:o.y,z:o.z},hidden:o.type==='enemy'&&o.startsHidden===true})),bullets:[],effects:[],hitInfo:null,buildings:[],recoilPitch:0,equipped:p.loadout?p.loadout.findIndex(t=>inventory.includes(t.id)):0,time:0,cooldown:0,score:0,stars:0,keys:0,checkpoint:null,message:'',messageId:0,state:'playing'};game.allies=game.objects.filter(o=>o.type==='ally');for(const ally of game.allies){ally.recruited=false;ally.following=false;ally.nextShot=0;}game.actors=game.objects.filter(o=>o.type==='actor');game.plates=game.objects.filter(o=>o.type==='plate');const controlled=new Set(game.plates.map(o=>o.doorId));game.plateDoors=game.objects.filter(o=>o.type==='door'&&controlled.has(o.id));for(const door of game.plateDoors)door.plateControlled=true;game.formation='line';
  if(p.template==='car'){
   game.car=createCarRun(game.objects,start.heading,start,p.carTuning,p.raceLaps,p.roads);
-  game.player.collisionRadius=.9;
+  const dimensions=game.car.dimensions=carDimensions(p.carAppearance);
+  game.player.collisionRadius=dimensions?dimensions.width/2:.9;
+  if(dimensions)game.player.collisionExtents=carCollisionExtents(dimensions,start.heading);
   if(p.terrain){
    game.landHeight=(x,z)=>terrainHeight(p.terrain,x,z);
    game.isWater=(x,z)=>terrainHasWater(p.terrain,p.water,x,z);
@@ -337,7 +346,7 @@ export function create3D(p,{testSpawn}={}){synchronizeCharacterDefaults(p);const
   game.roadSurfaces=createRoadSurfaceQuery(p.roads,p);
   const network=createRoadNetwork(p.roads);
   const entrances=[...townRoadEntrances(p.objects,p.roads),...network.barrierEntrances];
-  game.roadBarrierContact=createRoadBarrierQuery(p.roads,p,entrances);
+  game.roadBarrierContact=createRoadBarrierQuery(p.roads,p,entrances,dimensions);
   game.town=createTownTraffic(p,network);
  }
  return game;
@@ -362,7 +371,16 @@ export function step3D(g,p,input,dt){
     }
     const distance=Math.hypot(movement.x,movement.z);
     const {x,z}=beforeDrive;
-    const terrain=nearbyObjects(g,Math.min(x,x+movement.x)-2,Math.min(z,z+movement.z)-2,Math.max(x,x+movement.x)+2,Math.max(z,z+movement.z)+2);
+    const dims=g.car.dimensions,margin=dims?Math.hypot(dims.width,dims.length)/2+.25:2;
+    const terrain=nearbyObjects(g,Math.min(x,x+movement.x)-margin,Math.min(z,z+movement.z)-margin,Math.max(x,x+movement.x)+margin,Math.max(z,z+movement.z)+margin);
+    if(dims){
+     const turned=carCollisionExtents(dims,g.car.heading);
+     if(g.car.heading!==beforeHeading&&solids(terrain).some(o=>overlaps({...player,collisionExtents:turned},o)&&!overlaps(player,o))){
+      g.car.heading=beforeHeading;
+      movement.x=-Math.sin(beforeHeading)*g.car.speed*dt;
+      movement.z=-Math.cos(beforeHeading)*g.car.speed*dt;
+     }else player.collisionExtents=turned;
+    }
     // Sample collisions and gate entry between rendered frames at high speed.
     const steps=Math.max(1,Math.ceil(distance/.6)),stepTime=dt/steps;
     let elapsed=0,previous=beforeDrive;

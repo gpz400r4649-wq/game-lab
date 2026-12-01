@@ -1,12 +1,12 @@
 import {paintTerrain,sculptTerrain,legacyTerrainWater,terrainHasWater,terrainHeight} from './terrain3d.js?v=20261201f';
-import {createCarTemplate} from './car-templates3d.js?v=20261201p';
+import {createCarTemplate} from './car-templates3d.js?v=20261201q';
 import {createTerrainView} from './terrain-view3d.js?v=20261201f';
 import {createCarAudio} from './car-audio3d.js?v=20261119g';
 import {alignRoadEndpoints,courseStart,nearestRoad,roadTerrainConflicts} from './road3d.js?v=20261201f';
 import {createRoadView} from './road-model3d.js?v=20261201f';
 import {createRoadEditor} from './road-ui3d.js?v=20261201k';
-import {createCarPreview,createLapGateView,makeCarModel,updateCarModel,makeRaceGateModel,updateRaceGateModel,updateRaceGateNumber,makeTrafficSignal,updateTrafficSignal} from './race-model3d.js?v=20261201p';
-import {CAR_BODY_STYLES,CAR_PAINTS,CAR_TUNING,DEFAULT_CAR_APPEARANCE,DEFAULT_CAR_TUNING,carTurnRadius,RACE_LAP_OPTIONS,fitRaceGate,orderedRaceGates,turnRaceGate,updateRoadGateWidths} from './race3d.js?v=20261201p';
+import {createCarPreview,createLapGateView,makeCarModel,updateCarModel,makeRaceGateModel,updateRaceGateModel,updateRaceGateNumber,makeTrafficSignal,updateTrafficSignal} from './race-model3d.js?v=20261201q';
+import {CAR_BODY_STYLES,CAR_PAINTS,CAR_TUNING,DEFAULT_CAR_APPEARANCE,DEFAULT_CAR_TUNING,carDimensions,carTurnRadius,RACE_LAP_OPTIONS,fitRaceGate,orderedRaceGates,turnRaceGate,updateRoadGateWidths} from './race3d.js?v=20261201q';
 import {assemblyCandidate,assemblyCopies,saveAssembly,temporarySpawn} from './assembly3d.js?v=20261201a';
 import {createSupplyUI,createSupplyView} from './supply-ui3d.js?v=20261201k';
 import {FURNITURE_PRESETS,configureFurniture,isFurniture} from './furniture3d.js?v=20261119d';
@@ -18,7 +18,7 @@ import {createPlayerRulesUI} from './player-rules-ui3d.js?v=20261201k';
 import {fencePresetKey,floorPresetKey,FLOOR_PRESETS,configureBuildingPart,FENCE_PRESETS,RAMP_PRESETS,ROOF_PRESETS} from './architecture3d.js?v=20261119o';
 import {makeHalfFloorGeometries,makeDiagonalWallGeometry,makeCornerRampGeometry,makeFenceModel,fenceGeometry,makeRoofSlopeGeometry,makeGableGeometry} from './architecture-model3d.js?v=20261119d';
 import {createChoiceControl,enhanceChoiceControl} from './choices3d.js?v=20261201k';
-import {groupSteps,groupCandidate,commitGroup,copyGroupNearby} from './group-edit3d.js?v=20261201p';
+import {groupSteps,groupCandidate,commitGroup,copyGroupNearby} from './group-edit3d.js?v=20261201q';
 import {initializeCharacterDefaults,synchronizeCharacterDefaults,inheritNewCharacter} from './character-defaults3d.js?v=20261119d';
 import {nearbyActor,trade,companionsAt} from './actor3d.js?v=20261119d';
 import {giveAllyGun,giftableGun,recruitTarget,allyAttackDistance} from './ally3d.js?v=20261119d';
@@ -49,12 +49,12 @@ import {LIMITS,DESTRUCTIBLE_TYPES} from './weapons3d.js?v=20261119d';
 import {rotatePiece,BUILD_TYPES,placement,GRID_PARTS,snapEditorPiece,topAt,editorPlacementReason,editorPlacementBlocker,blockPlacement} from './building3d.js?v=20261127o';
 import {createToolsUI} from './tools3d.js?v=20261201k';
 import * as T from './vendor/three.module.min.js';
-import {enemyWeapon,PARTS,BEHAVIORS,clamp,part,fresh3D,validate3D,create3D,step3D,solids,conditionMet,nearbyChair} from './engine3d.js?v=20261201p';
+import {enemyWeapon,PARTS,BEHAVIORS,clamp,part,fresh3D,validate3D,create3D,step3D,solids,conditionMet,nearbyChair} from './engine3d.js?v=20261201q';
 import {TOWN_PARTS,addTownStroke,configureTownPart,fitTownPart,isTownLotKind,refitTownParts,townLots,townPlacementReason,townRoadEntrances} from './town3d.js?v=20261201d';
 import {createTownView,makeTownModel} from './town-model3d.js?v=20261201a';
 import {townRaceRank} from './town-traffic3d.js?v=20261201a';
 import {installTownUI,renderRivalSettings} from './town-ui3d.js?v=20261201k';
-import {createWorkshop,confirmReplace} from './workshop3d.js?v=20261201p';
+import {createWorkshop,confirmReplace} from './workshop3d.js?v=20261201q';
 document.querySelectorAll('.setting-choices').forEach(enhanceChoiceControl);
 const $=s=>document.querySelector(s),view=$('#viewport');
 const seatButton=$('#use-seat3');
@@ -321,8 +321,9 @@ if(carTemplate){
  const pages=enhanceChoiceControl($('#car-settings-tabs3'));
  const appearancePanel=$('#car-appearance3'),preview=$('#car-preview3');
  const drawCarPreview=createCarPreview(renderer,preview);
- const lookControls={body:enhanceChoiceControl($('#car-body3')),paint:enhanceChoiceControl($('#car-paint3'))};
- for(const [key,options] of [['body',CAR_BODY_STYLES],['paint',CAR_PAINTS]]){
+ const lookControls={body:enhanceChoiceControl($('#car-body3')),paint:enhanceChoiceControl($('#car-paint3')),size:enhanceChoiceControl($('#car-size3'))};
+ const sizeNote=$('#car-size-note3');
+ for(const [key,options] of [['body',CAR_BODY_STYLES],['paint',CAR_PAINTS],['size',{shared:'おなじおおきさ',vehicle:'ほんものにちかい'}]]){
   const choice=lookControls[key];
   for(const [value,name] of Object.entries(options))choice.add(new Option(name,value));
   choice.onchange=()=>{
@@ -333,6 +334,10 @@ if(carTemplate){
  function syncAppearance(){
   const look=project.carAppearance??DEFAULT_CAR_APPEARANCE;
   lookControls.body.value=look.body;lookControls.paint.value=look.paint;
+  lookControls.size.value=look.size??'shared';
+  const dimensions=carDimensions(look);
+  sizeNote.hidden=!dimensions;
+  if(dimensions)sizeNote.textContent=`ながさ ${dimensions.length} m ・ はば ${dimensions.width} m ・ たかさ ${dimensions.height} m`;
   preview.setAttribute('aria-label',CAR_PAINTS[look.paint]+'の'+CAR_BODY_STYLES[look.body]);
   drawCarPreview(look);
   renderer.render(scene,camera);
@@ -342,6 +347,7 @@ if(carTemplate){
   appearancePanel.hidden=!appearance;
   $('#car-driving3').hidden=reset.hidden=appearance;
   if(appearance)syncAppearance();
+  else sync();
  }
  pages.onchange=syncPage;
  const speedExamples=['bulldozer','tank','truck','compact','sport','formula'].map(style=>CAR_BODY_STYLES[style]);
@@ -361,9 +367,10 @@ if(carTemplate){
   note.hidden=tuning.maxSpeed<=CAR_TUNING.maxSpeed[2];
   if(!note.hidden){
    const length=Math.ceil(tuning.maxSpeed**2*tuning.mass/(2*tuning.acceleration)/10)*10;
-   const radius=Math.ceil(carTurnRadius(tuning.maxSpeed,tuning)/5)*5;
+   const dimensions=carDimensions(project.carAppearance);
+   const radius=Math.ceil(carTurnRadius(tuning.maxSpeed,tuning,dimensions)/5)*5;
    const cornerSpeed=120/3.6;
-   const entry=tuning.maxSpeed>cornerSpeed?` 120 km/hなら約 ${Math.ceil(carTurnRadius(cornerSpeed,tuning)/5)*5} m。`:'';
+   const entry=tuning.maxSpeed>cornerSpeed?` 120 km/hなら約 ${Math.ceil(carTurnRadius(cornerSpeed,tuning,dimensions)/5)*5} m。`:'';
    setReadingText(note,`この速さまで出すには、平らな直線が約 ${length} m いるよ。ハンドルをいっぱいに切ると、曲がる半径は約 ${radius} m。${entry}`);
   }
  };
@@ -397,7 +404,7 @@ if(carTemplate){
   panel.append(card);
  }
  opener.hidden=false;
- opener.onclick=()=>{sync();dialog.showModal();syncPage();};
+ opener.onclick=()=>{dialog.showModal();syncPage();};
  reset.onclick=()=>{delete project.carTuning;save();sync();};
  $('#car-tuning-try3').onclick=()=>{dialog.close();setMode('play');};
 
@@ -860,8 +867,10 @@ function positionCarCamera(){
  const braking=!!car&&(carControls.brakeHeld()||keys.has(' '));
  updateCarModel(carMesh,car||{steering:0,wheelAngle:0},braking);
  if(!car)return;
- const target=new T.Vector3(position.x,position.y+1.4,position.z),viewHeading=car.heading+yaw;
- const behind=new T.Vector3(Math.sin(viewHeading)*6,2.5+clamp(-pitch,-.85,1.2)*1.5,Math.cos(viewHeading)*6);
+ const height=car.dimensions?Math.max(1.4,car.dimensions.height+.3):1.4;
+ const zoom=car.dimensions?Math.max(1,car.dimensions.length/4):1;
+ const target=new T.Vector3(position.x,position.y+height,position.z),viewHeading=car.heading+yaw;
+ const behind=new T.Vector3(Math.sin(viewHeading)*6,2.5+clamp(-pitch,-.85,1.2)*1.5,Math.cos(viewHeading)*6).multiplyScalar(zoom);
  const distance=behind.length();ray.set(target,behind.normalize());
  const obstacle=ray.intersectObjects(solidMeshes,true).find(hit=>hit.distance<distance);
  camera.position.copy(target).addScaledVector(behind,obstacle?Math.max(.25,obstacle.distance-.2):distance);
