@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {create3D,fresh3D,part,step3D,validate3D} from '../engine3d.js';
-import {DEFAULT_CAR_TUNING,F1_TOP_SPEED_KMH,carTurnRadius,fitRaceGate,moveRaceGate,raceGateHeading,raceGateWidth,updateRaceGates,updateRoadGateWidths} from '../race3d.js';
+import {CAR_TUNING,DEFAULT_CAR_TUNING,F1_TOP_SPEED_KMH,carTurnRadius,fitRaceGate,moveRaceGate,raceGateHeading,raceGateWidth,updateRaceGates,updateRoadGateWidths} from '../race3d.js';
 import {createLapGateView,makeCarModel,makeRaceGateModel,updateCarModel} from '../race-model3d.js';
 import {Quaternion,Scene,Vector3} from '../vendor/three.module.min.js';
 
@@ -116,7 +116,7 @@ test('ハンドルを大きく切るほどスピードが落ち、短いブレ�
 test('ハンドルをいっぱいに切っても高速ではゆるく曲がり、低速では小回りがきく',()=>{
  const p=fresh3D('car');p.carTuning={...DEFAULT_CAR_TUNING,maxSpeed:120/3.6};
  const slow=create3D(p),fast=create3D(p),dt=.02;
- slow.car.speed=3;fast.car.speed=20;
+ slow.car.speed=3;fast.car.speed=16;
  for(const game of [slow,fast]){
   game.car.steering=.42;
   step3D(game,p,{x:1,z:-1},dt);
@@ -132,7 +132,7 @@ test('高速での曲がりやすさは120〜360km/hに効き、45km/hの小回�
  const base={...fresh3D('car'),worldSize:960};
  for(const kmh of [45,120,240,360]){
   const speed=kmh/3.6;
-  const rates=[0,1,1.6].map(highSpeedSteering=>{
+  const rates=CAR_TUNING.highSpeedSteering.map(highSpeedSteering=>{
    const p=validate3D(JSON.parse(JSON.stringify({...base,carTuning:{...DEFAULT_CAR_TUNING,maxSpeed:speed,highSpeedSteering}})));
    assert.equal(p.carTuning.highSpeedSteering,highSpeedSteering);
    const game=create3D(p);game.car.speed=speed;game.car.steering=.42;
@@ -140,15 +140,17 @@ test('高速での曲がりやすさは120〜360km/hに効き、45km/hの小回�
    return Math.abs(game.car.heading)/.02;
   });
   if(kmh===45)assert.ok(rates.every(rate=>rate===rates[0]));
-  else assert.ok(rates[1]>rates[0]*2&&rates[2]>rates[1]);
+  else assert.ok(rates[1]>rates[0]&&rates[2]>rates[1]);
  }
  const fast={...DEFAULT_CAR_TUNING,maxSpeed:240/3.6};
- assert.ok(carTurnRadius(fast.maxSpeed,fast)<80);
- assert.ok(carTurnRadius(fast.maxSpeed,{...fast,highSpeedSteering:0})>350);
- const corner={...fast,highSpeedSteering:1.6};
+ assert.ok(Math.abs(carTurnRadius(fast.maxSpeed,fast)-55.1)<.2);
  for(const speed of [110,150]){
-  assert.ok(carTurnRadius(speed/3.6,corner)<30);
-  assert.ok(carTurnRadius(speed/3.6,fast)>35);
+  assert.ok(Math.abs(carTurnRadius(speed/3.6,fast)-27)<.01);
+ }
+ for(const [saved,expected] of [[0,1.45],[1,1.6],[1.6,1.6]]){
+  const upgraded=validate3D({...base,carTuning:{...fast,highSpeedSteering:saved}});
+  assert.equal(upgraded.carTuning.highSpeedSteering,expected);
+  assert.equal(validate3D(upgraded).carTuning.highSpeedSteering,expected);
  }
  assert.throws(()=>validate3D({...base,carTuning:{...fast,highSpeedSteering:2}}),/くるまのせってい/);
 });

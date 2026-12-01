@@ -6,7 +6,7 @@ export const CAR_TUNING=Object.freeze({
  maxSpeed:Object.freeze([30,45,65,120,240,F1_TOP_SPEED_KMH].map(kmh=>kmh/3.6)),
  acceleration:Object.freeze([4,7,10]),
  steering:Object.freeze([1.6,5,6]),
- highSpeedSteering:Object.freeze([0,1,1.6]),
+ highSpeedSteering:Object.freeze([1.45,1.6,1.8]),
  braking:Object.freeze([12,22,32]),
  mass:Object.freeze([.75,1,1.35]),
  grip:Object.freeze([.72,1,1.24])
@@ -27,8 +27,11 @@ export function trafficSignalPhase(rotation,time,offset=rotation%180===90?11:0){
 }
 
 export function upgradeCarTuning(tuning){
+ const {highSpeedSteering}=tuning;
+ const [gentle,standard]=CAR_TUNING.highSpeedSteering;
  return {...tuning,
   maxSpeed:OLD_CAR_TOP_SPEEDS.get(tuning.maxSpeed)??tuning.maxSpeed,
+  ...(highSpeedSteering===0||highSpeedSteering===1?{highSpeedSteering:highSpeedSteering===0?gentle:standard}:{}),
   steering:OLD_CAR_STEERING_DEFAULTS.includes(tuning.steering)?DEFAULT_CAR_TUNING.steering:tuning.steering};
 }
 
@@ -58,10 +61,10 @@ function steeringYawRate(speed,angle,tuning){
  const assist=.72*speed*highSpeedSteering*blendSteering((speed-22)/18);
  const cornering=(CORNERING_ACCELERATION+assist)*grip;
  const available=requested/Math.hypot(1,requested*speed/cornering);
- // In the strongest setting, keep steering authority as the car slows into a tight turn.
- const entryRadius=27+Math.max(0,speed-42)*1.14;
+ // Keep steering authority as the car slows into a tight turn.
+ const entryRadius=(27+Math.max(0,speed-42)*1.14)*DEFAULT_CAR_TUNING.highSpeedSteering/highSpeedSteering;
  const entryYaw=Math.min(requested,speed*grip/entryRadius);
- const entryAssist=Math.max(0,highSpeedSteering-1)/.6*blendSteering((speed-16.5)/4.5);
+ const entryAssist=blendSteering((speed-16.5)/4.5);
  const gripYawRate=wheel*(available+Math.max(0,entryYaw-available)*entryAssist);
  const rollingYawRate=speed*Math.abs(Math.tan(angle))/CAR_WHEELBASE;
  return Math.min(gripYawRate,rollingYawRate);
