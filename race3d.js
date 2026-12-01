@@ -43,6 +43,11 @@ function approach(value,target,step){
  return value+Math.sign(target-value)*Math.min(Math.abs(target-value),step);
 }
 
+function blendSteering(value){
+ const t=Math.max(0,Math.min(1,value));
+ return t*t*(3-2*t);
+}
+
 function steeringYawRate(speed,angle,tuning){
  const {maxSpeed,steering,grip,highSpeedSteering}=tuning;
  const wheel=Math.abs(angle)/STEERING_LIMIT;
@@ -50,10 +55,14 @@ function steeringYawRate(speed,angle,tuning){
  const requested=turnFactor*steering;
  // Blend in additional turning authority at speed. Keep the rolling limit
  // so the car still needs to travel to turn, especially when starting or reversing.
- const blend=Math.max(0,Math.min(1,(speed-22)/18));
- const assist=.72*speed*highSpeedSteering*blend*blend*(3-2*blend);
+ const assist=.72*speed*highSpeedSteering*blendSteering((speed-22)/18);
  const cornering=(CORNERING_ACCELERATION+assist)*grip;
- const gripYawRate=wheel*requested/Math.hypot(1,requested*speed/cornering);
+ const available=requested/Math.hypot(1,requested*speed/cornering);
+ // In the strongest setting, keep steering authority as the car slows into a tight turn.
+ const entryRadius=27+Math.max(0,speed-42)*1.14;
+ const entryYaw=Math.min(requested,speed*grip/entryRadius);
+ const entryAssist=Math.max(0,highSpeedSteering-1)/.6*blendSteering((speed-16.5)/4.5);
+ const gripYawRate=wheel*(available+Math.max(0,entryYaw-available)*entryAssist);
  const rollingYawRate=speed*Math.abs(Math.tan(angle))/CAR_WHEELBASE;
  return Math.min(gripYawRate,rollingYawRate);
 }

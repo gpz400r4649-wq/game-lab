@@ -145,6 +145,11 @@ test('高速での曲がりやすさは120〜360km/hに効き、45km/hの小回�
  const fast={...DEFAULT_CAR_TUNING,maxSpeed:240/3.6};
  assert.ok(carTurnRadius(fast.maxSpeed,fast)<80);
  assert.ok(carTurnRadius(fast.maxSpeed,{...fast,highSpeedSteering:0})>350);
+ const corner={...fast,highSpeedSteering:1.6};
+ for(const speed of [110,150]){
+  assert.ok(carTurnRadius(speed/3.6,corner)<30);
+  assert.ok(carTurnRadius(speed/3.6,fast)>35);
+ }
  assert.throws(()=>validate3D({...base,carTuning:{...fast,highSpeedSteering:2}}),/くるまのせってい/);
 });
 
