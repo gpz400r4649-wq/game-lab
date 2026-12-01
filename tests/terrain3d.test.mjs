@@ -5,6 +5,7 @@ import {create3D,fresh3D,step3D,validate3D} from '../engine3d.js';
 import {createRoadView} from '../road-model3d.js';
 import {createTerrainView} from '../terrain-view3d.js';
 import {createRoadSurfaceQuery,roadArcPlacement,roadStrokePlacement,roadTerrainConflicts,savedRoadPath} from '../road3d.js';
+import {createCarTemplate} from '../car-templates3d.js';
 import {editorViewFromPlay} from '../editor-camera3d.js';
 import {bridgeRuns,paintTerrain,riverTerrain,sculptTerrain,terrainHasWater,terrainHeight,validTerrain,WATER_LEVEL,waterRuns} from '../terrain3d.js';
 
@@ -143,19 +144,12 @@ test('120mまで盛り土でき、坂の割合は道幅や曲線に左右され�
 });
 
 test('高さ80mまでヘアピンを2回まわり、保存後に上りと下りを走れる',()=>{
- const p=fresh3D('car');p.worldSize=480;p.roads=[];p.terrain={};
- let start={x:-132,y:0,z:-100};
- for(const [delta,sector,side] of [[264,0,0],[60,0,-1],[-264,4,0],[60,0,1],[96,0,0]]){
-  const road={id:'pass-'+p.roads.length,width:8,closed:false,points:[]};
-  const options={start,slope:.1};
-  const result=side?roadArcPlacement(road,{x:start.x,z:start.z+delta},p,{...options,side}):
-   roadStrokePlacement(road,{x:delta,z:0},sector,p,options);
-  p.roads.push({...road,points:result.points});start=result.end;
- }
- for(let x=-22;x<=22;x++)for(let z=-13;z<=22;z++){
-  const height=Math.round(Math.max(0,Math.min(80,(z*10+100)*.47-8,110-2.5*Math.abs(x)))*2)/2;
-  if(height)p.terrain[x+','+z]=height;
- }
+ const p=createCarTemplate('mountain');
+ assert.equal(p.worldSize,480);
+ assert.equal(p.roads.at(-1).width,16);
+ assert.equal(p.roads.at(-1).points[0].y,p.roads.at(-1).points.at(-1).y);
+ assert.equal(createCarTemplate('flat').roads,undefined);
+ assert.ok(createCarTemplate('river').water['2,0']);
  assert.equal(roadTerrainConflicts(p.roads,p).length,0);
  const saved=validate3D(JSON.parse(JSON.stringify(p)));
  const nodes=saved.roads.flatMap((road,i)=>savedRoadPath(road).slice(i?1:0)),route=[];

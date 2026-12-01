@@ -810,8 +810,21 @@ main.range-editing #city-build3 { display:none; }
  #car-accelerator3 { height:75px; }
 }
 
-.car-land-templates3 { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 16px; }
+.car-land-templates3 { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 16px; }
 .car-land-templates3 button { display:grid;gap:6px;min-width:0;padding:10px;text-align:left;font-size:14px; }
 .car-land-templates3 small { color:#596780;line-height:1.5; }
 .car-land-preview3 { display:block;height:64px;border-radius:7px;background:#bdd5ac;overflow:hidden;position:relative; }
 .car-land-preview3.river::after { content:'';position:absolute;inset:-30% 31%;background:#63adc5;border-radius:45% 20% 45% 25%;transform:rotate(-22deg); }
+.car-land-preview3.mountain {
+ background:linear-gradient(155deg,#c9ddba 0 25%,#aacc9c 25% 48%,#91b983 48% 76%,#7caa75 76%);
+}
+.car-land-preview3.mountain::before,.car-land-preview3.mountain::after {
+ content:'';position:absolute;left:16%;width:67%;height:24%;border:solid #455265;border-width:3px 0;border-radius:0 11px 11px 0;
+}
+.car-land-preview3.mountain::before { top:20%;border-right-width:3px; }
+.car-land-preview3.mountain::after { top:calc(44% + 3px);left:12%;border-top-width:0;border-left-width:3px;border-radius:0 0 0 11px; }
+@media(max-width:520px){
+ .car-land-templates3 { grid-template-columns:1fr;gap:8px; }
+ .car-land-templates3 button { grid-template-columns:72px minmax(0,1fr);column-gap:10px;row-gap:3px; }
+ .car-land-preview3 { height:46px;grid-row:span 2; }
+}

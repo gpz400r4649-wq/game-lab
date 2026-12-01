@@ -1,4 +1,5 @@
-import {paintTerrain,sculptTerrain,riverTerrain,legacyTerrainWater,terrainHasWater,terrainHeight} from './terrain3d.js?v=20261201f';
+import {paintTerrain,sculptTerrain,legacyTerrainWater,terrainHasWater,terrainHeight} from './terrain3d.js?v=20261201f';
+import {createCarTemplate} from './car-templates3d.js?v=20261201i';
 import {createTerrainView} from './terrain-view3d.js?v=20261201f';
 import {createCarAudio} from './car-audio3d.js?v=20261119g';
 import {alignRoadEndpoints,courseStart,nearestRoad,roadTerrainConflicts} from './road3d.js?v=20261201f';
@@ -35,7 +36,7 @@ import {ROBOT_BARREL,TPS_GUN_MOUNT} from './muzzle3d.js?v=20261119d';
 import {DOOR_PRESETS,configureDoor,doorInteraction,isSlidingDoor,nearbyDoor} from './doors3d.js?v=20261119d';
 import {appearanceFor} from './appearance3d.js?v=20261119d';
 import {makeGunModel,applyFPSGunPose,worldGunMuzzle} from './gun-model3d.js?v=20261119d';
-import {CITY_TOP_PITCH,CITY_ANGLE_PITCH,DEFAULT_PLAY_PITCH,cityZoomLimit,recenterCarCamera,editorViewFromPlay,moveEditorCamera,createEditorNavigation} from './editor-camera3d.js?v=20261201f';
+import {CITY_TOP_PITCH,CITY_ANGLE_PITCH,DEFAULT_PLAY_PITCH,cityRouteView,cityZoomLimit,recenterCarCamera,editorViewFromPlay,moveEditorCamera,createEditorNavigation} from './editor-camera3d.js?v=20261201f';
 import {createStructureRenderer,isBatchedStructure} from './structure-render3d.js?v=20261119d';
 import {MAX_PARTS,MAX_PROJECT_BYTES,MAX_BUILD_Y,MAX_CAR_ELEVATION} from './limits3d.js?v=20261201f';
 import {worldSize,worldHalf,coordinateLimit} from './world3d.js?v=20261119d';
@@ -508,10 +509,13 @@ if(carTemplate){
   $('#car-land-start3').close();
   if((project.roads?.length||project.objects.length||project.terrain)&&
    !await confirmReplace('今の作品を新しい地形に置き換えますか？ 必要なら先にファイルに保存してください。'))return;
-  const next=fresh3D('car');
-  if(button.dataset.carLand==='river'){next.worldSize=480;next.terrain=riverTerrain(next);next.water=legacyTerrainWater(next.terrain);next.spawn.x=-18;}
+  const next=createCarTemplate(button.dataset.carLand);
   loadProject(next);
-  if(next.terrain)editDistance=65;
+  if(next.roads?.length){
+   const focus=cityRouteView(next.roads.flatMap(road=>road.points),camera.aspect,camera.fov,next);
+   editTarget.set(focus.x,focus.y,focus.z);
+   editYaw=.35;editPitch=CITY_ANGLE_PITCH;editDistance=focus.distance*1.12;
+  }else if(next.terrain)editDistance=65;
  };
 }
 
