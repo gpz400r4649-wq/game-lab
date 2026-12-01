@@ -161,7 +161,7 @@ export function carMotion(car,input,grounded,dt,roadSurface=null){
   car.heading-=Math.sign(wheel*car.speed)*steeringYawRate(Math.abs(car.speed),car.steering,car.tuning,car.dimensions?.wheelbase)*dt;
  }
  const distance=car.speed*dt;
- car.wheelAngle-=distance/(.36*(car.dimensions?car.dimensions.length/2.5:1));
+ car.wheelAngle-=distance/.36;
  return {x:-Math.sin(car.heading)*distance,z:-Math.cos(car.heading)*distance};
 }
 

@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {CAR_WHEELBASE,DEFAULT_CAR_APPEARANCE,carDimensions,raceGateWidth,raceGateHeading,trafficSignalPhase} from './race3d.js?v=20261201q';
+import {CAR_WHEELBASE,DEFAULT_CAR_APPEARANCE,carDimensions,raceGateWidth,raceGateHeading,trafficSignalPhase} from './race3d.js?v=20261201s';
 
 const material=(color)=>new T.MeshStandardMaterial({color,roughness:.8});
 const paints=new Map(),trim=material(0x443b7d),glass=material(0x86d7de),tire=material(0x27364a),hub=material(0xaabbd2),lamp=material(0xffeeaa),tail=material(0x6c2638);
@@ -8,6 +8,13 @@ const gateFrame=material(0x7e83ad),gateReady=material(0x50d5bd),gatePassed=mater
 const unit=new T.BoxGeometry(),wheelShape=new T.CylinderGeometry(.36,.36,.2,16),hubShape=new T.CylinderGeometry(.16,.16,.025,12);
 const trackRollerRadius=.09,trackRollerShape=new T.CylinderGeometry(trackRollerRadius,trackRollerRadius,.14,12);
 const trackRollerHub=new T.CylinderGeometry(.066,.066,.025,10);
+const trackProfiles=new Map();
+const slopedCabin=new T.BoxGeometry(),cabVertices=slopedCabin.attributes.position;
+for(let i=0;i<cabVertices.count;i++)if(cabVertices.getY(i)>0){
+ cabVertices.setX(i,cabVertices.getX(i)*.88);
+ cabVertices.setZ(i,cabVertices.getZ(i)*.71+.055);
+}
+slopedCabin.computeVertexNormals();
 function box(parent,mat,x,y,z,w,h,d){
  const mesh=new T.Mesh(unit,mat);mesh.position.set(x,y,z);mesh.scale.set(w,h,d);parent.add(mesh);return mesh;
 }
@@ -67,11 +74,177 @@ export function updateTrafficSignal(model,rotation,time,phaseOffset){
  model.userData.signalLamps.forEach((lens,index)=>{lens.material=signalLamps[index][index===active?'on':'off'];});
 }
 
+function addCarWheel(model,side,x,z,front,radius=.36,width=.2){
+ const steering=new T.Group(),axle=new T.Group(),wheel=new T.Group();
+ steering.position.set(side*x,radius,z);
+ // The cylinder rolls on its local Y axis, which the axle points along the car’s X axis.
+ axle.rotation.z=-Math.PI/2;
+ const tread=new T.Mesh(wheelShape,tire),cap=new T.Mesh(hubShape,hub);
+ const scale=radius/.36;
+ tread.scale.set(scale,width/.2,scale);
+ cap.scale.set(scale,scale,scale);
+ cap.position.y=side*(width/2+.013*scale);
+ wheel.add(tread,cap);axle.add(wheel);steering.add(axle);model.add(steering);
+ model.userData.wheels.push({steering,wheel,front,radius});
+ return steering;
+}
+
+function addTrackRoller(model,side,x,y,z,scale=1){
+ const roller=new T.Group();
+ roller.position.set(side*x,y,z);
+ roller.scale.setScalar(scale);
+ const rim=new T.Mesh(trackRollerShape,tire),cap=new T.Mesh(trackRollerHub,hub);
+ rim.rotation.z=cap.rotation.z=-Math.PI/2;cap.position.x=side*.076;
+ roller.add(rim,cap);
+ box(roller,trim,side*.091,.035,0,.009,.025,.025);
+ model.add(roller);model.userData.trackRollers.push({roller,radius:trackRollerRadius*scale});
+}
+
+function trackGeometry(style,axle,outerRadius,width){
+ if(trackProfiles.has(style))return trackProfiles.get(style);
+ const profile=new T.Shape(),opening=new T.Path();
+ function trace(path,radius){
+  path.moveTo(-axle,-radius);path.lineTo(axle,-radius);
+  path.absarc(axle,0,radius,-Math.PI/2,Math.PI/2,false);
+  path.lineTo(-axle,radius);path.absarc(-axle,0,radius,Math.PI/2,Math.PI*1.5,false);
+  path.closePath();
+ }
+ trace(profile,outerRadius);trace(opening,outerRadius-.075);profile.holes.push(opening);
+ const geometry=new T.ExtrudeGeometry(profile,{depth:width,bevelEnabled:false,curveSegments:12});
+ trackProfiles.set(style,geometry);return geometry;
+}
+
+function addFullSizeTracks(model,body,style,{width,wheelbase}){
+ const dozer=style==='bulldozer',axle=wheelbase/2;
+ const outerRadius=dozer?.55:.61,trackWidth=dozer?.49:.53;
+ const x=width/2-trackWidth/2-(dozer?.12:.025);
+ for(const side of [-1,1]){
+  const belt=new T.Mesh(trackGeometry(style,axle,outerRadius,trackWidth),tire);
+  belt.rotation.y=-Math.PI/2;belt.position.set(side*x+trackWidth/2,outerRadius,0);model.add(belt);
+  for(const end of [-1,1]){
+   const wheel=addCarWheel(model,side,x,end*axle,false,outerRadius-.08,trackWidth-.065);
+   wheel.position.y=outerRadius;
+  }
+  for(const fraction of [-.58,-.19,.19,.58])addTrackRoller(model,side,x+trackWidth/2-.16,outerRadius-.18,axle*fraction,1.55);
+  box(model,body,side*x,2*outerRadius+.11,0,trackWidth+.05,.14,2*(axle+outerRadius)+.06);
+ }
+}
+
+function makeFullSizeBody(model,body,style,dimensions){
+ const {width:w,height:h,length,wheelbase}=dimensions,l=length/2;
+ const tracked=model.userData.tracked;
+ const panel=box.bind(null,model);
+ let lamps=.49,rear=.49;
+ if(tracked){
+  const dozer=style==='bulldozer';
+  panel(body,0,1.17,dozer?.26:.15,w*.67,.58,dozer?length-1.05:length-.45);
+  addFullSizeTracks(model,body,style,dimensions);
+  if(dozer){
+   panel(body,0,1.57,-.61,w*.48,.61,1.32);
+   panel(trim,0,1.8,.81,1.34,.56,1.41);
+   panel(glass,0,2.45,.81,1.38,1.14,1.46);
+   panel(body,0,h-.085,.81,1.51,.17,1.58);
+   for(const side of [-1,1]){
+    panel(trim,side*.67,2.45,.81,.08,1.16,1.52);
+    panel(body,side*1.05,.65,-1.67,.19,.2,1.48).rotation.x=.16;
+   }
+   panel(body,0,.62,-l+.19,w,1.05,.24);
+   panel(hub,0,.13,-l+.075,w,.12,.15);
+   lamps=1.43;rear=1.2;
+  }else{
+   panel(body,0,1.54,.33,2.28,.31,2.47);
+   panel(body,0,1.94,.44,1.93,.58,1.97);
+   panel(trim,0,h-.09,.61,.64,.18,.53);
+   panel(body,0,1.93,-1.23,.27,.27,2.15);
+   panel(trim,0,1.93,-2.26,.35,.33,.27);
+   lamps=rear=1.15;
+  }
+ }else if(style==='truck'){
+  panel(body,0,.83,0,1.7,.28,length-.18);
+  panel(trim,0,.62,0,1.66,.18,length-.22);
+  panel(body,0,1.43,-l+1.02,w-.12,1.1,1.9);
+  panel(glass,0,2.25,-l+1.02,w-.1,.56,1.94);
+  panel(body,0,2.63,-l+1.02,w-.04,.21,1.98);
+  panel(body,0,h-1.1,1.02,w,2.2,length-2.17);
+  panel(trim,0,2.34,l-.059,w-.22,1.9,.042);
+  for(const side of [-1,1]){
+   panel(hub,side*.34,2.32,l-.031,.037,1.75,.018);
+   panel(trim,side*(w/2-.09),.67,.46,.14,.14,1.7);
+   panel(trim,side*(w/2-.11),1.8,-l+.18,.15,.11,.17);
+  }
+  panel(trim,0,1.25,-l+.065,1.2,.42,.085);
+  for(const y of [1.13,1.24,1.35])panel(hub,0,y,-l+.017,1.02,.019,.026);
+  lamps=1.14;rear=.72;
+ }else if(style==='formula'){
+  panel(body,0,.41,.1,.71,.26,length-1.0);
+  panel(body,0,.42,.32,1.32,.33,1.61);
+  panel(body,0,.36,-l+.87,.42,.17,1.35);
+  panel(trim,0,.26,-l+.17,w,.09,.31);
+  panel(trim,0,.57,-.12,.51,.1,.65);
+  panel(glass,0,.63,-.49,.43,.12,.1).rotation.x=-.24;
+  panel(body,0,.76,.61,.45,.36,.66);
+  for(const side of [-1,1]){
+   panel(trim,side*.37,.66,l-.28,.08,.52,.16);
+   panel(body,side*(w/2-.055),h-.128,l-.24,.09,.25,.41);
+  }
+  panel(body,0,h-.045,l-.24,w-.08,.09,.41);
+  lamps=.28;rear=.49;
+ }else{
+  const sport=style==='sport',pickup=style==='pickup';
+  const sill=sport?.43:.49,belt=pickup?1.08:sport?.72:.86;
+  panel(trim,0,sill,0,w-.16,.16,length-.22);
+  panel(body,0,(sill+belt)/2,0,w, belt-sill,length-.16);
+  const cabLength=pickup?1.44:sport?1.52:1.89,cabZ=pickup?-.38:sport?.22:.12;
+  const roofWidth=w*(pickup?.82:.79),roofDepth=cabLength*.74;
+  const windows=new T.Mesh(slopedCabin,glass);
+  windows.position.set(0,(belt+h-.1)/2,cabZ);
+  windows.scale.set(roofWidth+.13,h-.1-belt,cabLength);
+  model.add(windows);
+  panel(body,0,h-.065,cabZ+cabLength*.055,roofWidth,.13,roofDepth);
+  for(const side of [-1,1]){
+   const pillar=panel(trim,side*(roofWidth/2+.023),(belt+h-.13)/2,cabZ+.14,.038,h-.13-belt,.06);
+   pillar.rotation.z=side*.13;
+   panel(trim,side*(w/2-.012),belt-.115,cabZ+.2,.024,.027,.12);
+  }
+  if(pickup){
+   const bedLength=l-cabZ-cabLength/2-.18,bedZ=l-bedLength/2-.12;
+   panel(trim,0,belt+.013,bedZ,w-.30,.027,bedLength);
+   for(const side of [-1,1])panel(body,side*(w/2-.067),belt+.13,bedZ,.13,.24,bedLength);
+   panel(body,0,belt+.13,l-.13,w-.18,.24,.11);
+  }
+  if(sport){
+   for(const side of [-1,1])panel(trim,side*.42,belt+.1,l-.37,.07,.21,.11);
+   panel(body,0,belt+.215,l-.37,w-.19,.07,.28);
+  }
+  lamps=belt-.14;rear=belt-.13;
+ }
+
+ // The bumpers and end plates define the dimensions of the car, separate from small fittings.
+ if(style!=='bulldozer')panel(trim,0,lamps,-l+.05,w*(tracked?.59:style==='formula'?.75:.87),.12,.1);
+ panel(trim,0,rear,l-.05,w*(tracked?.63:.88),.14,.1);
+ for(const side of [-1,1]){
+  panel(lamp,side*w*.29,lamps,-l+.009,style==='formula'?.12:.24,.087,.018);
+  model.userData.brakeLights.push(panel(tail,side*w*.30,rear,l-.009,.22,.085,.018));
+  if(tracked)continue;
+  const radius=style==='truck'?.51:style==='pickup'?.39:style==='formula'?.34:.32;
+  const width=style==='truck'?.31:style==='formula'?.245:.20;
+  const x=w/2-width/2-.04;
+  for(const end of [-1,1])addCarWheel(model,side,x,end*wheelbase/2,end<0,radius,width);
+  if(style==='truck')addCarWheel(model,side,x,wheelbase/2+.85,false,radius,width);
+ }
+}
+
 export function makeCarModel(appearance=DEFAULT_CAR_APPEARANCE){
  const {body:style,paint}=appearance;
- const model=new T.Group(),wheels=[],trackRollers=[],brakeLights=[];
+ const model=new T.Group(),tracked=style==='bulldozer'||style==='tank';
+ Object.assign(model.userData,{tracked,wheels:[],trackRollers:[],brakeLights:[]});
  if(!paints.has(paint))paints.set(paint,material(paint));
  const body=paints.get(paint);
+ const dimensions=carDimensions(appearance);
+ if(dimensions){
+  makeFullSizeBody(model,body,style,dimensions);
+  return model;
+ }
  let lampHeight=.58,tailHeight=.6;
  if(style==='formula'){
   box(model,body,0,.45,0,.76,.27,1.91);
@@ -98,7 +271,7 @@ export function makeCarModel(appearance=DEFAULT_CAR_APPEARANCE){
   box(model,trim,0,1.05,1.227,1.48,.85,.04);
   box(model,hub,0,1.02,1.254,.025,.8,.025);
   lampHeight=.65;tailHeight=.47;
- }else if(style==='bulldozer'||style==='tank'){
+ }else if(tracked){
   box(model,body,0,.57,0,1.44,.48,2.45);
   for(const side of [-1,1]){
    box(model,tire,side*.82,.64,0,.29,.12,2.22);
@@ -106,15 +279,7 @@ export function makeCarModel(appearance=DEFAULT_CAR_APPEARANCE){
    box(model,tire,side*.82,.365,-1.05,.29,.46,.28).rotation.x=-.35;
    box(model,tire,side*.82,.365,1.05,.29,.46,.28).rotation.x=.35;
    box(model,body,side*.84,.72,.04,.31,.12,2.12);
-   for(const z of [-.285,-.095,.095,.285]){
-    const roller=new T.Group();
-    roller.position.set(side*.85,.26,z);
-    const rim=new T.Mesh(trackRollerShape,tire),cap=new T.Mesh(trackRollerHub,hub);
-    rim.rotation.z=cap.rotation.z=-Math.PI/2;cap.position.x=side*.076;
-    roller.add(rim,cap);
-    box(roller,trim,side*.091,.035,0,.009,.025,.025);
-    model.add(roller);trackRollers.push(roller);
-   }
+   for(const z of [-.285,-.095,.095,.285])addTrackRoller(model,side,.85,.26,z);
   }
   if(style==='bulldozer'){
    box(model,body,0,.82,-.45,1.18,.26,.8);
@@ -159,36 +324,18 @@ export function makeCarModel(appearance=DEFAULT_CAR_APPEARANCE){
  }
  for(const side of [-1,1]){
   box(model,lamp,side*.52,lampHeight,-1.23,.36,.19,.045);
-  brakeLights.push(box(model,tail,side*.55,tailHeight,1.23,.26,.16,.05));
-  for(const end of [-1,1]){
-   const steering=new T.Group(),axle=new T.Group(),wheel=new T.Group();
-   steering.position.set(side*.83,.36,end*CAR_WHEELBASE/2);
-   // The cylinder rolls on its local Y axis, which the axle points along the car’s X axis.
-   axle.rotation.z=-Math.PI/2;
-   const tread=new T.Mesh(wheelShape,tire),cap=new T.Mesh(hubShape,hub);cap.position.y=side*.113;
-   wheel.add(tread,cap);axle.add(wheel);steering.add(axle);model.add(steering);wheels.push({steering,wheel,front:end<0});
-  }
- }
- model.userData.wheels=wheels;
- model.userData.trackRollers=trackRollers;
- model.userData.brakeLights=brakeLights;
- const dimensions=carDimensions(appearance);
- if(dimensions){
-  const bounds=new T.Box3().setFromObject(model,true),offset=bounds.getCenter(new T.Vector3()),size=bounds.getSize(new T.Vector3());
-  offset.y=bounds.min.y;
-  model.scale.set(dimensions.width/size.x,dimensions.height/size.y,dimensions.length/size.z);
-  for(const child of model.children)child.position.sub(offset);
-  for(const {steering,front} of wheels)steering.position.z=(front?-1:1)*dimensions.wheelbase/(2*model.scale.z);
+  model.userData.brakeLights.push(box(model,tail,side*.55,tailHeight,1.23,.26,.16,.05));
+  for(const end of [-1,1])addCarWheel(model,side,.83,end*CAR_WHEELBASE/2,end<0&&!tracked);
  }
  return model;
 }
 
 export function updateCarModel(model,car,braking=false){
- for(const {wheel,steering,front} of model.userData.wheels){
+ for(const {wheel,steering,front,radius} of model.userData.wheels){
   steering.rotation.y=front?-car.steering:0;
-  wheel.rotation.y=car.wheelAngle;
+  wheel.rotation.y=car.wheelAngle*.36/radius;
  }
- for(const roller of model.userData.trackRollers)roller.rotation.x=car.wheelAngle*.36/trackRollerRadius;
+ for(const {roller,radius} of model.userData.trackRollers)roller.rotation.x=car.wheelAngle*.36/radius;
  for(const light of model.userData.brakeLights)light.material=braking?brakeLamp:tail;
 }
 

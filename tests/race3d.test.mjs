@@ -318,7 +318,8 @@ test('くるまの形と色は作品に保存され、各モデルで同じ車�
   assert.ok(model.userData.wheels.every(({wheel,steering,front})=>wheel.rotation.y===1&&steering.rotation.y===(front?-.3:0)));
   const rollers=model.userData.trackRollers;
   assert.equal(rollers.length,['bulldozer','tank'].includes(body)?8:0);
-  assert.ok(rollers.every(roller=>roller.rotation.x===4));
+  assert.ok(rollers.every(({roller})=>roller.rotation.x===4));
+  if(rollers.length)assert.ok(model.userData.wheels.every(({steering})=>steering.rotation.y===0));
   assert.ok(model.userData.brakeLights.every(light=>light.material.isMeshBasicMaterial));
  }
  assert.throws(()=>validate3D({...base,carAppearance:{body:'unknown',paint:'#cb3b49'}}),/くるまのみため/);
@@ -332,6 +333,14 @@ test('車種のおおきさは見た目と壁・柵の当たり判定に反映�
   const model=makeCarModel(look),bounds=new Box3().setFromObject(model,true),size=bounds.getSize(new Vector3());
   assert.ok(Math.abs(size.x-dims.width)<.001&&Math.abs(size.y-dims.height)<.001&&Math.abs(size.z-dims.length)<.001,body);
   assert.ok(Math.abs(bounds.min.y)<.001,body);
+  assert.deepEqual(model.scale.toArray(),[1,1,1]);
+  updateCarModel(model,{steering:.32,wheelAngle:1});
+  for(const {steering,wheel,front} of model.userData.wheels){
+   const tread=wheel.children[0];
+   assert.equal(tread.scale.x,tread.scale.z,body);
+   assert.equal(steering.rotation.y,front?-.32:0,body);
+  }
+  if(['bulldozer','tank'].includes(body))assert.ok(model.userData.wheels.every(({front})=>!front),body);
  }
  const shared={...base,objects:[wall],carAppearance:{body:'truck',paint}};
  const real=validate3D(JSON.parse(JSON.stringify({...shared,carAppearance:{...shared.carAppearance,size:'vehicle'}})));
