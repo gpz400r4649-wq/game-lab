@@ -448,7 +448,10 @@ function finishTerrainStroke(commit){
    }
   }
   save();rebuild();
- }else {roadView.showTerrainConflicts();updateWorld();}
+ }else {
+  roadView.showTerrainConflicts();updateWorld();
+  if(commit&&stroke.brush.tool==='water'&&stroke.previous)toast('先に地面をほってから、水を入れよう');
+ }
 }
 function terrainPointer(action,event){
  if(action==='start'){
@@ -461,6 +464,13 @@ function terrainPointer(action,event){
  const stroke=terrainStroke;
  if(!stroke||stroke.id!==event.pointerId)return false;
  if(action==='cancel'){finishTerrainStroke(false);return true;}
+ if(stroke.cursor?.x===event.clientX&&stroke.cursor?.y===event.clientY){
+  if(action==='end')finishTerrainStroke(true);
+  return true;
+ }
+ stroke.cursor={x:event.clientX,y:event.clientY};
+ if(stroke.yaw!==editYaw||stroke.pitch!==editPitch)stroke.previous=null;
+ stroke.yaw=editYaw;stroke.pitch=editPitch;
  const surfaces=terrainView.water.visible?[terrainView.water,...groundMeshes()]:groundMeshes();
  const point=withinSurface(event)&&hits(event,surfaces)[0]?.point;
  if(point){
@@ -470,7 +480,6 @@ function terrainPointer(action,event){
   if(brush.tool==='water'||brush.tool==='drain'){
    water={...water};
    changed=paintTerrain(water,from,point,Number(brush.tool==='water'),project,key=>brush.tool==='drain'||terrain[key]<0);
-   if(action==='end'&&!changed&&!stroke.changed&&brush.tool==='water')toast('先に地面をほってから、水を入れよう');
   }else{
    terrain={...terrain};water={...water};
    brush.level??=terrainHeight(terrain,point.x,point.z);
@@ -661,6 +670,13 @@ function cancelEditorGestures(){
  if(editorPress?.action==='range')stageRangePointer('end',editorPress.event.pointerId,null,true);
  editorPress=editorOrbitPointer=null;
 }
+function beginEditorOrbit(event,target,source){
+ if(mode!=='edit'||editorOrbitPointer)return false;
+ editorOrbitPointer={pointerId:event.pointerId,x:event.clientX,y:event.clientY,source};
+ target.setPointerCapture(event.pointerId);
+ event.preventDefault();
+ return true;
+}
 function editorGesture(action,event){
  if(editorOrbitPointer?.pointerId===event.pointerId){
   if(action==='move'){
@@ -678,12 +694,11 @@ function editorGesture(action,event){
   if(editorPress){
    const editing=editorPress.action!=='stage'||look?.placing||look?.drag||look?.townStroke||stageExtra;
    if(!same&&editing&&!editorOrbitPointer&&event.pointerType==='touch'){
-    editorOrbitPointer={pointerId:event.pointerId,x:event.clientX,y:event.clientY};
-    surface.setPointerCapture(event.pointerId);
+    beginEditorOrbit(event,surface,'stage');
    }
    event.preventDefault();return true;
   }
-  if(editorOrbitPointer)return true;
+  if(editorOrbitPointer?.source==='stage')return true;
   editorPress={event,action:'stage',pose:editorCameraPose()};
   return false;
  }
@@ -705,8 +720,7 @@ function refreshEditorPress(finishing=false){
  press.pose=pose;
  const {clientX,clientY,pointerId}=press.event;
  const event={clientX,clientY,pointerId,cameraMoved:true};
- if(press.action==='terrain')terrainPointer('move',event);
- else if(press.action==='range')stageRangePointer('move',pointerId,roadEditorPointer(event));
+ if(press.action==='range')stageRangePointer('move',pointerId,roadEditorPointer(event));
  else if(look?.townStroke)paintTownLots(event);
  else if(look?.drag){look.moved=true;if(!finishing)updateEditorDrag(event,look.drag);}
 }
@@ -719,6 +733,22 @@ function zoomEditor(delta){
  editDistance=clamp(editDistance+delta*(carTemplate?Math.max(1,editDistance/45):1),5,carTemplate?cityZoomLimit(project):65);
 }
 document.querySelectorAll('[data-orbit]').forEach(b=>b.onclick=()=>{const k=b.dataset.orbit;if(k==='left')editYaw+=.3;if(k==='right')editYaw-=.3;if(k==='in')zoomEditor(-4);if(k==='out')zoomEditor(4);});
+if(carTemplate){
+ const orbit=$('#city-orbit3');
+ const drag=(action,event)=>{
+  if(editorOrbitPointer?.source==='button'&&editorOrbitPointer.pointerId===event.pointerId)editorGesture(action,event);
+ };
+ orbit.onpointerdown=event=>beginEditorOrbit(event,orbit,'button');
+ orbit.onpointermove=event=>drag('move',event);
+ orbit.onpointerup=event=>drag('end',event);
+ orbit.onpointercancel=orbit.onlostpointercapture=event=>drag('cancel',event);
+ orbit.onkeydown=event=>{
+  const delta={ArrowLeft:[.22,0],ArrowRight:[-.22,0],ArrowUp:[0,-.14],ArrowDown:[0,.14]}[event.key];
+  if(!delta)return;
+  event.preventDefault();event.stopPropagation();
+  editYaw+=delta[0];editPitch=clamp(editPitch+delta[1],.18,CITY_TOP_PITCH);
+ };
+}
 const cityCameraButtons=[...document.querySelectorAll('[data-city-camera]')];
 if(carTemplate)for(const button of cityCameraButtons)button.onclick=()=>{
  const top=button.dataset.cityCamera==='top';

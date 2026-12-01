@@ -48,6 +48,30 @@ test('道などの範囲ツールは視点を動かしたときに最初の指�
  surface.onpointerup(finger(15,20,1));
  assert.deepEqual(calls,[['start',1,15,false],['move',1,15,true],['end',1,15,false]]);
 });
+test('専用のカメラ操作を押したままステージに触れても、別の指で配置できる',()=>{
+ const {c,surface,event}=setup(),finger=(x,y,id)=>({...event(x,y,id),pointerType:'touch'});
+ c.orbit={setPointerCapture(){}};c.finger=finger(75,25,2);
+ vm.runInContext("beginEditorOrbit(finger,orbit,'button')",c);
+ surface.onpointerdown(finger(20,30,1));
+ c.finger=finger(85,25,2);
+ vm.runInContext("editorGesture('move',finger)",c);
+ assert.notEqual(c.editYaw,0);assert.equal(c.project.objects.length,0);
+ surface.onpointerup(finger(20,30,1));
+ vm.runInContext("editorGesture('end',finger)",c);
+ assert.equal(c.project.objects.length,1);
+});
+test('地形をなぞる指が止まっている間は、カメラを回してもブラシを動かさない',()=>{
+ const {c,surface,event}=setup(),calls=[];
+ c.terrainPointer=(action)=>{calls.push(action);return true;};
+ c.orbit={setPointerCapture(){}};c.finger={...event(75,25,2),pointerType:'touch'};
+ surface.onpointerdown(event(20,30,1));
+ vm.runInContext("beginEditorOrbit(finger,orbit,'button')",c);
+ c.finger={...event(85,30,2),pointerType:'touch'};
+ vm.runInContext("editorGesture('move',finger);refreshEditorPress();editorGesture('end',finger)",c);
+ assert.notEqual(c.editYaw,0);assert.deepEqual(calls,['start']);
+ surface.onpointermove(event(24,30,1));surface.onpointerup(event(24,30,1));
+ assert.deepEqual(calls,['start','move','end']);
+});
 test('画面外・キャンセル・別の指では部品を確定しない',()=>{
  for(const cancel of ['outside','cancel']){const {c,surface,event}=setup();surface.onpointerdown(event(10,10));if(cancel==='outside')surface.onpointerup(event(110,40));else{surface.onpointercancel(event(10,10));surface.onpointerup(event(10,10));}assert.equal(c.project.objects.length,0);}
  const {c,surface,event}=setup();surface.onpointerdown(event(10,10));surface.onpointermove(event(70,40,2));surface.onpointerup(event(70,40,2));assert.equal(c.project.objects.length,0);assert.equal(c.editorPointer.clientX,10);surface.onpointerup(event(10,10));assert.equal(c.project.objects.length,1);
