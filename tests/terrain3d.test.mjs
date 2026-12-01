@@ -4,7 +4,7 @@ import {Matrix4,Raycaster,Scene,Vector3} from '../vendor/three.module.min.js';
 import {create3D,fresh3D,step3D,validate3D} from '../engine3d.js';
 import {createRoadView} from '../road-model3d.js';
 import {createTerrainView} from '../terrain-view3d.js';
-import {createRoadSurfaceQuery,roadArcPlacement,roadStrokePlacement,roadTerrainConflicts,savedRoadPath} from '../road3d.js';
+import {createRoadSurfaceQuery,cutRoadTerrain,roadArcPlacement,roadStrokePlacement,roadTerrainConflicts,savedRoadPath} from '../road3d.js';
 import {createCarTemplate} from '../car-templates3d.js';
 import {editorViewFromPlay} from '../editor-camera3d.js';
 import {bridgeRuns,paintTerrain,riverTerrain,sculptTerrain,terrainHasWater,terrainHeight,validTerrain,WATER_LEVEL,waterRuns} from '../terrain3d.js';
@@ -40,6 +40,22 @@ test('丘に接する車道の端と歩道を、中心に当たらなくても�
  assert.ok(patch.length);
  assert.ok(patch.some((v,i)=>i%3===2&&v>=8));
  assert.equal(roadTerrainConflicts([road],p,[road],{...p.terrain}).length,0);
+});
+
+test('高い地面だけを車道と歩道の高さに合わせて削り、他の地形は残せる',()=>{
+ const p=fresh3D('car');p.terrain={'8,8':50,'0,-4':-3};
+ for(let x=-4;x<=4;x++)for(let z=-2;z<=2;z++)p.terrain[x+','+z]=x===0||x===1?39:34;
+ const before={...p.terrain};
+ for(const rise of [0,6]){
+  const road={id:'cut',width:12,sidewalk:'both',points:[{x:-30,z:0,y:34},{x:30,z:0,y:34+rise}]};
+  assert.ok(roadTerrainConflicts([road],p).length>0);
+  const terrain=cutRoadTerrain([road],p,road);
+  assert.equal(roadTerrainConflicts([road],{...p,terrain}).length,0);
+  assert.ok(terrain['0,0']<39);
+  assert.equal(terrain['8,8'],50);
+  assert.equal(terrain['0,-4'],-3);
+  assert.deepEqual(p.terrain,before);
+ }
 });
 
 test('ほった谷を走れ、水を入れた場所だけ水面ができる',()=>{

@@ -602,7 +602,7 @@ export function roadVertex(point,offset,half){
  return {x:clip(point.x+point.nx*offset),y:point.y||0,z:clip(point.z+point.nz*offset)};
 }
 
-export function roadTerrainConflicts(roads,world,check=roads,previousTerrain){
+export function roadTerrainConflicts(roads,world,check=roads,previousTerrain,visitConflict=null){
  const terrain=world.terrain;
  if(!terrain||!Object.values(terrain).some(height=>height>0))return [];
  const half=worldHalf(world),getSections=createRoadSectionQuery(roads),vertices=[];
@@ -634,15 +634,40 @@ export function roadTerrainConflicts(roads,world,check=roads,previousTerrain){
     const last=strip(row/rows);
     for(let col=0;col<cols;col++){
      const p=first[col],q=first[col+1],r=last[col+1],s=last[col];
-     if([p,q,r,s].some(point=>point.ground>(point.y||0)+.035&&
-      (!previousTerrain||point.ground>terrainHeight(previousTerrain,point.x,point.z)+.001)))
-      for(const point of [p,q,r,p,r,s])vertices.push(point.x,Math.max(point.ground,point.y||0)+.08,point.z);
+    const blocksRoad=point=>point.ground>(point.y||0)+.035&&
+     (!previousTerrain||point.ground>terrainHeight(previousTerrain,point.x,point.z)+.001);
+    if(visitConflict){
+     for(const point of [p,q,r,s])if(blocksRoad(point))visitConflict(point,a,b);
+    }else if([p,q,r,s].some(blocksRoad))
+     for(const point of [p,q,r,p,r,s])vertices.push(point.x,Math.max(point.ground,point.y||0)+.08,point.z);
     }
     first=last;
    }
   }
  }
  return vertices;
+}
+
+export function cutRoadTerrain(roads,world,road){
+ const terrain={...world.terrain},caps=new Map(),limit=worldHalf(world)/TERRAIN_STEP;
+ roadTerrainConflicts(roads,world,[road],undefined,(point,a,b)=>{
+  const gx=point.x/TERRAIN_STEP,gz=point.z/TERRAIN_STEP;
+  const x=Math.floor(gx),z=Math.floor(gz),u=gx-x,v=gz-z;
+  // Use the same triangle as terrainHeight. Extrapolate the road grade to its corners
+  // so a road on a slope does not turn into a series of flat cuts.
+  const corners=u+v<=1?[[x,z,1-u-v],[x+1,z,u],[x,z+1,v]]:[[x+1,z+1,u+v-1],[x+1,z,1-v],[x,z+1,1-u]];
+  const dx=b.x-a.x,dz=b.z-a.z,span=dx*dx+dz*dz,dy=(b.y||0)-(a.y||0);
+  for(const [i,j,weight] of corners){
+   if(weight<=1e-6||Math.abs(i)>limit||Math.abs(j)>limit)continue;
+   const along=span?((i*TERRAIN_STEP-point.x)*dx+(j*TERRAIN_STEP-point.z)*dz)/span:0;
+   const cap=Math.max(0,Math.floor(((point.y||0)+along*dy-.035)*2)/2);
+   const key=i+','+j;
+   if(terrain[key]>cap)caps.set(key,Math.min(caps.get(key)??Infinity,cap));
+  }
+ });
+ if(!caps.size)return world.terrain;
+ for(const [key,cap] of caps)if(cap)terrain[key]=cap;else delete terrain[key];
+ return terrain;
 }
 
 export function roadBarrierOffset(road,side,point){return side*(roadHalfWidth(road,point)-.12);}
