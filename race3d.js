@@ -2,6 +2,14 @@ import {courseStart,lapRoadMarkers,nearestRoad,ROAD_WIDTHS} from './road3d.js?v=
 
 export const F1_TOP_SPEED_KMH=360;
 export const CAR_WHEELBASE=1.64;
+export const CAR_BODY_STYLES=Object.freeze({compact:'コンパクト',sport:'スポーツカー',pickup:'ピックアップ'});
+export const CAR_PAINTS=Object.freeze({'#7563db':'むらさき','#cb3b49':'あか','#3186ca':'あお','#e7ae31':'きいろ','#42976d':'みどり','#e7edf4':'しろ','#404958':'グレー'});
+export const DEFAULT_CAR_APPEARANCE=Object.freeze({body:'compact',paint:'#7563db'});
+
+export function validCarAppearance(appearance){
+ return typeof appearance?.body==='string'&&typeof appearance.paint==='string'&&
+  Object.hasOwn(CAR_BODY_STYLES,appearance.body)&&Object.hasOwn(CAR_PAINTS,appearance.paint);
+}
 export const CAR_TUNING=Object.freeze({
  maxSpeed:Object.freeze([30,45,65,120,240,F1_TOP_SPEED_KMH].map(kmh=>kmh/3.6)),
  acceleration:Object.freeze([4,7,10]),

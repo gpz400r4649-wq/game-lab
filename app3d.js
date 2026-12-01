@@ -1,12 +1,12 @@
 import {paintTerrain,sculptTerrain,legacyTerrainWater,terrainHasWater,terrainHeight} from './terrain3d.js?v=20261201f';
-import {createCarTemplate} from './car-templates3d.js?v=20261201n';
+import {createCarTemplate} from './car-templates3d.js?v=20261201o';
 import {createTerrainView} from './terrain-view3d.js?v=20261201f';
 import {createCarAudio} from './car-audio3d.js?v=20261119g';
 import {alignRoadEndpoints,courseStart,nearestRoad,roadTerrainConflicts} from './road3d.js?v=20261201f';
 import {createRoadView} from './road-model3d.js?v=20261201f';
 import {createRoadEditor} from './road-ui3d.js?v=20261201k';
-import {createLapGateView,makeCarModel,updateCarModel,makeRaceGateModel,updateRaceGateModel,updateRaceGateNumber,makeTrafficSignal,updateTrafficSignal} from './race-model3d.js?v=20261125g';
-import {CAR_TUNING,DEFAULT_CAR_TUNING,carTurnRadius,RACE_LAP_OPTIONS,fitRaceGate,orderedRaceGates,turnRaceGate,updateRoadGateWidths} from './race3d.js?v=20261201n';
+import {createCarPreview,createLapGateView,makeCarModel,updateCarModel,makeRaceGateModel,updateRaceGateModel,updateRaceGateNumber,makeTrafficSignal,updateTrafficSignal} from './race-model3d.js?v=20261201o';
+import {CAR_BODY_STYLES,CAR_PAINTS,CAR_TUNING,DEFAULT_CAR_APPEARANCE,DEFAULT_CAR_TUNING,carTurnRadius,RACE_LAP_OPTIONS,fitRaceGate,orderedRaceGates,turnRaceGate,updateRoadGateWidths} from './race3d.js?v=20261201o';
 import {assemblyCandidate,assemblyCopies,saveAssembly,temporarySpawn} from './assembly3d.js?v=20261201a';
 import {createSupplyUI,createSupplyView} from './supply-ui3d.js?v=20261201k';
 import {FURNITURE_PRESETS,configureFurniture,isFurniture} from './furniture3d.js?v=20261119d';
@@ -18,7 +18,7 @@ import {createPlayerRulesUI} from './player-rules-ui3d.js?v=20261201k';
 import {fencePresetKey,floorPresetKey,FLOOR_PRESETS,configureBuildingPart,FENCE_PRESETS,RAMP_PRESETS,ROOF_PRESETS} from './architecture3d.js?v=20261119o';
 import {makeHalfFloorGeometries,makeDiagonalWallGeometry,makeCornerRampGeometry,makeFenceModel,fenceGeometry,makeRoofSlopeGeometry,makeGableGeometry} from './architecture-model3d.js?v=20261119d';
 import {createChoiceControl,enhanceChoiceControl} from './choices3d.js?v=20261201k';
-import {groupSteps,groupCandidate,commitGroup,copyGroupNearby} from './group-edit3d.js?v=20261201m';
+import {groupSteps,groupCandidate,commitGroup,copyGroupNearby} from './group-edit3d.js?v=20261201o';
 import {initializeCharacterDefaults,synchronizeCharacterDefaults,inheritNewCharacter} from './character-defaults3d.js?v=20261119d';
 import {nearbyActor,trade,companionsAt} from './actor3d.js?v=20261119d';
 import {giveAllyGun,giftableGun,recruitTarget,allyAttackDistance} from './ally3d.js?v=20261119d';
@@ -49,12 +49,12 @@ import {LIMITS,DESTRUCTIBLE_TYPES} from './weapons3d.js?v=20261119d';
 import {rotatePiece,BUILD_TYPES,placement,GRID_PARTS,snapEditorPiece,topAt,editorPlacementReason,editorPlacementBlocker,blockPlacement} from './building3d.js?v=20261127o';
 import {createToolsUI} from './tools3d.js?v=20261201k';
 import * as T from './vendor/three.module.min.js';
-import {enemyWeapon,PARTS,BEHAVIORS,clamp,part,fresh3D,validate3D,create3D,step3D,solids,conditionMet,nearbyChair} from './engine3d.js?v=20261201n';
+import {enemyWeapon,PARTS,BEHAVIORS,clamp,part,fresh3D,validate3D,create3D,step3D,solids,conditionMet,nearbyChair} from './engine3d.js?v=20261201o';
 import {TOWN_PARTS,addTownStroke,configureTownPart,fitTownPart,isTownLotKind,refitTownParts,townLots,townPlacementReason,townRoadEntrances} from './town3d.js?v=20261201d';
 import {createTownView,makeTownModel} from './town-model3d.js?v=20261201a';
 import {townRaceRank} from './town-traffic3d.js?v=20261201a';
 import {installTownUI,renderRivalSettings} from './town-ui3d.js?v=20261201k';
-import {createWorkshop,confirmReplace} from './workshop3d.js?v=20261201m';
+import {createWorkshop,confirmReplace} from './workshop3d.js?v=20261201o';
 document.querySelectorAll('.setting-choices').forEach(enhanceChoiceControl);
 const $=s=>document.querySelector(s),view=$('#viewport');
 const seatButton=$('#use-seat3');
@@ -134,7 +134,7 @@ const objectsGroup=new T.Group(),bulletGroup=new T.Group();scene.add(objectsGrou
 const unitBox=new T.BoxGeometry(1,1,1),sphere=new T.SphereGeometry(.09,7,5),starGeometry=new T.OctahedronGeometry(.45);
 function box(parent,mat,x,y,z,w,h,d){const m=new T.Mesh(unitBox,mat);m.position.set(x,y,z);m.scale.set(w,h,d);parent.add(m);return m;}
 function robot(material,armed=true){const group=new T.Group();box(group,material,0,1,0,.66,.72,.4);box(group,material,0,1.57,0,.6,.48,.48);box(group,materials.dark,0,1.59,-.25,.44,.17,.035);box(group,materials.white,-.12,1.6,-.275,.07,.07,.02);box(group,materials.white,.12,1.6,-.275,.07,.07,.02);const left=box(group,material,-.45,.94,0,.19,.65,.21),right=box(group,material,.45,.94,0,.19,.65,.21),leg1=box(group,material,-.19,.34,0,.23,.67,.28),leg2=box(group,material,.19,.34,0,.23,.67,.28);if(armed){const b=ROBOT_BARREL;box(group,materials.dark,b.x,b.y,b.z,b.width,b.height,b.length);}group.userData.limbs=[left,right,leg1,leg2];return group;}
-const carMesh=makeCarModel();carMesh.visible=false;scene.add(carMesh);
+let carLook=project.carAppearance,carMesh=makeCarModel(carLook);carMesh.visible=false;scene.add(carMesh);
 const playerMesh=robot(materials.player,false);scene.add(playerMesh);const gun=new T.Group(),carriedGun=new T.Group();carriedGun.position.set(TPS_GUN_MOUNT.x,TPS_GUN_MOUNT.y,TPS_GUN_MOUNT.z);carriedGun.scale.setScalar(TPS_GUN_MOUNT.scale);playerMesh.add(carriedGun);camera.add(gun);scene.add(camera);let gunLookStamp='',gunPoseStamp='';function syncHeldGun(){const tool=project.loadout[mode==='play'?game?.equipped:0],stamp=tool?JSON.stringify(appearanceFor(tool)):'none';if(stamp!==gunLookStamp){gunLookStamp=stamp;gun.clear();carriedGun.clear();if(tool){gun.add(makeGunModel(tool));carriedGun.add(makeGunModel(tool));}}const poseStamp=stamp+':'+camera.aspect+':'+camera.fov;if(tool&&poseStamp!==gunPoseStamp){gunPoseStamp=poseStamp;applyFPSGunPose(gun,tool,camera.aspect,camera.fov);}carriedGun.visible=!!tool;return !!tool;}
 const rangeOverlay=new T.InstancedMesh(new T.PlaneGeometry(3.85,3.85).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0xed7890,transparent:true,opacity:.34,depthWrite:false,side:T.DoubleSide}),MOVE_MAX_CELLS);rangeOverlay.layers.set(2);rangeOverlay.frustumCulled=false;scene.add(rangeOverlay);rangeOverlay.visible=false;
 // Yellow cell borders remain visible around the red attack cells.
@@ -318,6 +318,32 @@ function objectList(){renderPlayerRules();allyHitRule.value=project.playerHitsAl
 if(carTemplate){
  const opener=$('#car-settings-open3'),dialog=$('#car-settings3'),panel=$('#car-tuning3');
  const reset=$('#car-tuning-reset3'),note=$('#car-speed-note3'),controls={};
+ const pages=enhanceChoiceControl($('#car-settings-tabs3'));
+ const appearancePanel=$('#car-appearance3'),preview=$('#car-preview3');
+ const drawCarPreview=createCarPreview(renderer,preview);
+ const lookControls={body:enhanceChoiceControl($('#car-body3')),paint:enhanceChoiceControl($('#car-paint3'))};
+ for(const [key,options] of [['body',CAR_BODY_STYLES],['paint',CAR_PAINTS]]){
+  const choice=lookControls[key];
+  for(const [value,name] of Object.entries(options))choice.add(new Option(name,value));
+  choice.onchange=()=>{
+   project.carAppearance={...DEFAULT_CAR_APPEARANCE,...project.carAppearance,[key]:choice.value};
+   save();syncAppearance();
+  };
+ }
+ function syncAppearance(){
+  const look=project.carAppearance??DEFAULT_CAR_APPEARANCE;
+  lookControls.body.value=look.body;lookControls.paint.value=look.paint;
+  preview.setAttribute('aria-label',CAR_PAINTS[look.paint]+'の'+CAR_BODY_STYLES[look.body]);
+  drawCarPreview(look);
+  renderer.render(scene,camera);
+ }
+ function syncPage(){
+  const appearance=pages.value==='appearance';
+  appearancePanel.hidden=!appearance;
+  $('#car-driving3').hidden=reset.hidden=appearance;
+  if(appearance)syncAppearance();
+ }
+ pages.onchange=syncPage;
  const speedExamples=['ブルドーザー','せんしゃ','おおがたトラック','ふつうのくるま','スポーツカー','F1マシン'];
  const rows=[
   ['maxSpeed','いちばん速いスピード',CAR_TUNING.maxSpeed.map(speed=>Math.round(speed*3.6)+' km/h'),speedExamples],
@@ -371,7 +397,7 @@ if(carTemplate){
   panel.append(card);
  }
  opener.hidden=false;
- opener.onclick=()=>{sync();dialog.showModal();};
+ opener.onclick=()=>{sync();dialog.showModal();syncPage();};
  reset.onclick=()=>{delete project.carTuning;save();sync();};
  $('#car-tuning-try3').onclick=()=>{dialog.close();setMode('play');};
 
@@ -820,6 +846,10 @@ function loadProject(p){resetGroupSelection();initializeCharacterDefaults(p,part
 $('#import3').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{if(f.size>MAX_PROJECT_BYTES)throw Error('ファイルが大きすぎます');const p=validate3D(JSON.parse(await f.text()));if((p.template==='car')!==carTemplate)throw Error(p.template==='car'?'くるまのさくひんは、くるま版でよみこもう':'ひとのさくひんは、ひとのゲームでよみこもう');if(await confirmReplace('今の3D作品を、読み込んだ作品に置き換えます。')){loadProject(p);$('#files-dialog3').close();toast('3D作品を読み込みました');}}catch(err){toast(err instanceof SyntaxError?'作品を読み込めませんでした':err.message);}finally{e.target.value='';}};$('#new3').onclick=async()=>{if(carTemplate){$('#car-land-start3').showModal();return;}if(await confirmReplace('今の3D作品をまっさらなステージに置き換えますか？ 必要なら先にファイルに保存してください。'))loadProject(fresh3D(carTemplate?'car':undefined));};
 function positionCarCamera(){
  const car=mode==='play'?game.car:null,position=car?game.player:courseStart(project);
+ if(project.carAppearance!==carLook){
+  carLook=project.carAppearance;
+  scene.remove(carMesh);carMesh=makeCarModel(carLook);scene.add(carMesh);
+ }
  carMesh.visible=!commonPreview;playerMesh.visible=gun.visible=false;
  carMesh.position.set(position.x,position.y,position.z);
  carMesh.rotation.order='YXZ';carMesh.rotation.y=car?.heading??position.heading??0;

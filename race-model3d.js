@@ -1,8 +1,8 @@
 import * as T from './vendor/three.module.min.js';
-import {CAR_WHEELBASE,raceGateWidth,raceGateHeading,trafficSignalPhase} from './race3d.js?v=20261125g';
+import {CAR_WHEELBASE,DEFAULT_CAR_APPEARANCE,raceGateWidth,raceGateHeading,trafficSignalPhase} from './race3d.js?v=20261201o';
 
 const material=(color)=>new T.MeshStandardMaterial({color,roughness:.8});
-const body=material(0x7563db),trim=material(0x443b7d),glass=material(0x86d7de),tire=material(0x27364a),hub=material(0xaabbd2),lamp=material(0xffeeaa),tail=material(0x6c2638);
+const paints=new Map(),trim=material(0x443b7d),glass=material(0x86d7de),tire=material(0x27364a),hub=material(0xaabbd2),lamp=material(0xffeeaa),tail=material(0x6c2638);
 const brakeLamp=new T.MeshBasicMaterial({color:0xff3344,toneMapped:false});
 const gateFrame=material(0x7e83ad),gateReady=material(0x50d5bd),gatePassed=material(0x557978),gateAccent=material(0xf2f4fc);
 const unit=new T.BoxGeometry(),wheelShape=new T.CylinderGeometry(.36,.36,.2,16),hubShape=new T.CylinderGeometry(.16,.16,.025,12);
@@ -65,16 +65,41 @@ export function updateTrafficSignal(model,rotation,time,phaseOffset){
  model.userData.signalLamps.forEach((lens,index)=>{lens.material=signalLamps[index][index===active?'on':'off'];});
 }
 
-export function makeCarModel(){
+export function makeCarModel({body:style,paint}=DEFAULT_CAR_APPEARANCE){
  const model=new T.Group(),wheels=[],brakeLights=[];
- box(model,body,0,.58,0,1.66,.58,2.45);
- box(model,trim,0,.37,0,1.7,.15,2.44);
- box(model,glass,0,.99,.17,1.36,.59,1.24);
- box(model,body,0,1.31,.23,1.4,.14,1.09);
- box(model,trim,0,.79,-.82,1.5,.12,.54);
+ if(!paints.has(paint))paints.set(paint,material(paint));
+ const body=paints.get(paint);
+ let lampHeight=.58,tailHeight=.6;
+ if(style==='sport'){
+  box(model,body,0,.5,0,1.66,.38,2.45);
+  box(model,trim,0,.34,0,1.7,.12,2.44);
+  box(model,body,0,.66,-.64,1.58,.13,1.05).rotation.x=-.08;
+  box(model,glass,0,.77,.19,1.23,.34,1.04);
+  box(model,body,0,.96,.27,1.25,.09,.78);
+  for(const side of [-1,1])box(model,trim,side*.43,.78,1.05,.08,.23,.1);
+  box(model,body,0,.91,1.07,1.64,.08,.31);
+  lampHeight=tailHeight=.52;
+ }else if(style==='pickup'){
+  box(model,body,0,.5,0,1.66,.4,2.45);
+  box(model,trim,0,.35,0,1.7,.14,2.44);
+  box(model,body,0,.74,-.8,1.64,.22,.87);
+  box(model,body,0,.97,-.22,1.47,.54,.66);
+  box(model,glass,0,1.08,-.22,1.49,.3,.69);
+  box(model,body,0,1.28,-.22,1.52,.11,.76);
+  for(const side of [-1,1])box(model,body,side*.75,.79,.71,.16,.2,1);
+  box(model,trim,0,.705,.68,1.28,.025,.86);
+  box(model,body,0,.78,1.175,1.36,.2,.1);
+  lampHeight=.72;tailHeight=.64;
+ }else{
+  box(model,body,0,.58,0,1.66,.58,2.45);
+  box(model,trim,0,.37,0,1.7,.15,2.44);
+  box(model,glass,0,.99,.17,1.36,.59,1.24);
+  box(model,body,0,1.31,.23,1.4,.14,1.09);
+  box(model,trim,0,.79,-.82,1.5,.12,.54);
+ }
  for(const side of [-1,1]){
-  box(model,lamp,side*.52,.58,-1.23,.36,.19,.045);
-  brakeLights.push(box(model,tail,side*.55,.6,1.23,.26,.16,.05));
+  box(model,lamp,side*.52,lampHeight,-1.23,.36,.19,.045);
+  brakeLights.push(box(model,tail,side*.55,tailHeight,1.23,.26,.16,.05));
   for(const end of [-1,1]){
    const steering=new T.Group(),axle=new T.Group(),wheel=new T.Group();
    steering.position.set(side*.83,.36,end*CAR_WHEELBASE/2);
@@ -95,6 +120,31 @@ export function updateCarModel(model,car,braking=false){
   wheel.rotation.y=car.wheelAngle;
  }
  for(const light of model.userData.brakeLights)light.material=braking?brakeLamp:tail;
+}
+
+export function createCarPreview(renderer,canvas){
+ const context=canvas.getContext('2d'),scene=new T.Scene(),camera=new T.OrthographicCamera();
+ scene.background=new T.Color('#aabed5');
+ scene.add(new T.HemisphereLight(0xf2f7ff,0x758299,2));
+ const key=new T.DirectionalLight(0xfff0df,2);
+ key.position.set(-3,5,-4);scene.add(key);
+ const deck=new T.Mesh(new T.CircleGeometry(2,40),material(0x8ea2bc));
+ deck.rotation.x=-Math.PI/2;scene.add(deck);
+ camera.position.set(4,3,-5);camera.lookAt(0,.58,0);
+ let model;
+ return function draw(appearance){
+  const source=renderer.domElement;
+  if(!context||!source.width||!source.height)return;
+  if(model)scene.remove(model);
+  model=makeCarModel(appearance);scene.add(model);
+  const aspect=canvas.width/canvas.height;
+  const height=Math.min(source.height,source.width/aspect),width=height*aspect;
+  camera.top=1.23*source.height/height;camera.bottom=-camera.top;
+  camera.right=camera.top*source.width/source.height;camera.left=-camera.right;
+  camera.updateProjectionMatrix();
+  renderer.render(scene,camera);
+  context.drawImage(source,(source.width-width)/2,(source.height-height)/2,width,height,0,0,canvas.width,canvas.height);
+ };
 }
 
 export function makeRaceGateModel(part){

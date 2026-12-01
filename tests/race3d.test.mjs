@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {create3D,fresh3D,part,step3D,validate3D} from '../engine3d.js';
-import {CAR_TUNING,DEFAULT_CAR_TUNING,F1_TOP_SPEED_KMH,carTurnRadius,fitRaceGate,moveRaceGate,raceGateHeading,raceGateWidth,updateRaceGates,updateRoadGateWidths} from '../race3d.js';
+import {CAR_BODY_STYLES,CAR_TUNING,DEFAULT_CAR_TUNING,F1_TOP_SPEED_KMH,carTurnRadius,fitRaceGate,moveRaceGate,raceGateHeading,raceGateWidth,updateRaceGates,updateRoadGateWidths} from '../race3d.js';
 import {createLapGateView,makeCarModel,makeRaceGateModel,updateCarModel} from '../race-model3d.js';
 import {Quaternion,Scene,Vector3} from '../vendor/three.module.min.js';
 
@@ -300,6 +300,26 @@ test('ブレーキを踏むと停車中でも後ろのランプが点灯し、�
  assert.equal(other.userData.brakeLights[0].material,off);
  updateCarModel(model,car,false);
  assert.ok(lights.every(light=>light.material===off));
+});
+
+test('くるまの形と色は作品に保存され、各モデルで同じ車輪とブレーキランプが動く',()=>{
+ const base=fresh3D('car');
+ assert.equal(validate3D(base).carAppearance,undefined);
+ for(const body of Object.keys(CAR_BODY_STYLES)){
+  const look={body,paint:'#cb3b49'};
+  const project=validate3D(JSON.parse(JSON.stringify({...base,carAppearance:look})));
+  assert.deepEqual(project.carAppearance,look);
+  assert.deepEqual(create3D(project).car.tuning,create3D(base).car.tuning);
+  const model=makeCarModel(project.carAppearance);
+  assert.equal(model.children[0].material.color.getHexString(),'cb3b49');
+  const car={wheelAngle:1,steering:.3};
+  updateCarModel(model,car,true);
+  assert.equal(model.userData.wheels.length,4);
+  assert.ok(model.userData.wheels.every(({wheel,steering,front})=>wheel.rotation.y===1&&steering.rotation.y===(front?-.3:0)));
+  assert.ok(model.userData.brakeLights.every(light=>light.material.isMeshBasicMaterial));
+ }
+ assert.throws(()=>validate3D({...base,carAppearance:{body:'unknown',paint:'#cb3b49'}}),/くるまのみため/);
+ assert.throws(()=>validate3D({...base,carAppearance:{body:'sport',paint:'#000000'}}),/くるまのみため/);
 });
 
 test('最初の道路のはじめを向いて走り出し、ここからためすは選んだ場所を使う',()=>{

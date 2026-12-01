@@ -1,7 +1,7 @@
 import {createRoadNetwork} from './road-network3d.js?v=20261201a';
 import {terrainHasWater,terrainHeight,validTerrain,WATER_LEVEL} from './terrain3d.js?v=20261201f';
 import {courseStart,createRoadBarrierQuery,createRoadSurfaceQuery,ROAD_DECK_DEPTH,validRoads} from './road3d.js?v=20261201f';
-import {carMotion,createCarRun,RACE_LAP_OPTIONS,updateRaceGates,upgradeCarTuning,validCarTuning,validGateFit} from './race3d.js?v=20261201n';
+import {carMotion,createCarRun,RACE_LAP_OPTIONS,updateRaceGates,upgradeCarTuning,validCarAppearance,validCarTuning,validGateFit} from './race3d.js?v=20261201o';
 import {configureTownPart,upgradeTownDriveway,validTownPart,townSolids,townRoadEntrances,validRivals} from './town3d.js?v=20261201d';
 import {createTownTraffic,stepTownTraffic} from './town-traffic3d.js?v=20261201a';
 import {validAssemblies} from './assembly3d.js?v=20261127o';
@@ -53,6 +53,7 @@ export function validate3D(data,skipShared=false){
   if(p.rivals!==undefined&&(p.template!=='car'||!validRivals(p.rivals)))throw Error('レースのあいてをたしかめてね');
   if(p.template==='car'&&p.carTuning&&typeof p.carTuning==='object')p.carTuning=upgradeCarTuning(p.carTuning);
   if(p.carTuning!==undefined&&(p.template!=='car'||!validCarTuning(p.carTuning)))throw Error('くるまのせっていをたしかめてね');
+  if(p.carAppearance!==undefined&&(p.template!=='car'||!validCarAppearance(p.carAppearance)))throw Error('くるまのみためをたしかめてね');
   if((p.roads!==undefined&&p.template!=='car')||!validRoads(p.roads,p))throw Error('どうろのせっていをたしかめてね');
   if(p.terrain!==undefined&&(p.template!=='car'||!validTerrain(p.terrain,p)))throw Error('地形のせっていをたしかめてね');
   if(p.water!==undefined&&(!p.terrain||!validTerrain(p.water,p,[1])))throw Error('水のせっていをたしかめてね');
