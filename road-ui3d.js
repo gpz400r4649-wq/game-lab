@@ -213,12 +213,12 @@ export function createRoadEditor({$,getProject,save,rebuild,view,focusRoad,pickR
    return true;
   });
  }
- let closeSelectedRoad=null;
+ let closeSelectedRoad=null,restoreDrawing=null;
  function openEditor(original,pickedPoint=null,selectionOnly=!!pickedPoint){
   showCategory(null);
   let draft=structuredClone(original),selected=pickedPoint?nearestRoadHandle(original.points,pickedPoint,Infinity):-1,pointer=null,mode=original.points.length?'move':'piece';
   let grade=0,slopePercent=10,startHeight=0,heightChosen=false,fromStart=false,arcSide=1;
-  let waiting=false;
+  let waiting=false,lastDrawingMode='piece';
   const drawingMode=()=>mode==='piece'||mode==='add';
   const lastIndex=()=>draft.points.length-1;
   const drawingIndex=()=>fromStart?0:lastIndex();
@@ -278,6 +278,7 @@ export function createRoadEditor({$,getProject,save,rebuild,view,focusRoad,pickR
    if(mode==='move'&&selected>=0&&(key==='piece'||key==='add'))fromStart=selected<lastIndex()/2;
    if(!waiting&&(key==='piece'||key==='add'))selected=drawingIndex();
    if(key==='move')waiting=false;
+   else lastDrawingMode=key;
    mode=key;view.showSnap([],null);refresh();
   })]);
   const menu=original.points.length?null:'city-roads3';
@@ -345,8 +346,23 @@ export function createRoadEditor({$,getProject,save,rebuild,view,focusRoad,pickR
   const finish=mountLiveRangeEditor(panel,()=>{
    setStageRangePainter(null);view.showDraft(null);view.showSnap([],null);view.showTerrainConflicts();
    if(selectionOnly)closeSelectedRoad=null;
+   else restoreDrawing=null;
   },{host});
   if(selectionOnly)closeSelectedRoad=finish;
+  else restoreDrawing=()=>{
+   const saved=getProject().roads?.find(road=>road.id===draft.id);
+   if(saved){
+    draft=structuredClone(saved);
+    if(draft.closed)mode='move';
+   }else{
+    const {id,width,markings,sidewalk,barrier}=draft;
+    draft={id,width,markings,sidewalk,barrier,closed:false,points:[]};
+    mode=lastDrawingMode;fromStart=false;
+   }
+   selected=-1;pointer=null;waiting=drawingMode()&&draft.points.length>0;
+   view.showSnap([],null);refresh();
+   return true;
+  };
   function changeHeight(delta){
    if(selected<0)return;
    const y=(draft.points[selected].y||0)+delta;
@@ -549,6 +565,7 @@ export function createRoadEditor({$,getProject,save,rebuild,view,focusRoad,pickR
   focusRoad();refresh();panel.focus({preventScroll:true});
  }
  return {
+  restoreDrawing(){return restoreDrawing?.()??false;},
   finishSelection(){if(!closeSelectedRoad)return false;closeSelectedRoad();return true;},
   editAt(event,objectDistance=Infinity){
    const hit=pickRoad(event);
