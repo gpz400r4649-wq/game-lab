@@ -1,7 +1,8 @@
+import {setReadingText,kanaText} from './readings3d.js?v=20261201k';
 import {updateRoadGateWidths} from './race3d.js?v=20261127p';
 import {MAX_ROADS,MAX_ROAD_POINTS,MAX_ROAD_HEIGHT,ROAD_HEIGHT_STEP,ROAD_SIDEWALK_WIDTH,ROAD_WIDTHS,alignRoadEndpoints,roadPoint,roadGridSites,roadConnection,roadStartConnection,nearestRoad,nearestRoadHandle,removeRoadPoint,reverseOpenRoad,roadArcPlacement,roadDemolitionSection,roadPiecePlacement,roadStrokeAim,roadStrokePlacement,roadPointsFit,roadSegmentAt,roadSegmentStyle,splitRoadSection,replaceRoadSegmentStyle,roadTerrainConflicts,validRoads} from './road3d.js?v=20261201f';
 import {closeLiveRangeEditor,mountLiveRangeEditor} from './range-panel3d.js?v=20261124a';
-import {setStageRangePainter} from './stage-range3d.js?v=20261124a';
+import {setStageRangePainter} from './stage-range3d.js?v=20261201k';
 import {refitTownParts} from './town3d.js?v=20261201d';
 import {terrainHeight} from './terrain3d.js?v=20261201f';
 
@@ -23,11 +24,11 @@ export function createRoadEditor({$,getProject,save,rebuild,view,focusRoad,pickR
  const widthTabs=$('#road-width-tabs3');
  let chooseStyle=null;
  function button(text,onclick,className=''){
-  const element=document.createElement('button');element.type='button';element.textContent=text;element.onclick=onclick;element.className=className;
+  const element=document.createElement('button');element.type='button';setReadingText(element,text);element.onclick=onclick;element.className=className;
   return element;
  }
  const roadLimit=$('#road-limit3');
- roadLimit.textContent=MAX_ROADS+'本まで道を作ったよ。道の端からなぞると、ある道をのばせるよ。';
+ setReadingText(roadLimit,MAX_ROADS+'本まで道を作ったよ。道の端からなぞると、ある道をのばせるよ。');
  demolish.onclick=()=>{
   const active=demolish.getAttribute('aria-pressed')==='true';
   if(!host.hidden)closeLiveRangeEditor();
@@ -46,7 +47,7 @@ export function createRoadEditor({$,getProject,save,rebuild,view,focusRoad,pickR
    if(chooseStyle){chooseStyle(style,control);return;}
    openEditor({id:crypto.randomUUID(),closed:false,points:[],...style});
   },'road-preset-card');
-  const name=label+' '+style.width+'m';
+  const name=kanaText(label)+' '+style.width+'m';
   control.title=name;control.setAttribute('aria-label',name);
   const preview=document.createElement('span');preview.className='road-preset-preview';preview.setAttribute('aria-hidden','true');
   preview.style.setProperty('--road-preview-width',style.width*2.65+'px');
@@ -118,8 +119,8 @@ export function createRoadEditor({$,getProject,save,rebuild,view,focusRoad,pickR
   showCategory(null);
   const panel=document.createElement('section'),heading=document.createElement('div'),title=document.createElement('h2'),hint=document.createElement('p');
   heading.className='range-live-heading';hint.className='road-editor-hint';
-  title.textContent='🚜 こわす';
-  hint.textContent='けしたい道やたてものをおそう。赤くなったところが消えるよ。';
+  setReadingText(title,'🚜 こわす');
+  setReadingText(hint,'けしたい道やたてものをおそう。赤くなったところが消えるよ。');
   const finish=mountLiveRangeEditor(panel,()=>{setStageRangePainter(null);view.showSegment(null);demolish.setAttribute('aria-pressed','false');},{host});
   demolish.setAttribute('aria-pressed','true');
   heading.append(title,button('おわる',finish));
@@ -163,7 +164,7 @@ export function createRoadEditor({$,getProject,save,rebuild,view,focusRoad,pickR
   showCategory(null);
   const home=$('#city-roads3'),panel=document.createElement('section'),header=document.createElement('div'),title=document.createElement('h2'),hint=document.createElement('p');
   panel.className='road-style-panel';header.className='range-live-heading';hint.className='road-editor-hint';hint.setAttribute('role','status');
-  title.textContent='道路をかえる';hint.textContent='道の見本をえらぼう。';
+  setReadingText(title,'道路をかえる');setReadingText(hint,'道の見本をえらぼう。');
   let style=null,press=null;
   const finish=mountLiveRangeEditor(panel,()=>{
    chooseStyle=null;
@@ -179,7 +180,7 @@ export function createRoadEditor({$,getProject,save,rebuild,view,focusRoad,pickR
   chooseStyle=(next,selected)=>{
    style=next;
    for(const card of presets.querySelectorAll('button'))card.setAttribute('aria-pressed',String(card===selected));
-   hint.textContent=selected.title+' · 点や道路をおすと、その区間がかわるよ。';
+   setReadingText(hint,selected.title+' · 点や道路をおすと、その区間がかわるよ。');
   };
   setStageRangePainter((kind,id,ground,canceled)=>{
    if(press&&press.id!==id)return true;
@@ -200,13 +201,13 @@ export function createRoadEditor({$,getProject,save,rebuild,view,focusRoad,pickR
    if(kind!=='end')return true;
    const {road,segment,event:down}=press;press=null;view.showSegment(null);
    if(canceled||!event||!isOnStage(event)||Math.hypot(event.clientX-down.clientX,event.clientY-down.clientY)>10)return true;
-   if(!style){hint.textContent='先に道の見本をえらぼう。';return true;}
+   if(!style){setReadingText(hint,'先に道の見本をえらぼう。');return true;}
    const updated=replaceRoadSegmentStyle(road,segment.index,style);
    if(updated!==road){
     const project=getProject(),roads=project.roads.map(item=>item.id===road.id?updated:item);
     const conflict=roadTerrainConflicts(roads,project,[updated]);
     view.showTerrainConflicts(conflict);
-    if(conflict.length)hint.textContent='赤いところは地形に当たるよ。';
+    if(conflict.length)setReadingText(hint,'赤いところは地形に当たるよ。');
     else applyRoads(roads,project.objects,false);
    }
    return true;
@@ -242,7 +243,7 @@ export function createRoadEditor({$,getProject,save,rebuild,view,focusRoad,pickR
    view.showTerrainConflicts(conflict);
    const text=conflict.length?'赤いところは地形に当たるよ':waiting&&drawingMode()?'次に道を引きたい場所から、指をすべらせよう':
     mode==='piece'?'タップで１つ、なぞると連続でおけるよ':mode==='move'?'点をドラッグでうごかす':'指をすべらせて、半円のおわりをえらぼう';
-   if(help.textContent!==text)help.textContent=text;
+   setReadingText(help,text);
   }
   function commit(){
    const project=getProject();
@@ -318,7 +319,7 @@ export function createRoadEditor({$,getProject,save,rebuild,view,focusRoad,pickR
   slopes.setAttribute('aria-label','坂のきつさ');
   const slopeButtons=[5,10,15].map(value=>{
    const control=button(value+'%',()=>{if(!pointer){slopePercent=value;refresh();}});
-   control.title=({5:'ゆるい坂',10:'ふつうの坂',15:'きつい坂'})[value];
+   control.title=kanaText(({5:'ゆるい坂',10:'ふつうの坂',15:'きつい坂'})[value]);
    control.setAttribute('aria-label',control.title+' '+value+'%');
    slopes.append(control);return [value,control];
   });
@@ -332,7 +333,7 @@ export function createRoadEditor({$,getProject,save,rebuild,view,focusRoad,pickR
   const startDown=button('−',()=>shiftStart(-ROAD_HEIGHT_STEP));
   const startUp=button('＋',()=>shiftStart(ROAD_HEIGHT_STEP));
   startDown.setAttribute('aria-label','はじめの高さをさげる');startUp.setAttribute('aria-label','はじめの高さをあげる');
-  const startLabel=document.createElement('span');startLabel.textContent='はじめの高さ';
+  const startLabel=document.createElement('span');setReadingText(startLabel,'はじめの高さ');
   startControls.append(startLabel);
   startControls.append(startDown,startUp);
   const help=document.createElement('span');help.className='road-editor-hint';help.setAttribute('role','status');
@@ -378,8 +379,8 @@ export function createRoadEditor({$,getProject,save,rebuild,view,focusRoad,pickR
     control.disabled=value<0&&base<=0||value>0&&base>=MAX_ROAD_HEIGHT;
     control.setAttribute('aria-pressed',String(value===grade));
    }
-   pieceHeight.textContent=`高さ ${Number(base.toFixed(1))}m`;
-   heightLabel.textContent=selected<0?'てんをえらぶと高さをかえられるよ':`てん ${selected+1} の高さ ${Number(height.toFixed(1))}m`;
+   setReadingText(pieceHeight,`高さ ${Number(base.toFixed(1))}m`);
+   setReadingText(heightLabel,selected<0?'てんをえらぶと高さをかえられるよ':`てん ${selected+1} の高さ ${Number(height.toFixed(1))}m`);
    lower.disabled=selected<0||height<=0;raise.disabled=selected<0||height>=MAX_ROAD_HEIGHT;
    groundHeight.disabled=selected<0||!getProject().terrain;
    showRoadDraft(waiting?null:draft,selected,!!pointer?.before);
@@ -468,7 +469,7 @@ export function createRoadEditor({$,getProject,save,rebuild,view,focusRoad,pickR
    const startY=road.points.at(-1)?.y??start?.y??base;
    const display=value=>Number(value.toFixed(1));
    const heightText=placement?`高さ ${display(startY)} → ${display(placement.end.y||0)}m`:`高さ ${display(startY)}m`;
-   if(pieceHeight.textContent!==heightText)pieceHeight.textContent=heightText;
+   setReadingText(pieceHeight,heightText);
    const snappedStart=pointer?.attachment||attachment;
    const guide=placement?.end||(arc?(road.points.at(-1)||start):null);
    const guides=guide&&guide!==snappedStart?[snappedStart,guide].filter(Boolean):[snappedStart||guide].filter(Boolean);

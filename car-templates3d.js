@@ -15,7 +15,7 @@ export function createCarTemplate(kind){
 }
 
 function buildMountainPass(project){
- project.title='峠道のテストコース';
+ project.title='とうげみちのテストコース';
  project.worldSize=480;project.terrain={};project.roads=[];
  let start={x:-132,y:0,z:-100};
  const shelves=[];

@@ -1,5 +1,5 @@
-import {createChoiceControl} from './choices3d.js?v=20261119d';
-import {setReadingText,kanaText} from './readings3d.js?v=20261119d';
+import {createChoiceControl} from './choices3d.js?v=20261201k';
+import {setReadingText,kanaText} from './readings3d.js?v=20261201k';
 import {FALL_DEFAULTS,FALL_BLOCK_HEIGHT,fallDamageForDistance} from './fall-damage3d.js?v=20261119d';
 const PLAYER_DEFAULTS={hp:5,speed:5,jumpHeight:49/38};
 export function createPlayerRulesUI({root,getProject,field,save,friendlyFire}){
@@ -18,7 +18,7 @@ export function createPlayerRulesUI({root,getProject,field,save,friendlyFire}){
   function sync(){const r=fall();for(const {input,choices,key}of controls){input.value=r[key];input.disabled=!r.enabled;choices.disabled=!r.enabled;choices.value=String(r[key]);}examples.replaceChildren();const heading=document.createElement('h4');setReadingText(heading,r.enabled?'いまの設定の見本':'いまは落下ダメージなし');examples.append(heading);for(const n of [Math.max(0,r.minBlocks-1),r.minBlocks,r.minBlocks+1]){const row=document.createElement('p');setReadingText(row,`${n}ブロック（${n*FALL_BLOCK_HEIGHT}m）落ちる → 体力 ${fallDamageForDistance(n*FALL_BLOCK_HEIGHT,r)} へる`);examples.append(row);}setReadingText(note,'１ブロックの高さ＝3m。決めた高さ以上でダメージを受け、さらに１ブロック高いごとに、同じ数ずつダメージが増えるよ。ジャンプ台に着地したときはダメージなし。');}
   toggle.onchange=()=>{setFall('enabled',toggle.value==='on');save();sync();};pane.append(title,toggle,cards,examples,note);sync();
   const inventory=pages.get('items'),label=document.createElement('h3'),guns=document.createElement('div');setReadingText(label,'最初に持つ銃');guns.className='player-starting-guns';inventory.append(label,guns);
-  for(const gun of p.loadout){const row=document.createElement('label'),input=document.createElement('input'),caption=document.createElement('span');row.className='enemy-attack-toggle';input.type='checkbox';input.checked=!gun.pickupOnly;setReadingText(caption,gun.name);input.onchange=()=>{gun.pickupOnly=!input.checked;save();};row.append(input,caption);guns.append(row);}
+  for(const gun of p.loadout){const row=document.createElement('label'),input=document.createElement('input'),caption=document.createElement('span');row.className='enemy-attack-toggle';input.type='checkbox';input.checked=!gun.pickupOnly;caption.textContent=gun.name;caption.dataset.noFurigana='';input.onchange=()=>{gun.pickupOnly=!input.checked;save();};row.append(input,caption);guns.append(row);}
   if(friendlyFire)inventory.append(friendlyFire);show(activePage);
  }
  return {render};

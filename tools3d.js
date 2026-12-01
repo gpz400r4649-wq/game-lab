@@ -1,9 +1,9 @@
 import {FURNITURE_PRESETS} from './furniture3d.js?v=20261119d';
-import {createChoiceControl} from './choices3d.js?v=20261119d';
+import {createChoiceControl} from './choices3d.js?v=20261201k';
 import {MAX_BUILD_LEVEL} from './limits3d.js?v=20261119d';
 import {appearanceFor,GUN_SHAPES,GUN_COLORS,gunPreviewSVG} from './appearance3d.js?v=20261119d';
 import {bindGameAction} from './input3d.js?v=20261119d';
-import {setReadingText,applyReadings,kanaText} from './readings3d.js?v=20261119d';
+import {setReadingText,applyReadings,kanaText} from './readings3d.js?v=20261201k';
 import {LIMITS,PROJECTILES,IMPACTS,impactEffects,weaponPresetKey,SHOT_PATTERNS,cadenceHandling} from './weapons3d.js?v=20261119d';
 import {buildChoices,activeBuildTool,cycleBuildType,facingBuildRotation,makeTool,TOOL_EFFECTS,BUILD_TYPES,equipTool,keepStructures,equipBlock} from './building3d.js?v=20261119d';
 import {WEAPON_PRESETS,PARTS} from './engine3d.js?v=20261125g';
@@ -16,7 +16,7 @@ export function createToolsUI(api){
   function renderEditor(){
     const p=getProject();editing=Math.min(editing,p.loadout.length-1);const tool=p.loadout[editing],openHelp=new Set([...dialog.querySelectorAll('details[data-gun-help]')].filter(node=>node.open).map(node=>node.dataset.gunHelp));dialog.replaceChildren();
     const title=document.createElement('h2');setReadingText(title,'持ちものと銃づくり');const intro=document.createElement('p');setReadingText(intro,'「何を出す銃にする？」を選ぼう。遊んでいるときは画面の持ちもの、または数字キーで持ち替えられるよ。');dialog.append(title,intro);
-    const list=document.createElement('div');list.className='tool-editor-list gun-catalog-list';list.setAttribute('role','group');list.setAttribute('aria-label','作った銃の一覧');p.loadout.forEach((t,i)=>{const button=document.createElement('button');button.type='button';button.dataset.toolIndex=String(i);setReadingText(button,`${i+1}. ${t.name}`);button.classList.toggle('active',i===editing);button.setAttribute('aria-pressed',String(i===editing));button.onclick=()=>{editing=i;renderEditor();};list.append(button);});dialog.append(list);
+    const list=document.createElement('div');list.className='tool-editor-list gun-catalog-list';list.setAttribute('role','group');list.setAttribute('aria-label','作った銃の一覧');p.loadout.forEach((t,i)=>{const button=document.createElement('button');button.type='button';button.dataset.toolIndex=String(i);button.textContent=`${i+1}. ${t.name}`;button.dataset.noFurigana='';button.classList.toggle('active',i===editing);button.setAttribute('aria-pressed',String(i===editing));button.onclick=()=>{editing=i;renderEditor();};list.append(button);});dialog.append(list);
     const nameLabel=document.createElement('label');nameLabel.className='field choice-field';const nameCaption=document.createElement('span');setReadingText(nameCaption,'銃の名前');nameLabel.append(nameCaption);const name=document.createElement('input');name.type='text';name.setAttribute('aria-label','銃の名前');name.maxLength=32;name.value=tool.name;name.oninput=()=>{if(name.value.trim()){tool.name=name.value;setReadingText(list.children[editing],`${editing+1}. ${tool.name}`);changed();}};name.onchange=()=>{name.value=tool.name;};nameLabel.append(name);dialog.append(nameLabel);
     selectField(dialog,'この銃から出るもの',Object.entries(TOOL_EFFECTS),tool.effect,effect=>{tool.effect=effect;delete tool.buildChoices;changed();renderEditor();});
     selectField(dialog,'この銃をいつ使える？',[['start','最初から持つ'],['pickup','イベントで拾って使う']],tool.pickupOnly?'pickup':'start',v=>{tool.pickupOnly=v==='pickup';changed();renderEditor();});
