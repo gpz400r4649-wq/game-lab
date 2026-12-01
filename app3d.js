@@ -732,23 +732,21 @@ surface.onpointerleave=()=>{if(!look)editorPointer=null;};surface.onpointercance
 function zoomEditor(delta){
  editDistance=clamp(editDistance+delta*(carTemplate?Math.max(1,editDistance/45):1),5,carTemplate?cityZoomLimit(project):65);
 }
-document.querySelectorAll('[data-orbit]').forEach(b=>b.onclick=()=>{const k=b.dataset.orbit;if(k==='left')editYaw+=.3;if(k==='right')editYaw-=.3;if(k==='in')zoomEditor(-4);if(k==='out')zoomEditor(4);});
-if(carTemplate){
- const orbit=$('#city-orbit3');
- const drag=(action,event)=>{
-  if(editorOrbitPointer?.source==='button'&&editorOrbitPointer.pointerId===event.pointerId)editorGesture(action,event);
- };
- orbit.onpointerdown=event=>beginEditorOrbit(event,orbit,'button');
- orbit.onpointermove=event=>drag('move',event);
- orbit.onpointerup=event=>drag('end',event);
- orbit.onpointercancel=orbit.onlostpointercapture=event=>drag('cancel',event);
- orbit.onkeydown=event=>{
-  const delta={ArrowLeft:[.22,0],ArrowRight:[-.22,0],ArrowUp:[0,-.14],ArrowDown:[0,.14]}[event.key];
-  if(!delta)return;
-  event.preventDefault();event.stopPropagation();
-  editYaw+=delta[0];editPitch=clamp(editPitch+delta[1],.18,CITY_TOP_PITCH);
- };
+document.querySelectorAll('[data-orbit]').forEach(button=>button.onclick=()=>zoomEditor(button.dataset.orbit==='in'?-4:4));
+const orbit=$('#editor-orbit3');
+function dragEditorOrbit(action,event){
+ if(editorOrbitPointer?.source==='button'&&editorOrbitPointer.pointerId===event.pointerId)editorGesture(action,event);
 }
+orbit.onpointerdown=event=>beginEditorOrbit(event,orbit,'button');
+orbit.onpointermove=event=>dragEditorOrbit('move',event);
+orbit.onpointerup=event=>dragEditorOrbit('end',event);
+orbit.onpointercancel=orbit.onlostpointercapture=event=>dragEditorOrbit('cancel',event);
+orbit.onkeydown=event=>{
+ const delta={ArrowLeft:[.22,0],ArrowRight:[-.22,0],ArrowUp:[0,-.14],ArrowDown:[0,.14]}[event.key];
+ if(!delta)return;
+ event.preventDefault();event.stopPropagation();
+ editYaw+=delta[0];editPitch=clamp(editPitch+delta[1],.18,carTemplate?CITY_TOP_PITCH:1.4);
+};
 const cityCameraButtons=[...document.querySelectorAll('[data-city-camera]')];
 if(carTemplate)for(const button of cityCameraButtons)button.onclick=()=>{
  const top=button.dataset.cityCamera==='top';

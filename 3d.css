@@ -654,14 +654,12 @@ main.range-editing #city-build3 { display:none; }
 .car-workshop #viewport #editor-nav3,.car-workshop #viewport #orbit-pad {
  bottom:calc(16px + var(--city-panel-overlap,0px));
 }
-#city-orbit3 { display:none; }
-.car-workshop #orbit-pad button[data-orbit=left],.car-workshop #orbit-pad button[data-orbit=right] { display:none; }
-.car-workshop #orbit-pad #city-orbit3 {
+#orbit-pad #editor-orbit3 {
  display:block; width:auto; min-height:44px; padding:6px 10px;
  background:#f5f0fff5; border-color:#b3a4d9; border-radius:10px; color:#654aa6;
  font-size:11px; white-space:nowrap; touch-action:none; cursor:grab;
 }
-.car-workshop #orbit-pad #city-orbit3:active { background:#7258c4; color:white; cursor:grabbing; }
+#orbit-pad #editor-orbit3:active { background:#7258c4; color:white; cursor:grabbing; }
 .car-workshop #viewport #rotate-selected3 { bottom:calc(74px + var(--city-panel-overlap,0px)); }
 .car-workshop #viewport>#editor-place-tools3 { bottom:calc(16px + var(--city-panel-overlap,0px)); }
 @media(max-width:700px){
