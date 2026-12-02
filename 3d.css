@@ -771,7 +771,14 @@ main.range-editing #city-build3 { display:none; }
 #race-rivals3 { display:grid; gap:8px; padding-top:7px; }
 .town-rival { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); padding:8px; gap:5px 8px; background:#f6f5fc; border-radius:8px; }
 .town-rival > strong { grid-column:1/-1; }
-#town-route-close3 { position:absolute; top:54px; right:18px; z-index:3; }
+#town-connection3 { position:absolute; top:54px; right:18px; z-index:3; width:min(246px,calc(100% - 36px)); padding:6px 10px 9px; border:1px solid #ccd9ee; border-radius:12px; background:#f8fbfff2; color:#354965; }
+.town-connection-head3 { display:flex; align-items:center; justify-content:space-between; gap:6px; }
+#town-route-close3 { padding:6px 10px; }
+.town-connection-legend3 { display:flex; flex-wrap:wrap; gap:4px 8px; font-size:10px; font-weight:700; }
+#town-connection-roads3 { color:#235a91; }
+#town-connection-targets3 { color:#624590; }
+#town-connection-current3 { color:#8c4c13; }
+#town-connection-status3 { font-size:11px; line-height:1.55; margin:4px 0 0; }
 
 #speedometer3 {
  display:grid; gap:4px; min-width:126px; padding:7px 10px; border-radius:10px;

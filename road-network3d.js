@@ -186,25 +186,29 @@ export function createRoadNetwork(roads=[]){
   route.push(start.point);route.reverse();
   return route.filter((p,i)=>!i||dist(p,route[i-1])>.00001);
  }
- return {
-  signals,junctions,barrierEntrances,
-  route(from,to,{fromRoad,toRoad,range=10}={}){
-   return routeBetween(anchor(from,fromRoad,range),anchor(to,toRoad,range));
-  },
-  reachableFrom(from,{fromRoad,range=10,minGap=0}={}){
+ function connectedFrom(from,{fromRoad,range=10,minGap=0}={}){
    const start=anchor(from,fromRoad,range);
-   if(!start)return ()=>false;
+   if(!start)return {connected:false,canReach:()=>false,roadSpans:()=>[]};
    const pending=[start.s.a],seen=new Set(pending);
    for(let i=0;i<pending.length;i++)for(const {to} of pending[i].edges){
     if(!seen.has(to)){seen.add(to);pending.push(to);}
    }
-   return (to,toRoad)=>{
+   const canReach=(to,toRoad)=>{
     const end=anchor(to,toRoad,range);
     if(!end||!seen.has(end.s.a))return false;
     if(Math.hypot(start.point.x-end.point.x,start.point.z-end.point.z)>=minGap)return true;
     // Nearby entrances can snap to the same point. A direct route needs space to drive.
     return (routeBetween(start,end)?.length||0)>2;
    };
+   return {connected:true,canReach,roadSpans:()=>segments.filter(s=>seen.has(s.a)).map(({a,b,width})=>({a:coordinate(a),b:coordinate(b),width}))};
+ }
+ return {
+  signals,junctions,barrierEntrances,connectedFrom,
+  route(from,to,{fromRoad,toRoad,range=10}={}){
+   return routeBetween(anchor(from,fromRoad,range),anchor(to,toRoad,range));
+  },
+  reachableFrom(from,options){
+   return connectedFrom(from,options).canReach;
   }
  };
 }

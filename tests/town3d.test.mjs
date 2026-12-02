@@ -8,7 +8,7 @@ import {makeTownModel} from '../town-model3d.js';
 import {alignRoadEndpoints,createRoadFootprintQuery,reverseOpenRoad,roadArcPlacement,roadConnection,roadStartConnection,roadDemolitionSection,roadPiecePlacement,roadStrokeAim,roadStrokePlacement,sampleRoad,roadSections,roadVertex,splitRoadAt,splitRoadSection,traceRoadPoints,validRoads} from '../road3d.js';
 import {fitRaceGate} from '../race3d.js';
 import {DEFAULT_FLEET,configureTownPart,fitTownPart,houseGarage,refitTownParts,townLocal,townPlacementReason,townSolids,visitorParking} from '../town3d.js';
-import {createTownTraffic,reachableTownDestinations,resolveTownTrip,townRaceRank,townRoute} from '../town-traffic3d.js';
+import {createTownTraffic,reachableTownDestinations,resolveTownTrip,townConnectionPreview,townRaceRank,townRoute} from '../town-traffic3d.js';
 import {addTownStroke,townLots} from '../town-lots3d.js';
 
 const road=(id,x,z,a,b,y=0)=>({id,width:8,closed:false,points:[{x,z,y},{x:a,z:b,y}]});
@@ -69,6 +69,25 @@ test('行き先のしるしは、駐車できて同じ高さの道で到達で�
  for(const place of all.filter(part=>part!==park)){
   assert.equal(!!townRoute(network,home,place),[nearby,school].includes(place));
  }
+});
+
+test('つながりの表示は立体交差を区別し、車の数と行き先が原因ならそれぞれ知らせる',()=>{
+ const bridge=road('bridge',-15,-25,-15,25,6),detached=road('detached',-38,24,-24,24);
+ const roads=[main,branch,bridge,detached],network=createRoadNetwork(roads);
+ const home=places(roads,'house',-22,8,main.id);
+ const shop=places(roads,'shop',14,-8,main.id),far=places(roads,'shop',-31,29,detached.id);
+ const all=[home,shop,far];
+ const ready=townConnectionPreview(network,home,all);
+ assert.deepEqual(ready.issues,[]);assert.equal(ready.trip.target.id,shop.id);
+ assert.deepEqual(ready.destinations,[shop]);
+ assert.ok(ready.spans.some(({a,b})=>a.x===0&&b.x===0&&Math.max(a.z,b.z)>5));
+ assert.ok(ready.spans.every(({a,b})=>a.y===0&&b.y===0));
+ const stopped={...home,townFleet:{...DEFAULT_FLEET,count:0,targetId:far.id}};
+ const report=townConnectionPreview(network,stopped,all);
+ assert.equal(report.trip,null);
+ assert.ok(report.issues.some(issue=>issue.includes('0だい')));
+ assert.ok(report.issues.some(issue=>issue.includes('つながっていない')));
+ assert.equal(townConnectionPreview(createRoadNetwork([]),home,all).spans.length,0);
 });
 
 test('家の切妻屋根は壁の上に載り、家の幅と道路沿いの向きに合う',()=>{

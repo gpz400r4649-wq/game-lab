@@ -1,4 +1,4 @@
-import {createRoadNetwork} from './road-network3d.js?v=20261201a';
+import {createRoadNetwork} from './road-network3d.js?v=20261202b';
 import {courseStart,savedRoadPath} from './road3d.js?v=20261201a';
 import {orderedRaceGates,trafficSignalPhase} from './race3d.js?v=20261127p';
 import {AUTO_TOWN_DESTINATION,MAX_TOWN_CARS,TOWN_PARTS,townDrivewayProfile,townFleetSettings,townLocal,townParkingCapacity,visitorParking} from './town3d.js?v=20261201a';
@@ -47,9 +47,29 @@ function townRoadAnchor(part){
 }
 
 export function reachableTownDestinations(network,source,places){
- if(!source?.townRoadId)return [];
- const reachable=network.reachableFrom(townRoadAnchor(source),{fromRoad:source.townRoadId,minGap:MIN_TOWN_TRIP});
- return places.filter(part=>part.id!==source.id&&part.townRoadId&&townParkingCapacity(part)&&reachable(townRoadAnchor(part),part.townRoadId));
+ return townRoadAccess(network,source,places).destinations;
+}
+
+function townRoadAccess(network,source,places){
+ const access=network.connectedFrom(source?.townRoadId&&source.townAnchor?townRoadAnchor(source):null,{fromRoad:source?.townRoadId,minGap:MIN_TOWN_TRIP});
+ const destinations=places.filter(part=>part.id!==source?.id&&part.townRoadId&&part.townAnchor&&townParkingCapacity(part)&&access.canReach(townRoadAnchor(part),part.townRoadId));
+ return {...access,destinations};
+}
+
+export function townConnectionPreview(network,source,places){
+ const access=townRoadAccess(network,source,places),fleet=townFleetSettings(source);
+ const trip=access.connected?resolveTownTrip(network,source,places):null;
+ const assigned=fleet.targetId===AUTO_TOWN_DESTINATION?null:places.find(part=>part.id===fleet.targetId);
+ const issues=[];
+ if(!access.connected)issues.push('この建物の入口を道につなごう。');
+ if(!fleet.count)issues.push('くるまが0だい。車のせっていでふやせるよ。');
+ if(access.connected&&!trip){
+  if(!fleet.targetId)issues.push('ルートのせっていで行き先をえらぼう。');
+  else if(fleet.targetId===AUTO_TOWN_DESTINATION)issues.push('車で行けるお店がないよ。道をつなぐか、行き先をえらぼう。');
+  else if(!assigned)issues.push('行き先の建物が見つからないよ。もう一度えらぼう。');
+  else issues.push('行き先まで道がつながっていないよ。');
+ }
+ return {trip,destinations:access.destinations,spans:access.roadSpans(),issues,count:fleet.count};
 }
 
 export function townRoute(network,source,target,slot=0){

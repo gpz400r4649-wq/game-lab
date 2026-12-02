@@ -2,8 +2,8 @@ import {setReadingText} from './readings3d.js?v=20261201k';
 import {createChoiceControl} from './choices3d.js?v=20261201k';
 import {mountLiveRangeEditor} from './range-panel3d.js?v=20261124a';
 import {setStageRangePainter} from './stage-range3d.js?v=20261201k';
-import {createRoadNetwork} from './road-network3d.js?v=20261127p';
-import {townRoute,raceRoute,reachableTownDestinations,resolveTownTrip} from './town-traffic3d.js?v=20261127p';
+import {createRoadNetwork} from './road-network3d.js?v=20261202b';
+import {townRoute,raceRoute,resolveTownTrip,townConnectionPreview} from './town-traffic3d.js?v=20261202b';
 import {ARRIVAL_TYPES,AUTO_TOWN_DESTINATION,DEFAULT_RIVAL,MAX_RIVALS,MAX_TOWN_CARS,RIVAL_SPEEDS,RIVAL_CORNERS,TOWN_PARTS,townFleetSettings,townParkingCapacity} from './town3d.js?v=20261127c';
 
 function elem(tag,text,className){
@@ -23,7 +23,7 @@ function choices(parent,label,options,value,change){
 export function installTownUI({$,getProject,getSelected,save,view,pickTownPart,field,onClose,toast}){
  const dialog=$('#town-traffic3'),body=$('#town-traffic-body3'),opener=$('#town-traffic-open3');
  const actions=$('#town-selection-actions3'),vehicleOpener=$('#town-vehicle-open3');
- const closePreview=$('#town-route-close3');
+ const closePreview=$('#town-route-close3'),previewCard=$('#town-connection3'),previewStatus=$('#town-connection-status3');
  let activeRoute=null,editorClose=null,renderMap=null,roadSnapshot,network;
  const places=()=>getProject().objects.filter(part=>part.type==='town'&&townParkingCapacity(part));
  const canStart=part=>part?.type==='town'&&!!TOWN_PARTS[part.townKind]?.capacity;
@@ -50,7 +50,8 @@ export function installTownUI({$,getProject,getSelected,save,view,pickTownPart,f
   update(part,firstCar?{targetId,count:1}:{targetId});save();
  }
  function resetRoute(){
-  activeRoute=null;view.showRoute(null);view.showRoutePlaces(null,null);view.showRouteCandidates([]);closePreview.hidden=true;
+  activeRoute=null;view.showRoute(null);view.showRoutePlaces(null,null);view.showRouteCandidates([]);
+  view.showConnectedRoads([]);previewCard.hidden=true;
  }
  function clear(){if(editorClose)editorClose();else resetRoute();}
  closePreview.onclick=clear;
@@ -58,7 +59,7 @@ export function installTownUI({$,getProject,getSelected,save,view,pickTownPart,f
   const capacity=TOWN_PARTS[part.townKind].capacity,fleet=townFleetSettings(part);
   const all=places(),total=vehicleCount();
   const max=Math.max(0,Math.min(capacity,MAX_TOWN_CARS-total+(part.townFleet?.count||0)));
-  const set=patch=>{update(part,patch);save();renderDrivingSettings(part);};
+  const set=patch=>{update(part,patch);save();renderDrivingSettings(part);refresh();};
   body.replaceChildren(elem('p',labels(all).get(part.id)));
   choices(body,'くるまの数',Array.from({length:Math.max(max,fleet.count)+1},(_,i)=>[i,i?i+'だい':'なし']),fleet.count,count=>set({count:Number(count)}));
   const numbers=elem('div',null,'town-numbers');
@@ -97,11 +98,12 @@ export function installTownUI({$,getProject,getSelected,save,view,pickTownPart,f
   editorClose=finish;done.onclick=finish;opener.setAttribute('aria-expanded','true');
   renderMap=(message=null)=>{
    const all=places(),names=labels(all),part=source();
-   const fleet=part&&townFleetSettings(part),trip=part&&resolveTownTrip(roads(),part,all);
+   const fleet=part&&townFleetSettings(part),preview=part&&townConnectionPreview(roads(),part,all),trip=preview?.trip;
    const target=trip?.target;
-   const candidates=part?reachableTownDestinations(roads(),part,all).filter(place=>place.id!==target?.id):[];
+   const candidates=preview?.destinations.filter(place=>place.id!==target?.id)??[];
    view.showRoute(trip?.path);view.showRoutePlaces(part,target);
    view.showRouteCandidates(candidates);
+   view.showConnectedRoads(preview?.spans??[]);
    setReadingText(title,part?(names.get(part.id)+' → '+(names.get(target?.id)||names.get(fleet.targetId)||'行き先なし')+(trip?.auto?'（自動）':'')):'ルートのせってい');
    automatic.hidden=part?.townKind!=='house';
    automatic.setAttribute('aria-pressed',String(fleet?.targetId===AUTO_TOWN_DESTINATION));
@@ -136,12 +138,20 @@ export function installTownUI({$,getProject,getSelected,save,view,pickTownPart,f
   if(renderMap){renderMap();return;}
   if(!activeRoute)return;
   const all=places(),part=all.find(part=>part.id===activeRoute);
-  const trip=part&&resolveTownTrip(roads(),part,all);
-  if(trip){view.showRoute(trip.path);view.showRoutePlaces(part,trip.target);}else resetRoute();
+  if(!part){resetRoute();return;}
+  const {trip,destinations,spans,issues,count}=townConnectionPreview(roads(),part,all),names=labels(all);
+  view.showRoute(trip?.path);view.showRoutePlaces(part,trip?.target);
+  view.showRouteCandidates(destinations.filter(place=>place.id!==trip?.target.id));
+  view.showConnectedRoads(spans);
+  $('#town-connection-roads3').hidden=!spans.length;
+  $('#town-connection-targets3').hidden=!destinations.some(place=>place.id!==trip?.target.id);
+  $('#town-connection-current3').hidden=!trip;
+  setReadingText(previewStatus,issues.join(' ')||(names.get(trip.target.id)+'へ · '+count+'だい'));
+  previewCard.hidden=false;
  }
  function showSourceRoute(part){
   if(!canStart(part)){clear();return;}
-  activeRoute=part.id;refresh();closePreview.hidden=!activeRoute;
+  activeRoute=part.id;refresh();
  }
  return {clear,refresh,syncSelected,showSourceRoute};
 }

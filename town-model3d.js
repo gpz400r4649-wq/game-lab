@@ -106,6 +106,10 @@ export function makeTownModel(part,preview){
 export function createTownView(scene){
  const cars=new T.Group(),route=new T.Group();
  const line=new T.Mesh(new T.BufferGeometry(),routePaint);line.renderOrder=20;route.add(line);scene.add(cars,route);route.visible=false;
+ const connectedRoads=new T.Mesh(new T.BufferGeometry(),new T.MeshBasicMaterial({
+  color:0x6ab9ff,opacity:.62,transparent:true,depthWrite:false,side:T.DoubleSide
+ }));
+ connectedRoads.name='town-connected-roads';connectedRoads.visible=false;connectedRoads.renderOrder=19;scene.add(connectedRoads);
  const markerShape=new T.CylinderGeometry(.67,.67,.15,24);
  const markers=[0x58deca,0xffb65c].map(color=>{
   const marker=new T.Mesh(markerShape,new T.MeshBasicMaterial({color,depthTest:false}));
@@ -186,6 +190,22 @@ export function createTownView(scene){
    const matrix=new T.Matrix4();
    for(const [i,part] of parts.entries())candidateMarkers.setMatrixAt(i,matrix.makeScale(1,1.3,1).setPosition(part.x,part.y+part.h+1.2,part.z));
    candidateMarkers.instanceMatrix.needsUpdate=true;candidateMarkers.computeBoundingSphere();
+  },
+  showConnectedRoads(spans){
+   connectedRoads.visible=spans.length>0;
+   if(!spans.length)return;
+   const vertices=[];
+   for(const {a,b,width} of spans){
+    const dx=b.x-a.x,dz=b.z-a.z,length=Math.hypot(dx,dz);
+    if(length<.001)continue;
+    const offset=width*.27,x=-dz/length*offset,z=dx/length*offset;
+    const p=[a.x+x,a.y+.13,a.z+z],q=[a.x-x,a.y+.13,a.z-z];
+    const r=[b.x+x,b.y+.13,b.z+z],s=[b.x-x,b.y+.13,b.z-z];
+    vertices.push(...p,...q,...r,...q,...s,...r);
+   }
+   connectedRoads.geometry.dispose();
+   connectedRoads.geometry=new T.BufferGeometry();
+   connectedRoads.geometry.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
   },
   showRoute(points){
    route.visible=!!points?.length;
