@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {create3D,fresh3D,part,step3D,validate3D} from '../engine3d.js';
-import {CAR_BODY_STYLES,CAR_TUNING,DEFAULT_CAR_TUNING,F1_TOP_SPEED_KMH,carDimensions,carTurnRadius,fitRaceGate,moveRaceGate,raceGateHeading,raceGateWidth,updateRaceGates,updateRoadGateWidths} from '../race3d.js';
+import {CAR_BODY_STYLES,CAR_TUNING,DEFAULT_CAR_TUNING,F1_TOP_SPEED_KMH,carDimensions,carMotion,carTurnRadius,fitRaceGate,moveRaceGate,raceGateHeading,raceGateWidth,updateRaceGates,updateRoadGateWidths} from '../race3d.js';
 import {createLapGateView,makeCarModel,makeRaceGateModel,updateCarModel} from '../race-model3d.js';
 import {Box3,Quaternion,Scene,Vector3} from '../vendor/three.module.min.js';
 
@@ -314,8 +314,8 @@ test('くるまの形と色は作品に保存され、各モデルで同じ車�
   assert.equal(model.children[0].material.color.getHexString(),'cb3b49');
   const car={wheelAngle:1,steering:.3};
   updateCarModel(model,car,true);
-  assert.equal(model.userData.wheels.length,4);
-  assert.ok(model.userData.wheels.every(({wheel,steering,front})=>wheel.rotation.y===1&&steering.rotation.y===(front?-.3:0)));
+  assert.equal(model.userData.wheels.length,body==='bike'?2:4);
+  assert.ok(model.userData.wheels.every(({wheel,steering,front,radius})=>Math.abs(wheel.rotation.y-.36/radius)<.0001&&steering.rotation.y===(front?-.3:0)));
   const rollers=model.userData.trackRollers;
   assert.equal(rollers.length,['bulldozer','tank'].includes(body)?8:0);
   assert.ok(rollers.every(({roller})=>roller.rotation.x===4));
@@ -324,6 +324,35 @@ test('くるまの形と色は作品に保存され、各モデルで同じ車�
  }
  assert.throws(()=>validate3D({...base,carAppearance:{body:'unknown',paint:'#cb3b49'}}),/くるまのみため/);
  assert.throws(()=>validate3D({...base,carAppearance:{body:'sport',paint:'#000000'}}),/くるまのみため/);
+});
+
+test('スタートとバイクのタイヤを保存し、ためし乗りは別の場所から始められる',()=>{
+ const project=fresh3D('car');
+ project.roads=[{id:'slope',width:8,closed:false,points:[{x:0,z:0,y:2},{x:40,z:0,y:6}]}];
+ project.carStart={x:20,z:1,y:4,heading:Math.PI/2,roadId:'slope'};
+ project.carAppearance={body:'bike',paint:'#7563db',tireStyle:'trail',tireSize:'large'};
+ const saved=validate3D(JSON.parse(JSON.stringify(project)));
+ const run=create3D(saved);
+ assert.ok(Math.abs(run.player.y-4)<.001);
+ assert.equal(run.player.x,20);assert.equal(run.player.z,1);assert.equal(run.car.heading,Math.PI/2);
+ assert.equal(create3D(saved,{testSpawn:{x:9,y:0,z:11,heading:0}}).player.x,9);
+ const bike=makeCarModel(saved.carAppearance),standard=makeCarModel({...saved.carAppearance,tireStyle:'street',tireSize:'regular'});
+ assert.equal(bike.userData.wheels.length,2);
+ assert.ok(bike.userData.wheels[0].radius>standard.userData.wheels[0].radius);
+ assert.ok(bike.userData.wheels[0].wheel.children.length>standard.userData.wheels[0].wheel.children.length);
+});
+
+test('走っているときにドリフトを押して曲がると横すべりし、はなすとおさまる',()=>{
+ const ordinary=create3D(fresh3D('car')).car,drift=structuredClone(ordinary);
+ ordinary.speed=drift.speed=16;
+ for(let i=0;i<16;i++){
+  carMotion(ordinary,{x:1,coast:true},true,.02);
+  carMotion(drift,{x:1,drift:true,coast:true},true,.02);
+ }
+ assert.ok(drift.drifting&&drift.slip>.15);
+ assert.ok(Math.abs(drift.heading)>Math.abs(ordinary.heading));
+ for(let i=0;i<16;i++)carMotion(drift,{x:1,coast:true},true,.02);
+ assert.equal(drift.drifting,false);assert.equal(drift.slip,0);
 });
 
 test('車種のおおきさは見た目と壁・柵の当たり判定に反映される',()=>{

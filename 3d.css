@@ -588,7 +588,7 @@ aside>#group-tools3{padding:0;margin:0;border:0;background:transparent;border-ra
 .edition-switch3 { display:flex; align-items:stretch; gap:6px; flex:none; }
 .edition-switch3 .link { display:inline-flex; align-items:center; justify-content:center; white-space:nowrap; }
 .car-workshop #tools-open3, .car-workshop #enemy-open3, .car-workshop #ally-open3, .car-workshop #rules-open3,
-.car-workshop #supply-open3, .car-workshop #perspective3, .car-workshop #play-ranges3, .car-workshop #ally-range-toggle3,
+.car-workshop #supply-open3, .car-workshop #play-ranges3, .car-workshop #ally-range-toggle3,
 .car-workshop #crosshair, .car-workshop #hotbar3, .car-workshop #keep-build3, .car-workshop #hp3,
 .car-workshop #jump3, .car-workshop #buildbar3, .car-workshop #use-door3 { display:none !important; }
 .car-workshop .stage-toolbar.is-playing { grid-template-rows:48px; }
@@ -617,6 +617,12 @@ aside>#group-tools3{padding:0;margin:0;border:0;background:transparent;border-ra
 #car-settings-tabs3 button { font-size:13px; text-align:center; }
 #car-appearance3 { display:grid; grid-template-columns:minmax(0, .9fr) minmax(0, 1.1fr); align-items:center; gap:12px; padding:14px 16px; }
 #car-preview3 { display:block; width:100%; border-radius:10px; background:#aabed5; }
+.stage-toolbar.is-playing #set-car-start3 { display:none; }
+#car-tire-options3 h3 { margin:10px 0 5px; font-size:13px; }
+#car-tire-options3 .setting-choices { grid-template-columns:repeat(3,minmax(0,1fr)); }
+#car-tire-options3 button { padding-inline:4px; text-align:center; }
+#car-drift3 { background:#6353ad; min-height:44px; }
+#car-drift3[aria-pressed=true] { background:#d48824; }
 .car-appearance-choices3 { display:grid; gap:12px; }
 .car-appearance-choices3 h3 { margin:0 0 6px; font-size:13px; }
 .car-appearance-choices3 .setting-choices { grid-template-columns:repeat(3,minmax(0,1fr)); }

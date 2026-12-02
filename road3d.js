@@ -992,6 +992,13 @@ export function lapRoadMarkers(road,point,heading){
 }
 
 export function courseStart(project){
+ const chosen=project.template==='car'&&project.carStart;
+ if(chosen){
+  const road=chosen.roadId&&project.roads?.find(item=>item.id===chosen.roadId);
+  const surface=road&&nearestRoad([road],chosen,Infinity,0);
+  const land=terrainHeight(project.terrain,chosen.x,chosen.z);
+  return {...chosen,y:Math.max(land,surface?.y??land)};
+ }
  const road=project.template==='car'&&project.roads?.[0];
  if(!road){
   if(!project.terrain)return project.spawn;

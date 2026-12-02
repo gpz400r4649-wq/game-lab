@@ -1,7 +1,7 @@
 import {createRoadNetwork} from './road-network3d.js?v=20261201a';
 import {terrainHasWater,terrainHeight,validTerrain,WATER_LEVEL} from './terrain3d.js?v=20261201f';
-import {courseStart,createRoadBarrierQuery,createRoadSurfaceQuery,ROAD_DECK_DEPTH,validRoads} from './road3d.js?v=20261201q';
-import {carDimensions,carMotion,createCarRun,RACE_LAP_OPTIONS,updateRaceGates,upgradeCarTuning,validCarAppearance,validCarTuning,validGateFit} from './race3d.js?v=20261201s';
+import {courseStart,createRoadBarrierQuery,createRoadSurfaceQuery,ROAD_DECK_DEPTH,validRoads} from './road3d.js?v=20261202a';
+import {carDimensions,carMotion,createCarRun,RACE_LAP_OPTIONS,updateRaceGates,upgradeCarTuning,validCarAppearance,validCarTuning,validGateFit} from './race3d.js?v=20261202a';
 import {configureTownPart,upgradeTownDriveway,validTownPart,townSolids,townRoadEntrances,validRivals} from './town3d.js?v=20261201d';
 import {createTownTraffic,stepTownTraffic} from './town-traffic3d.js?v=20261201a';
 import {validAssemblies} from './assembly3d.js?v=20261127o';
@@ -54,6 +54,10 @@ export function validate3D(data,skipShared=false){
   if(p.template==='car'&&p.carTuning&&typeof p.carTuning==='object')p.carTuning=upgradeCarTuning(p.carTuning);
   if(p.carTuning!==undefined&&(p.template!=='car'||!validCarTuning(p.carTuning)))throw Error('くるまのせっていをたしかめてね');
   if(p.carAppearance!==undefined&&(p.template!=='car'||!validCarAppearance(p.carAppearance)))throw Error('くるまのみためをたしかめてね');
+  const start=p.carStart;
+  if(start!==undefined&&(p.template!=='car'||!start||!number(start.x,-limit,limit)||!number(start.z,-limit,limit)||
+   !number(start.y,-3,MAX_CAR_ELEVATION)||!Number.isFinite(start.heading)||
+   (start.roadId!==undefined&&(typeof start.roadId!=='string'||start.roadId.length>80))))throw Error('くるまのスタートをたしかめてね');
   if((p.roads!==undefined&&p.template!=='car')||!validRoads(p.roads,p))throw Error('どうろのせっていをたしかめてね');
   if(p.terrain!==undefined&&(p.template!=='car'||!validTerrain(p.terrain,p)))throw Error('地形のせっていをたしかめてね');
   if(p.water!==undefined&&(!p.terrain||!validTerrain(p.water,p,[1])))throw Error('水のせっていをたしかめてね');
@@ -366,8 +370,8 @@ export function step3D(g,p,input,dt){
     const movement=carMotion(g.car,input,player.grounded,dt,carGroundSlope(player,g.objects,g.landHeight));
     if(g.car.heading!==beforeHeading&&g.roadBarrierContact(beforeDrive,beforeDrive,g.car.heading)){
       g.car.heading=beforeHeading;
-      movement.x=-Math.sin(beforeHeading)*g.car.speed*dt;
-      movement.z=-Math.cos(beforeHeading)*g.car.speed*dt;
+      movement.x=-Math.sin(beforeHeading+g.car.slip)*g.car.speed*dt;
+      movement.z=-Math.cos(beforeHeading+g.car.slip)*g.car.speed*dt;
     }
     const distance=Math.hypot(movement.x,movement.z);
     const {x,z}=beforeDrive;
@@ -377,8 +381,8 @@ export function step3D(g,p,input,dt){
      const turned=carCollisionExtents(dims,g.car.heading);
      if(g.car.heading!==beforeHeading&&solids(terrain).some(o=>overlaps({...player,collisionExtents:turned},o)&&!overlaps(player,o))){
       g.car.heading=beforeHeading;
-      movement.x=-Math.sin(beforeHeading)*g.car.speed*dt;
-      movement.z=-Math.cos(beforeHeading)*g.car.speed*dt;
+      movement.x=-Math.sin(beforeHeading+g.car.slip)*g.car.speed*dt;
+      movement.z=-Math.cos(beforeHeading+g.car.slip)*g.car.speed*dt;
      }else player.collisionExtents=turned;
     }
     // Sample collisions and gate entry between rendered frames at high speed.

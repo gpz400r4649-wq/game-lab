@@ -6,6 +6,7 @@ export const coordinateLimit=world=>worldHalf(world)-2;
 export function resizeReason(project,size){
  if(!WORLD_SIZES.includes(size))return 'ひろさをえらぼう';
  const half=size/2,limit=half-2;
+ if(project.carStart&&(Math.abs(project.carStart.x)>limit||Math.abs(project.carStart.z)>limit))return 'くるまのスタートを先に内側へ動かそう。';
  if(project.roads?.some(road=>road.points.some(point=>Math.abs(point.x)>limit||Math.abs(point.z)>limit)))return 'どうろの点をさきにマップのなかへうごかそう。';
  if(project.supplyFlight?.route.some(p=>Math.abs(p.x)>limit||Math.abs(p.z)>limit))return 'ひこうきのとぶみちを、さきにマップのなかへうごかそう。';
  if(project.objects.some(o=>[...(o.patrolRoute||[]),...(o.waypoints||[])].some(p=>Math.abs(p.x)>limit||Math.abs(p.z)>limit)))return '外にはみ出すルートがあります。先にルートを内側へ動かそう。';

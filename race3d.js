@@ -4,8 +4,10 @@ export const F1_TOP_SPEED_KMH=360;
 export const CAR_WHEELBASE=1.64;
 export const CAR_BODY_STYLES=Object.freeze({
  compact:'ふつうのくるま',sport:'スポーツカー',formula:'F1マシン',pickup:'ピックアップ',
- truck:'おおがたトラック',bulldozer:'ブルドーザー',tank:'せんしゃ'
+ truck:'おおがたトラック',bulldozer:'ブルドーザー',tank:'せんしゃ',bike:'バイク'
 });
+export const CAR_TIRE_SIZES=Object.freeze({small:'ちいさい',regular:'ふつう',large:'おおきい'});
+export const CAR_TIRE_STYLES=Object.freeze({street:'ノーマル',slick:'レース',trail:'オフロード'});
 export const CAR_PAINTS=Object.freeze({'#7563db':'むらさき','#cb3b49':'あか','#3186ca':'あお','#e7ae31':'きいろ','#42976d':'みどり','#e7edf4':'しろ','#404958':'グレー'});
 export const DEFAULT_CAR_APPEARANCE=Object.freeze({body:'compact',paint:'#7563db'});
 const VEHICLE_DIMENSIONS={
@@ -15,16 +17,20 @@ const VEHICLE_DIMENSIONS={
  pickup:{width:1.9,height:1.85,length:5.3,wheelbase:3.1},
  truck:{width:2.5,height:3.5,length:8,wheelbase:5.2},
  bulldozer:{width:3.3,height:3.2,length:5.4,wheelbase:3},
- tank:{width:3.5,height:2.5,length:7.2,wheelbase:4.6}
+ tank:{width:3.5,height:2.5,length:7.2,wheelbase:4.6},
+ bike:{width:.8,height:1.2,length:2.15,wheelbase:1.43}
 };
+const SHARED_BIKE_DIMENSIONS={width:.85,height:1.33,length:2.45,wheelbase:1.64};
 
 export function carDimensions(appearance){
- return appearance?.size==='vehicle'?VEHICLE_DIMENSIONS[appearance.body]:null;
+ return appearance?.size==='vehicle'?VEHICLE_DIMENSIONS[appearance.body]:appearance?.body==='bike'?SHARED_BIKE_DIMENSIONS:null;
 }
 
 export function validCarAppearance(appearance){
  return typeof appearance?.body==='string'&&typeof appearance.paint==='string'&&
   Object.hasOwn(CAR_BODY_STYLES,appearance.body)&&Object.hasOwn(CAR_PAINTS,appearance.paint)&&
+  (appearance.tireSize===undefined||typeof appearance.tireSize==='string'&&Object.hasOwn(CAR_TIRE_SIZES,appearance.tireSize))&&
+  (appearance.tireStyle===undefined||typeof appearance.tireStyle==='string'&&Object.hasOwn(CAR_TIRE_STYLES,appearance.tireStyle))&&
   (appearance.size===undefined||appearance.size==='shared'||appearance.size==='vehicle');
 }
 export const CAR_TUNING=Object.freeze({
@@ -123,7 +129,7 @@ export function createCarRun(objects,heading=0,spawn,tuning=DEFAULT_CAR_TUNING,l
  const first=gates[0],road=lapCount&&gates.length===1&&roads.find(item=>item.closed&&item.id===first.gateRoadId);
  const markers=road?lapRoadMarkers(road,first,raceGateHeading(first)).map(point=>
   ({x:point.x,y:point.y||0,z:point.z,h:first.h,gateWidth:nearestRoad([road],point)?.width??road.width,gateYaw:point.heading})):[];
- return {tuning:{...DEFAULT_CAR_TUNING,...tuning},speed:0,actualSpeed:0,peakSpeed:0,heading,wheelAngle:0,steering:0,brakePressure:0,gates,nextGate:0,startsInFirst:!!(spawn&&gates[0]&&inGate(spawn,gates[0])),
+ return {tuning:{...DEFAULT_CAR_TUNING,...tuning},speed:0,actualSpeed:0,peakSpeed:0,heading,wheelAngle:0,steering:0,brakePressure:0,slip:0,drifting:false,gates,nextGate:0,startsInFirst:!!(spawn&&gates[0]&&inGate(spawn,gates[0])),
   laps:lapCount?{count:lapCount,completed:0,startedAt:null,lapStartedAt:null,finishedAt:null,best:null,last:null,autoStart,markers,nextMarker:0,direction:0}:null};
 }
 
@@ -137,6 +143,9 @@ export function carMotion(car,input,grounded,dt,roadSurface=null){
  const turning=grounded?wheel**2:0;
  const target=brake?0:throttle*(throttle<0?REVERSE_SPEED:maxSpeed)*(1-.36*turning/grip);
  const speed=Math.abs(car.speed);
+ const drifting=!!input.drift&&grounded&&!brake&&throttle>=0&&car.speed>=8&&Math.abs(wheel)>.18;
+ car.drifting=drifting;
+ car.slip=approach(car.slip??0,drifting?wheel*.39:0,dt*(drifting?1.5:2.3));
  car.brakePressure=brake?approach(car.brakePressure,brake,dt/.28):0;
  const incline=grounded&&roadSurface?
   -(roadSurface.slopeX*Math.sin(car.heading)+roadSurface.slopeZ*Math.cos(car.heading)):0;
@@ -149,6 +158,8 @@ export function carMotion(car,input,grounded,dt,roadSurface=null){
   const pressure=speed<.05?brake:.33*brake+.67*car.brakePressure;
   rate=braking*(.52+.48*highSpeed)*pressure;
   car.speed=approach(car.speed+gravity*dt,0,dt*rate);
+ }else if(drifting){
+  car.speed=approach(car.speed+gravity*dt,throttle?Math.min(maxSpeed,Math.max(car.speed,throttle*maxSpeed*.8)):0,dt*(throttle?1.8:2.5));
  }else if(!throttle&&(input.coast||gravity)){
   const resistance=Math.min(2+3*turning,.1+speed*.45)+Math.max(0,speed-maxSpeed)*2;
   car.speed=approach(car.speed+gravity*dt,0,dt*resistance);
@@ -158,11 +169,11 @@ export function carMotion(car,input,grounded,dt,roadSurface=null){
   car.speed=approach(car.speed,target,dt*rate);
  }
  if(grounded&&car.speed!==0){
-  car.heading-=Math.sign(wheel*car.speed)*steeringYawRate(Math.abs(car.speed),car.steering,car.tuning,car.dimensions?.wheelbase)*dt;
+  car.heading-=Math.sign(wheel*car.speed)*steeringYawRate(Math.abs(car.speed),car.steering,car.tuning,car.dimensions?.wheelbase)*dt*(drifting?1.32:1);
  }
  const distance=car.speed*dt;
  car.wheelAngle-=distance/.36;
- return {x:-Math.sin(car.heading)*distance,z:-Math.cos(car.heading)*distance};
+ return {x:-Math.sin(car.heading+car.slip)*distance,z:-Math.cos(car.heading+car.slip)*distance};
 }
 
 const GATE_DEPTH=.6;

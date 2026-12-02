@@ -1,12 +1,12 @@
 import {paintTerrain,sculptTerrain,legacyTerrainWater,terrainHasWater,terrainHeight} from './terrain3d.js?v=20261201f';
-import {createCarTemplate} from './car-templates3d.js?v=20261201s';
+import {createCarTemplate} from './car-templates3d.js?v=20261202a';
 import {createTerrainView} from './terrain-view3d.js?v=20261201f';
 import {createCarAudio} from './car-audio3d.js?v=20261119g';
-import {alignRoadEndpoints,courseStart,nearestRoad,roadTerrainConflicts} from './road3d.js?v=20261201f';
+import {alignRoadEndpoints,courseStart,nearestRoad,roadTerrainConflicts} from './road3d.js?v=20261202a';
 import {createRoadView} from './road-model3d.js?v=20261201f';
 import {createRoadEditor} from './road-ui3d.js?v=20261201u';
-import {createCarPreview,createLapGateView,makeCarModel,updateCarModel,makeRaceGateModel,updateRaceGateModel,updateRaceGateNumber,makeTrafficSignal,updateTrafficSignal} from './race-model3d.js?v=20261201s';
-import {CAR_BODY_STYLES,CAR_PAINTS,CAR_TUNING,DEFAULT_CAR_APPEARANCE,DEFAULT_CAR_TUNING,carDimensions,carTurnRadius,RACE_LAP_OPTIONS,fitRaceGate,orderedRaceGates,turnRaceGate,updateRoadGateWidths} from './race3d.js?v=20261201s';
+import {createCarPreview,createLapGateView,makeCarModel,makeDriverView,updateCarModel,makeRaceGateModel,updateRaceGateModel,updateRaceGateNumber,makeTrafficSignal,updateTrafficSignal} from './race-model3d.js?v=20261202a';
+import {CAR_BODY_STYLES,CAR_PAINTS,CAR_TIRE_SIZES,CAR_TIRE_STYLES,CAR_TUNING,DEFAULT_CAR_APPEARANCE,DEFAULT_CAR_TUNING,carDimensions,carTurnRadius,RACE_LAP_OPTIONS,fitRaceGate,orderedRaceGates,turnRaceGate,updateRoadGateWidths} from './race3d.js?v=20261202a';
 import {assemblyCandidate,assemblyCopies,saveAssembly,temporarySpawn} from './assembly3d.js?v=20261201a';
 import {createSupplyUI,createSupplyView} from './supply-ui3d.js?v=20261201k';
 import {FURNITURE_PRESETS,configureFurniture,isFurniture} from './furniture3d.js?v=20261119d';
@@ -18,7 +18,7 @@ import {createPlayerRulesUI} from './player-rules-ui3d.js?v=20261201k';
 import {fencePresetKey,floorPresetKey,FLOOR_PRESETS,configureBuildingPart,FENCE_PRESETS,RAMP_PRESETS,ROOF_PRESETS} from './architecture3d.js?v=20261119o';
 import {makeHalfFloorGeometries,makeDiagonalWallGeometry,makeCornerRampGeometry,makeFenceModel,fenceGeometry,makeRoofSlopeGeometry,makeGableGeometry} from './architecture-model3d.js?v=20261119d';
 import {createChoiceControl,enhanceChoiceControl} from './choices3d.js?v=20261201k';
-import {groupSteps,groupCandidate,commitGroup,copyGroupNearby} from './group-edit3d.js?v=20261201s';
+import {groupSteps,groupCandidate,commitGroup,copyGroupNearby} from './group-edit3d.js?v=20261202a';
 import {initializeCharacterDefaults,synchronizeCharacterDefaults,inheritNewCharacter} from './character-defaults3d.js?v=20261119d';
 import {nearbyActor,trade,companionsAt} from './actor3d.js?v=20261119d';
 import {giveAllyGun,giftableGun,recruitTarget,allyAttackDistance} from './ally3d.js?v=20261119d';
@@ -40,7 +40,7 @@ import {CITY_TOP_PITCH,CITY_ANGLE_PITCH,DEFAULT_PLAY_PITCH,cityRouteView,cityZoo
 import {createStructureRenderer,isBatchedStructure} from './structure-render3d.js?v=20261119d';
 import {MAX_PARTS,MAX_PROJECT_BYTES,MAX_BUILD_Y,MAX_CAR_ELEVATION} from './limits3d.js?v=20261201f';
 import {worldSize,worldHalf,coordinateLimit} from './world3d.js?v=20261119d';
-import {createWorldUI} from './world-ui3d.js?v=20261201k';
+import {createWorldUI} from './world-ui3d.js?v=20261202a';
 import {configureNumericInput} from './numeric3d.js?v=20261119d';
 import {setReadingText,applyReadings,kanaText} from './readings3d.js?v=20261201k';
 import {installGameTouchGuard,bindHeldButton,bindGameAction,createCarControls,createGamePageMode} from './input3d.js?v=20261120m';
@@ -49,12 +49,12 @@ import {LIMITS,DESTRUCTIBLE_TYPES} from './weapons3d.js?v=20261119d';
 import {rotatePiece,BUILD_TYPES,placement,GRID_PARTS,snapEditorPiece,topAt,editorPlacementReason,editorPlacementBlocker,blockPlacement} from './building3d.js?v=20261127o';
 import {createToolsUI} from './tools3d.js?v=20261201k';
 import * as T from './vendor/three.module.min.js';
-import {enemyWeapon,PARTS,BEHAVIORS,clamp,part,fresh3D,validate3D,create3D,step3D,solids,conditionMet,nearbyChair} from './engine3d.js?v=20261201s';
+import {enemyWeapon,PARTS,BEHAVIORS,clamp,part,fresh3D,validate3D,create3D,step3D,solids,conditionMet,nearbyChair} from './engine3d.js?v=20261202a';
 import {TOWN_PARTS,addTownStroke,configureTownPart,fitTownPart,isTownLotKind,refitTownParts,townLots,townPlacementReason,townRoadEntrances} from './town3d.js?v=20261201d';
 import {createTownView,makeTownModel} from './town-model3d.js?v=20261201a';
 import {townRaceRank} from './town-traffic3d.js?v=20261201a';
 import {installTownUI,renderRivalSettings} from './town-ui3d.js?v=20261201k';
-import {createWorkshop,confirmReplace} from './workshop3d.js?v=20261201s';
+import {createWorkshop,confirmReplace} from './workshop3d.js?v=20261202a';
 document.querySelectorAll('.setting-choices').forEach(enhanceChoiceControl);
 const $=s=>document.querySelector(s),view=$('#viewport');
 const seatButton=$('#use-seat3');
@@ -78,6 +78,13 @@ const carControls=carTemplate?createCarControls({
  brake:$('#car-brake3'),reverse:$('#car-reverse3')
 }):null;
 let carCameraReturning=false;
+let driftHeld=false;
+const driftButton=$('#car-drift3');
+const resetDrift=carTemplate?bindHeldButton(driftButton,()=>{driftHeld=true;},()=>{driftHeld=false;}):()=>{};
+if(carTemplate){
+ $('#fps3').textContent='うんてんせき';
+ $('#tps3').textContent='うしろから';
+}
 let commonPreview=null,commonCamera=null,stageExtra=null,testSpawn=null;
 const carSoundButton=$('#car-sound3');
 const carSoundLabel=carSoundButton.querySelector('b');
@@ -135,6 +142,10 @@ const unitBox=new T.BoxGeometry(1,1,1),sphere=new T.SphereGeometry(.09,7,5),star
 function box(parent,mat,x,y,z,w,h,d){const m=new T.Mesh(unitBox,mat);m.position.set(x,y,z);m.scale.set(w,h,d);parent.add(m);return m;}
 function robot(material,armed=true){const group=new T.Group();box(group,material,0,1,0,.66,.72,.4);box(group,material,0,1.57,0,.6,.48,.48);box(group,materials.dark,0,1.59,-.25,.44,.17,.035);box(group,materials.white,-.12,1.6,-.275,.07,.07,.02);box(group,materials.white,.12,1.6,-.275,.07,.07,.02);const left=box(group,material,-.45,.94,0,.19,.65,.21),right=box(group,material,.45,.94,0,.19,.65,.21),leg1=box(group,material,-.19,.34,0,.23,.67,.28),leg2=box(group,material,.19,.34,0,.23,.67,.28);if(armed){const b=ROBOT_BARREL;box(group,materials.dark,b.x,b.y,b.z,b.width,b.height,b.length);}group.userData.limbs=[left,right,leg1,leg2];return group;}
 let carLook=project.carAppearance,carMesh=makeCarModel(carLook);carMesh.visible=false;scene.add(carMesh);
+const driverViews=carTemplate?[makeDriverView(),makeDriverView(true)]:[];
+for(const driver of driverViews){driver.visible=false;camera.add(driver);}
+const startArrow=carTemplate?new T.ArrowHelper(new T.Vector3(0,0,-1),new T.Vector3(),2.9,0x6946ce,.85,.62):null;
+if(startArrow){startArrow.visible=false;scene.add(startArrow);}
 const playerMesh=robot(materials.player,false);scene.add(playerMesh);const gun=new T.Group(),carriedGun=new T.Group();carriedGun.position.set(TPS_GUN_MOUNT.x,TPS_GUN_MOUNT.y,TPS_GUN_MOUNT.z);carriedGun.scale.setScalar(TPS_GUN_MOUNT.scale);playerMesh.add(carriedGun);camera.add(gun);scene.add(camera);let gunLookStamp='',gunPoseStamp='';function syncHeldGun(){const tool=project.loadout[mode==='play'?game?.equipped:0],stamp=tool?JSON.stringify(appearanceFor(tool)):'none';if(stamp!==gunLookStamp){gunLookStamp=stamp;gun.clear();carriedGun.clear();if(tool){gun.add(makeGunModel(tool));carriedGun.add(makeGunModel(tool));}}const poseStamp=stamp+':'+camera.aspect+':'+camera.fov;if(tool&&poseStamp!==gunPoseStamp){gunPoseStamp=poseStamp;applyFPSGunPose(gun,tool,camera.aspect,camera.fov);}carriedGun.visible=!!tool;return !!tool;}
 const rangeOverlay=new T.InstancedMesh(new T.PlaneGeometry(3.85,3.85).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0xed7890,transparent:true,opacity:.34,depthWrite:false,side:T.DoubleSide}),MOVE_MAX_CELLS);rangeOverlay.layers.set(2);rangeOverlay.frustumCulled=false;scene.add(rangeOverlay);rangeOverlay.visible=false;
 // Yellow cell borders remain visible around the red attack cells.
@@ -321,9 +332,11 @@ if(carTemplate){
  const pages=enhanceChoiceControl($('#car-settings-tabs3'));
  const appearancePanel=$('#car-appearance3'),preview=$('#car-preview3');
  const drawCarPreview=createCarPreview(renderer,preview);
- const lookControls={body:enhanceChoiceControl($('#car-body3')),paint:enhanceChoiceControl($('#car-paint3')),size:enhanceChoiceControl($('#car-size3'))};
+ const lookControls={body:enhanceChoiceControl($('#car-body3')),paint:enhanceChoiceControl($('#car-paint3')),size:enhanceChoiceControl($('#car-size3')),
+  tireSize:enhanceChoiceControl($('#car-tire-size3')),tireStyle:enhanceChoiceControl($('#car-tire-style3'))};
  const sizeNote=$('#car-size-note3');
- for(const [key,options] of [['body',CAR_BODY_STYLES],['paint',CAR_PAINTS],['size',{shared:'おなじおおきさ',vehicle:'ほんものにちかい'}]]){
+ for(const [key,options] of [['body',CAR_BODY_STYLES],['paint',CAR_PAINTS],['size',{shared:'おなじおおきさ',vehicle:'ほんものにちかい'}],
+  ['tireSize',CAR_TIRE_SIZES],['tireStyle',CAR_TIRE_STYLES]]){
   const choice=lookControls[key];
   for(const [value,name] of Object.entries(options))choice.add(new Option(name,value));
   choice.onchange=()=>{
@@ -335,6 +348,8 @@ if(carTemplate){
   const look=project.carAppearance??DEFAULT_CAR_APPEARANCE;
   lookControls.body.value=look.body;lookControls.paint.value=look.paint;
   lookControls.size.value=look.size??'shared';
+  lookControls.tireSize.value=look.tireSize??'regular';lookControls.tireStyle.value=look.tireStyle??'street';
+  $('#car-tire-options3').hidden=look.body==='tank'||look.body==='bulldozer';
   const dimensions=carDimensions(look);
   sizeNote.hidden=!dimensions;
   if(dimensions)sizeNote.textContent=`ながさ ${dimensions.length} m ・ はば ${dimensions.width} m ・ たかさ ${dimensions.height} m`;
@@ -437,8 +452,8 @@ function advancedWeaponFields(){const el=$('#weapon3');el.replaceChildren();fiel
 // The workshop builds the component library and its beginner controls.
 $('#title3').oninput=()=>{project.title=$('#title3').value;save();};
 const setGamePageMode=createGamePageMode(document);let joystickPointer=null;const resetTouchGuard=installGameTouchGuard(view,()=>mode==='play');let resetFire=()=>{},resetEditorNavigation=()=>{};
-function resetInput(){cancelEditorGestures();finishTerrainStroke(false);carCameraReturning=false;finishTownStroke(false);if(look?.drag)finishEditorDrag(false);resetEditorNavigation();resetTouchGuard();resetFire();carControls?.reset();joystickPointer=null;keys.clear();stick={x:0,z:0};fireHeld=false;firePressed=false;jumpPressed=false;doorPressed=false;seatPressed=false;seatButton.hidden=true;look=null;$('#stick3 .edit-stick-thumb').style.transform='';}
-function setMode(next,{resumeHere=true,spawn=null}={}){carAudio.stop();townUI?.clear();townView?.sync([]);closeStageExtra();placementContact.visible=placementBlocker.visible=false;testSpawn=next==='play'?spawn:null;const resume=resumeHere&&mode==='play'&&next==='edit'?editorViewFromPlay(game?.player,game?.car?.heading??yaw,pitch,project):null;closeLiveRangeEditor();if(resume){editTarget.set(resume.target.x,resume.target.y,resume.target.z);editYaw=resume.yaw;editPitch=resume.pitch;editDistance=resume.distance;}if(next==='play')resetGroupSelection();mode=next;$('.stage-toolbar').classList.toggle('is-playing',mode==='play');$('#editor-tools3').hidden=mode==='play';$('#retry3').hidden=mode!=='play';$('#talk3').hidden=$('#escort-count3').hidden=true;$('#ally-range-toggle3').hidden=true;allyCommand=null;giftButton.hidden=allyButton.hidden=formationButton.hidden=true;syncHistoryButtons();setGamePageMode(mode==='play');resetInput();$('#edit3').classList.toggle('active',mode==='edit');$('#play3').classList.toggle('active',mode==='play');for(const id of ['#play-hud','#controls3','#crosshair','#hotbar3'])$(id).hidden=mode!=='play';$('#controls3').hidden=mode!=='play'||project.template==='car';$('#car-controls3').hidden=mode!=='play'||project.template!=='car';$('#use-door3').hidden=true;$('#stats3').hidden=mode==='play';$('#car-lap-hud3').hidden=true;$('#speedometer3').hidden=carSoundButton.hidden=mode!=='play'||project.template!=='car';carSoundButton.disabled=false;$('#score3').hidden=false;$('#editor-nav3').hidden=mode==='play';$('#orbit-pad').hidden=mode==='play';$('#lost3').hidden=true;setReadingText($('#mode3'),mode==='play'?(perspective==='fps'?'自分の目で見る世界':'うしろから見る世界'):'つくるモード');$('aside').inert=mode==='play';$('#title3').disabled=mode==='play';editorPointer=null;if(mode==='play'){game=create3D(project,{testSpawn});startAllyRanges();playRanges.start(game.objects,selected);enemyMessages.reset();toolsUI.reset();buildCount=-1;lastMessageId=0;yaw=0;pitch=DEFAULT_PLAY_PITCH;setReadingText($('#hint3'),project.template==='car'?'左のスティックで曲がる · 右でアクセルとブレーキ / PC: 矢印・スペース':'左で移動 · 景色をドラッグで見わたす · 右でジャンプと発射 / PC: WASD・Space・F');}else setReadingText($('#hint3'),'左下のスティックでカメラを移動 · ドラッグで見わたす / PC: WASD・矢印、Eで上、Qで下');toolsUI.renderHotbar();syncPlacementUI();rebuild();renderer.domElement.focus({preventScroll:true});}
+function resetInput(){cancelEditorGestures();finishTerrainStroke(false);carCameraReturning=false;finishTownStroke(false);if(look?.drag)finishEditorDrag(false);resetEditorNavigation();resetTouchGuard();resetFire();carControls?.reset();resetDrift();joystickPointer=null;keys.clear();stick={x:0,z:0};fireHeld=false;firePressed=false;jumpPressed=false;doorPressed=false;seatPressed=false;seatButton.hidden=true;look=null;$('#stick3 .edit-stick-thumb').style.transform='';}
+function setMode(next,{resumeHere=true,spawn=null}={}){carAudio.stop();townUI?.clear();townView?.sync([]);closeStageExtra();placementContact.visible=placementBlocker.visible=false;testSpawn=next==='play'?spawn:null;const resume=resumeHere&&mode==='play'&&next==='edit'?editorViewFromPlay(game?.player,game?.car?.heading??yaw,pitch,project):null;closeLiveRangeEditor();if(resume){editTarget.set(resume.target.x,resume.target.y,resume.target.z);editYaw=resume.yaw;editPitch=resume.pitch;editDistance=resume.distance;}if(next==='play')resetGroupSelection();mode=next;$('.stage-toolbar').classList.toggle('is-playing',mode==='play');$('#editor-tools3').hidden=mode==='play';$('#retry3').hidden=mode!=='play';$('#talk3').hidden=$('#escort-count3').hidden=true;$('#ally-range-toggle3').hidden=true;allyCommand=null;giftButton.hidden=allyButton.hidden=formationButton.hidden=true;syncHistoryButtons();setGamePageMode(mode==='play');resetInput();$('#edit3').classList.toggle('active',mode==='edit');$('#play3').classList.toggle('active',mode==='play');for(const id of ['#play-hud','#controls3','#crosshair','#hotbar3'])$(id).hidden=mode!=='play';$('#controls3').hidden=mode!=='play'||project.template==='car';$('#car-controls3').hidden=mode!=='play'||project.template!=='car';$('#use-door3').hidden=true;$('#stats3').hidden=mode==='play';$('#car-lap-hud3').hidden=true;$('#speedometer3').hidden=carSoundButton.hidden=mode!=='play'||project.template!=='car';carSoundButton.disabled=false;$('#score3').hidden=false;$('#editor-nav3').hidden=mode==='play';$('#orbit-pad').hidden=mode==='play';$('#lost3').hidden=true;setReadingText($('#mode3'),mode==='play'?(perspective==='fps'?'自分の目で見る世界':'うしろから見る世界'):'つくるモード');$('aside').inert=mode==='play';$('#title3').disabled=mode==='play';editorPointer=null;if(mode==='play'){game=create3D(project,{testSpawn});startAllyRanges();playRanges.start(game.objects,selected);enemyMessages.reset();toolsUI.reset();buildCount=-1;lastMessageId=0;yaw=0;pitch=DEFAULT_PLAY_PITCH;setReadingText($('#hint3'),project.template==='car'?'ハンドルでまがる · ドリフトはスピードを出して、まがりながらおす / PC: Shift':'左で移動 · 景色をドラッグで見わたす · 右でジャンプと発射 / PC: WASD・Space・F');}else setReadingText($('#hint3'),'左下のスティックでカメラを移動 · ドラッグで見わたす / PC: WASD・矢印、Eで上、Qで下');toolsUI.renderHotbar();syncPlacementUI();rebuild();renderer.domElement.focus({preventScroll:true});}
 function syncHistoryButtons(){$('#edit-history3').hidden=mode!=='edit';$('#undo3').disabled=!editHistory.canUndo;$('#redo3').disabled=!editHistory.canRedo;}
 function restoreHistory(direction){
  if(mode!=='edit')return;
@@ -447,6 +462,7 @@ function restoreHistory(direction){
  const next=direction==='undo'?editHistory.undo():editHistory.redo();
  if(!next)return;
  project=next;
+ if(stageExtra?.carStart)syncCarStartActions();
  if(!project.objects.some(o=>o.id===selected))selected=null;
  editorPointer=null;
  $('#title3').value=project.title;
@@ -874,7 +890,16 @@ function positionCarCamera(){
   carLook=project.carAppearance;
   scene.remove(carMesh);carMesh=makeCarModel(carLook);scene.add(carMesh);
  }
- carMesh.visible=!commonPreview;playerMesh.visible=gun.visible=false;
+ const firstPerson=!!car&&perspective==='fps',bike=carLook?.body==='bike';
+ carMesh.visible=!commonPreview&&!firstPerson;playerMesh.visible=gun.visible=false;
+ if(startArrow){
+  startArrow.visible=!car&&!!project.carStart;
+  if(startArrow.visible){
+   startArrow.position.set(position.x,position.y+.22,position.z);
+   startArrow.setDirection(new T.Vector3(-Math.sin(position.heading),0,-Math.cos(position.heading)));
+  }
+ }
+ driverViews.forEach((driver,index)=>{driver.visible=firstPerson&&index===Number(bike);});
  carMesh.position.set(position.x,position.y,position.z);
  carMesh.rotation.order='YXZ';carMesh.rotation.y=car?.heading??position.heading??0;
  const support=car&&game.objects.find(part=>part.id===position.supportId);
@@ -883,7 +908,16 @@ function positionCarCamera(){
  carMesh.rotation.x=roadSurface?Math.atan(roadSurface.slopeX*forward.x+roadSurface.slopeZ*forward.z):support&&['ramp','roof'].includes(support.type)?Math.atan2(topAt(support,position.x+forward.x*.5,position.z+forward.z*.5)-topAt(support,position.x-forward.x*.5,position.z-forward.z*.5),1):0;
  const braking=!!car&&(carControls.brakeHeld()||keys.has(' '));
  updateCarModel(carMesh,car||{steering:0,wheelAngle:0},braking);
+ carMesh.rotation.z=bike&&car?-car.steering*Math.min(1,Math.abs(car.speed)/7)*.84:0;
  if(!car)return;
+ if(firstPerson){
+  const angle=car.heading+yaw,tilt=clamp(pitch-DEFAULT_PLAY_PITCH,-.65,.65)-carMesh.rotation.x;
+  const eyeHeight=bike?(car.dimensions?.height??1.3)+.28:(car.dimensions?.height??1.35)*.72+.15;
+  camera.position.set(position.x,position.y+eyeHeight,position.z);
+  camera.lookAt(position.x-Math.sin(angle)*Math.cos(tilt),camera.position.y+Math.sin(tilt),position.z-Math.cos(angle)*Math.cos(tilt));
+  driverViews[Number(bike)].userData.wheel.rotation.z=bike?car.steering*.6:car.steering*2;
+  return;
+ }
  const height=car.dimensions?Math.max(1.4,car.dimensions.height+.3):1.4;
  const zoom=car.dimensions?Math.max(1,car.dimensions.length/4):1;
  const target=new T.Vector3(position.x,position.y+height,position.z),viewHeading=car.heading+yaw;
@@ -1002,11 +1036,13 @@ function driveFrame(dt){
  }
  if(game.state==='playing')step3D(game,project,{
   x:controls.x+Number(keys.has('d')||keys.has('arrowright'))-Number(keys.has('a')||keys.has('arrowleft')),
-  z:throttle,brake,coast:true,yaw:game.car.heading
+  z:throttle,brake,drift:driftHeld||keys.has('shift'),coast:true,yaw:game.car.heading
  },dt);
  firePressed=false;syncGameMeshes();
  roadView.updateSignals(game.time);
  const car=game.car;
+ const drifting=String(car.drifting&&game.state==='playing');
+ if(driftButton.getAttribute('aria-pressed')!==drifting)driftButton.setAttribute('aria-pressed',drifting);
  townView.sync([...game.town.cars,...game.town.rivals]);
  const speedFraction=car.actualSpeed/car.tuning.maxSpeed;
  if(game.state==='playing')carAudio.update(speedFraction,brake?0:throttle);
@@ -1108,11 +1144,14 @@ function closeStageExtra(){
  stageExtra=null;assemblyGhost.clear();$('#stage-extra3').hidden=true;
 }
 function openStageExtra(action){
+ if(action.carStart)closeLiveRangeEditor();
  closeStageExtra();setMultiSelect(false);
  stageExtra=action;$('#stage-extra3').hidden=false;
  $('#stage-extra-turn3').hidden=$('#stage-extra-place3').hidden=!action.asset;
+ $('#car-start-turn3').hidden=$('#car-start-auto3').hidden=!action.carStart;
+ syncCarStartActions();
  $('#stage-extra-place3').disabled=true;
- setReadingText($('#stage-extra-note3'),action.asset?'置きたい場所をタップ':'地面や床をタップして、そこから始めよう');
+ setReadingText($('#stage-extra-note3'),action.carStart?'スタートにしたい道や地面をタップ':action.asset?'置きたい場所をタップ':'地面や床をタップして、そこから始めよう');
 }
 function renderAssemblyList(){
  const list=$('#assembly-list3');list.replaceChildren();
@@ -1133,6 +1172,25 @@ $('#assembly-save3').onclick=()=>{
  catch(error){toast(error.message);}
 };
 $('#try-here3').onclick=()=>openStageExtra({tryHere:true});
+const carStartButton=$('#set-car-start3');
+carStartButton.hidden=!carTemplate;
+carStartButton.onclick=()=>openStageExtra({carStart:true});
+function syncCarStartActions(){
+ $('#car-start-turn3').disabled=$('#car-start-auto3').disabled=!project.carStart;
+}
+function setCarStart(start){
+ if(start)project.carStart=start;
+ else delete project.carStart;
+ syncCarStartActions();
+ save();rebuild();
+ $('#stage-extra-note3').textContent=start?'スタートをきめたよ。べつの場所もえらべるよ。':'さいしょの道からスタートするよ。';
+}
+$('#car-start-turn3').onclick=()=>{
+ if(!project.carStart)return;
+ const start=project.carStart;
+ setCarStart({...start,heading:(start.heading+Math.PI)%(2*Math.PI)});
+};
+$('#car-start-auto3').onclick=()=>setCarStart(null);
 $('#stage-extra-close3').onclick=closeStageExtra;
 $('#stage-extra-turn3').onclick=()=>{if(!stageExtra?.asset)return;stageExtra.turns=(stageExtra.turns+1)%4;previewAssembly();};
 $('#stage-extra-place3').onclick=()=>{
@@ -1155,7 +1213,7 @@ function previewAssembly(){
  $('#stage-extra-note3').textContent=result.reason?kanaText(result.reason):stageExtra.asset.name;
 }
 function handleStageExtra(event){
- const roadSurfaces=stageExtra.tryHere?roadView?.surfaces()||[]:[];
+ const roadSurfaces=stageExtra.tryHere||stageExtra.carStart?roadView?.surfaces()||[]:[];
  const hit=hits(event,[objectsGroup,...groundMeshes(),...roadSurfaces]).find(visibleHit);
  if(!hit)return true;
  const normal=hit.face?.normal.clone().transformDirection(hit.object.matrixWorld);
@@ -1166,12 +1224,29 @@ function handleStageExtra(event){
  }
  const onRoad=hit.object.userData.roadSurface&&normal?.y>.45;
  const road=onRoad&&nearestRoad(project.roads.filter(item=>item.id===hit.object.parent.userData.roadId),hit.point);
+ if(stageExtra.carStart){
+  const {x,z}=hit.point,limit=coordinateLimit(project);
+  if(Math.abs(x)>limit||Math.abs(z)>limit){toast('マップの中をえらぼう');return true;}
+  if(!road&&(normal?.y<.45||!groundMeshes().includes(hit.object))){toast('道か地面をえらぼう');return true;}
+  const y=road?.y??terrainHeight(project.terrain,x,z);
+  const heading=road?.heading??editYaw;
+  const start={x,y,z,heading,...(road?{roadId:road.roadId}:{})};
+  const size=carDimensions(project.carAppearance),radius=size?size.width/2:.9,clearance=size?.height??1.4;
+  if(solids(project.objects).some(o=>Math.abs(x-o.x)<o.w/2+radius&&Math.abs(z-o.z)<o.d/2+radius&&y<o.y+o.h-.02&&y+clearance>o.y)){
+   toast('くるまをおける、ひろい場所をえらぼう');return true;
+  }
+  setCarStart(start);return true;
+ }
  const start=road?{x:hit.point.x,y:Math.max(0,hit.point.y-.025),z:hit.point.z,heading:road.heading}:
   normal?.y>.45&&(hit.object===terrainView?.land&&hit.point.y<0?{x:hit.point.x,y:hit.point.y,z:hit.point.z}:temporarySpawn(hit.point,solids(project.objects),project));
  if(start)setMode('play',{spawn:start});else toast('立てる地面や床をえらぼう');
  return true;
 }
-createWorldUI({getProject:()=>project,beforeOpen:()=>{if(mode==='play')setMode('edit');},center:()=>editTarget,resize:size=>{project.worldSize=size;rebuild();save();inspector();},focus:point=>{editTarget.set(point.x,terrainHeight(project.terrain,point.x,point.z),point.z);editDistance=30;},spawn:point=>{project.spawn={...point,y:0};spawnMark.position.set(point.x,courseStart(project).y+.015,point.z);save();toast('スタートを動かしました');}});
+createWorldUI({getProject:()=>project,beforeOpen:()=>{if(mode==='play')setMode('edit');},center:()=>editTarget,resize:size=>{project.worldSize=size;rebuild();save();inspector();},focus:point=>{editTarget.set(point.x,terrainHeight(project.terrain,point.x,point.z),point.z);editDistance=30;},spawn:point=>{
+ if(carTemplate)setCarStart({...point,y:terrainHeight(project.terrain,point.x,point.z),heading:project.carStart?.heading??0});
+ else{project.spawn={...point,y:0};spawnMark.position.set(point.x,courseStart(project).y+.015,point.z);save();}
+ toast('スタートを動かしました');
+}});
 loadingScreen.dataset.phase='道路とパーツの表示';
 rebuild();
 loadingScreen.dataset.phase='編集画面の表示';
