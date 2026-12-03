@@ -354,6 +354,18 @@ test('前輪と後輪は別々に設定でき、従来のタイヤ設定も引�
  assert.throws(()=>validate3D({...base,carAppearance:{...appearance,frontTireSize:'invalid'}}),/くるまのみため/);
 });
 
+test('ホイールのスポークの太さは前後別に保存でき、タイヤの径を変えない',()=>{
+ const base=fresh3D('car');
+ const appearance={body:'sport',paint:'#7563db',size:'vehicle',spokeWidth:'thin',rearSpokeWidth:'wide'};
+ const loaded=validate3D(JSON.parse(JSON.stringify({...base,carAppearance:appearance})));
+ assert.deepEqual(loaded.carAppearance,appearance);
+ const {wheels}=makeCarModel(loaded.carAppearance).userData;
+ const front=wheels.find(wheel=>wheel.front),rear=wheels.find(wheel=>!wheel.front);
+ assert.equal(front.radius,rear.radius);
+ assert.notEqual(front.wheel.children[2].geometry,rear.wheel.children[2].geometry);
+ assert.throws(()=>validate3D({...base,carAppearance:{...appearance,rearSpokeWidth:'invalid'}}),/くるまのみため/);
+});
+
 test('走っているときにドリフトを押して曲がると横すべりし、はなすとおさまる',()=>{
  const ordinary=create3D(fresh3D('car')).car,drift=structuredClone(ordinary);
  ordinary.speed=drift.speed=16;

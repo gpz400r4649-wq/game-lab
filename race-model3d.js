@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {CAR_WHEELBASE,DEFAULT_CAR_APPEARANCE,carDimensions,carTireAppearance,raceGateWidth,raceGateHeading,trafficSignalPhase} from './race3d.js?v=20261204d';
+import {CAR_WHEELBASE,DEFAULT_CAR_APPEARANCE,carDimensions,carTireAppearance,raceGateWidth,raceGateHeading,trafficSignalPhase} from './race3d.js?v=20261204e';
 
 const material=(color)=>new T.MeshStandardMaterial({color,roughness:.8});
 const paints=new Map(),trim=material(0x443b7d),glass=material(0x86d7de),tire=material(0x27364a),hub=material(0xaabbd2),lamp=material(0xffeeaa),tail=material(0x6c2638);
@@ -8,7 +8,7 @@ const gateFrame=material(0x7e83ad),gateReady=material(0x50d5bd),gatePassed=mater
 const unit=new T.BoxGeometry(),wheelShape=new T.CylinderGeometry(.36,.36,.2,16),hubShape=new T.CylinderGeometry(.16,.16,.025,12);
 const trackRollerRadius=.09,trackRollerShape=new T.CylinderGeometry(trackRollerRadius,trackRollerRadius,.14,12);
 const trackRollerHub=new T.CylinderGeometry(.066,.066,.025,10);
-const trackProfiles=new Map();
+const trackProfiles=new Map(),spokeFaces=new Map();
 const roadCarGlass=new T.MeshStandardMaterial({color:0x435d6c,roughness:.37});
 const roadCarRoof=material(0x252c36),roadCarGrille=material(0x222b35);
 const roadCarHeadlight=material(0xe0edf3),roadCarTaillight=material(0xae3043);
@@ -71,7 +71,26 @@ export function updateTrafficSignal(model,rotation,time,phaseOffset,green){
  model.userData.signalLamps.forEach((lens,index)=>{lens.material=signalLamps[index][index===active?'on':'off'];});
 }
 
-function addCarWheel(model,side,x,z,front,radius=.36,width=.2,roadWheel=false){
+function spokeFace(width){
+ if(spokeFaces.has(width))return spokeFaces.get(width);
+ const thickness={thin:.036,regular:.073,wide:.13}[width];
+ const rim=new T.Shape(),opening=new T.Path(),center=new T.Shape();
+ rim.absarc(0,0,.69,0,2*Math.PI,false);
+ opening.absarc(0,0,.61,0,2*Math.PI,true);
+ rim.holes.push(opening);
+ center.absarc(0,0,.22,0,2*Math.PI,false);
+ const shapes=[rim,center];
+ for(let i=0;i<5;i++){
+  const angle=i*2*Math.PI/5,sin=Math.sin(angle),cos=Math.cos(angle);
+  const points=[[-thickness,.19],[thickness,.19],[thickness*.59,.62],[-thickness*.59,.62]];
+  shapes.push(new T.Shape(points.map(([x,y])=>new T.Vector2(x*cos-y*sin,x*sin+y*cos))));
+ }
+ const geometry=new T.ShapeGeometry(shapes,16);
+ spokeFaces.set(width,geometry);
+ return geometry;
+}
+
+function addCarWheel(model,side,x,z,front,radius=.36,width=.2){
  const options=model.userData.tires;
  const choice=options?.[front?'front':'rear'];
  if(choice){
@@ -83,26 +102,31 @@ function addCarWheel(model,side,x,z,front,radius=.36,width=.2,roadWheel=false){
  steering.position.set(side*x,radius,z);
  // The cylinder rolls on its local Y axis, which the axle points along the car’s X axis.
  axle.rotation.z=-Math.PI/2;
- const tread=new T.Mesh(wheelShape,tire),cap=new T.Mesh(hubShape,hub);
+ const tread=new T.Mesh(wheelShape,tire);
  const scale=radius/.36;
  tread.scale.set(scale,width/.2,scale);
- cap.scale.set(scale,roadWheel?.4*scale:scale,scale);
- cap.position.y=side*(width/2+(roadWheel?.003:.013)*scale);
- wheel.add(tread,cap);axle.add(wheel);steering.add(axle);model.add(steering);
- if(roadWheel){
-  cap.material=roadCarGrille;
-  const face=side*(width/2+.01*scale);
-  for(let i=0;i<5;i++){
-   const angle=i*2*Math.PI/5,r=radius*.25;
-   box(wheel,hub,Math.sin(angle)*r,face,Math.cos(angle)*r,radius*.077,.008*scale,radius*.34).rotation.y=angle;
+ wheel.add(tread);axle.add(wheel);steering.add(axle);model.add(steering);
+ if(model.userData.tracked){
+  const cap=new T.Mesh(hubShape,hub);
+  cap.scale.setScalar(scale);
+  cap.position.y=side*(width/2+.013*scale);
+  wheel.add(cap);
+ }else{
+  for(const outward of x===0?[-1,1]:[side]){
+   const backing=new T.Mesh(hubShape,choice?.style==='slick'?trim:roadCarGrille);
+   backing.scale.set(1.55*scale,.4*scale,1.55*scale);
+   backing.position.y=outward*(width/2+.003*scale);
+   const face=new T.Mesh(spokeFace(choice?.spokeWidth??'regular'),hub);
+   face.scale.setScalar(radius);
+   face.rotation.x=-outward*Math.PI/2;
+   face.position.y=outward*(width/2+.012*scale);
+   wheel.add(backing,face);
   }
-  box(wheel,hub,0,face,0,radius*.16,.01*scale,radius*.16);
  }
  if(choice?.style==='trail')for(let i=0;i<10;i++){
   const angle=i*Math.PI/5,r=radius*.94;
   box(wheel,trim,Math.sin(angle)*r,0,Math.cos(angle)*r,radius*.23,width+.022,radius*.08).rotation.y=angle;
  }
- if(choice?.style==='slick')cap.material=trim;
  model.userData.wheels.push({steering,wheel,front,radius});
  return steering;
 }
@@ -218,7 +242,7 @@ function makeRoadCarBody(model,body,style,{length,width,height,wheelbase}){
  const arches=[];
  for(const [index,trackWidth] of track.entries()){
   const front=index===0,z=frontOverhang-end+index*wheelbase;
-  for(const side of [-1,1])addCarWheel(model,side,trackWidth/2,z,front,radius,tireWidth,true);
+  for(const side of [-1,1])addCarWheel(model,side,trackWidth/2,z,front,radius,tireWidth);
   const wheel=model.userData.wheels.at(-1);
   // Follow the selected tire size so large tires fit inside their fenders.
   arches.push({z,y:wheel.radius,radius:wheel.radius+.035});
@@ -396,7 +420,7 @@ export function makeCarModel(appearance=DEFAULT_CAR_APPEARANCE){
  const dimensions=carDimensions(appearance);
  if(!tracked){
   const front=carTireAppearance(appearance,'front'),rear=carTireAppearance(appearance,'rear');
-  if([front,rear].some(tire=>tire.size!=='regular'||tire.style!=='street')){
+  if([front,rear].some(tire=>tire.size!=='regular'||tire.style!=='street'||tire.spokeWidth!=='regular')){
    const lastRearAxle=style==='truck'&&dimensions?dimensions.wheelbase/2+.85:0;
    model.userData.tires={front,rear,length:dimensions?.length??2.54,lastRearAxle};
   }

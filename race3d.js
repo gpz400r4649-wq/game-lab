@@ -8,11 +8,13 @@ export const CAR_BODY_STYLES=Object.freeze({
 });
 export const CAR_TIRE_SIZES=Object.freeze({small:'ちいさい',regular:'ふつう',large:'おおきい'});
 export const CAR_TIRE_STYLES=Object.freeze({street:'ノーマル',slick:'レース',trail:'オフロード'});
+export const CAR_SPOKE_WIDTHS=Object.freeze({thin:'ほそい',regular:'ふつう',wide:'ふとい'});
 export const CAR_PAINTS=Object.freeze({'#7563db':'むらさき','#cb3b49':'あか','#3186ca':'あお','#e7ae31':'きいろ','#42976d':'みどり','#e7edf4':'しろ','#404958':'グレー'});
 export const DEFAULT_CAR_APPEARANCE=Object.freeze({body:'compact',paint:'#7563db'});
 export function carTireAppearance(appearance,axle){
  return {size:appearance[axle+'TireSize']??appearance.tireSize??'regular',
-  style:appearance[axle+'TireStyle']??appearance.tireStyle??'street'};
+  style:appearance[axle+'TireStyle']??appearance.tireStyle??'street',
+  spokeWidth:appearance[axle+'SpokeWidth']??appearance.spokeWidth??'regular'};
 }
 const VEHICLE_DIMENSIONS={
  compact:{width:1.79,height:1.46,length:4.375,wheelbase:2.64},
@@ -37,6 +39,8 @@ export function validCarAppearance(appearance){
    typeof appearance[key]==='string'&&Object.hasOwn(CAR_TIRE_SIZES,appearance[key]))&&
   ['tireStyle','frontTireStyle','rearTireStyle'].every(key=>appearance[key]===undefined||
    typeof appearance[key]==='string'&&Object.hasOwn(CAR_TIRE_STYLES,appearance[key]))&&
+  ['spokeWidth','frontSpokeWidth','rearSpokeWidth'].every(key=>appearance[key]===undefined||
+   typeof appearance[key]==='string'&&Object.hasOwn(CAR_SPOKE_WIDTHS,appearance[key]))&&
   (appearance.size===undefined||appearance.size==='shared'||appearance.size==='vehicle');
 }
 export const CAR_TUNING=Object.freeze({
