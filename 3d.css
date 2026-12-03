@@ -631,7 +631,10 @@ aside>#group-tools3{padding:0;margin:0;border:0;background:transparent;border-ra
 #car-settings-tabs3 { width:auto; margin:10px 16px 0; grid-template-columns:repeat(2,minmax(0,1fr)); }
 #car-settings-tabs3 button { font-size:13px; text-align:center; }
 #car-appearance3 { display:grid; grid-template-columns:minmax(0, .9fr) minmax(0, 1.1fr); align-items:center; gap:12px; padding:14px 16px; }
-#car-preview3 { display:block; width:100%; border-radius:10px; background:#aabed5; }
+#car-preview3 { display:block; width:100%; border-radius:10px; background:#aabed5; cursor:grab; touch-action:none; }
+#car-preview3:active { cursor:grabbing; }
+#car-preview3:focus-visible { outline:3px solid #8c68cb; outline-offset:2px; }
+#car-preview-hint3 { margin:4px 0 8px; font-size:11px; text-align:center; }
 .stage-toolbar.is-playing #set-car-start3 { display:none; }
 #car-tire-options3 h3 { margin:10px 0 5px; font-size:13px; }
 #car-tire-options3 .setting-choices { grid-template-columns:repeat(3,minmax(0,1fr)); }

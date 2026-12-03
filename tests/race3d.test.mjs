@@ -342,6 +342,18 @@ test('スタートとバイクのタイヤを保存し、ためし乗りは別�
  assert.ok(bike.userData.wheels[0].wheel.children.length>standard.userData.wheels[0].wheel.children.length);
 });
 
+test('前輪と後輪は別々に設定でき、従来のタイヤ設定も引き継ぐ',()=>{
+ const base=fresh3D('car');
+ const appearance={body:'sport',paint:'#7563db',size:'vehicle',tireSize:'small',tireStyle:'slick',rearTireSize:'large',rearTireStyle:'trail'};
+ const loaded=validate3D(JSON.parse(JSON.stringify({...base,carAppearance:appearance})));
+ assert.deepEqual(loaded.carAppearance,appearance);
+ const {wheels}=makeCarModel(loaded.carAppearance).userData;
+ const front=wheels.find(wheel=>wheel.front),rear=wheels.find(wheel=>!wheel.front);
+ assert.ok(rear.radius>front.radius);
+ assert.ok(rear.wheel.children.length>front.wheel.children.length);
+ assert.throws(()=>validate3D({...base,carAppearance:{...appearance,frontTireSize:'invalid'}}),/くるまのみため/);
+});
+
 test('走っているときにドリフトを押して曲がると横すべりし、はなすとおさまる',()=>{
  const ordinary=create3D(fresh3D('car')).car,drift=structuredClone(ordinary);
  ordinary.speed=drift.speed=16;

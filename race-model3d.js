@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {CAR_WHEELBASE,DEFAULT_CAR_APPEARANCE,carDimensions,raceGateWidth,raceGateHeading,trafficSignalPhase} from './race3d.js?v=20261204a';
+import {CAR_WHEELBASE,DEFAULT_CAR_APPEARANCE,carDimensions,carTireAppearance,raceGateWidth,raceGateHeading,trafficSignalPhase} from './race3d.js?v=20261204c';
 
 const material=(color)=>new T.MeshStandardMaterial({color,roughness:.8});
 const paints=new Map(),trim=material(0x443b7d),glass=material(0x86d7de),tire=material(0x27364a),hub=material(0xaabbd2),lamp=material(0xffeeaa),tail=material(0x6c2638);
@@ -76,9 +76,11 @@ export function updateTrafficSignal(model,rotation,time,phaseOffset,green){
 
 function addCarWheel(model,side,x,z,front,radius=.36,width=.2){
  const options=model.userData.tires;
- if(options){
-  radius=Math.min(radius*(options.tireSize==='small'?.78:options.tireSize==='large'?1.2:1),options.length/2-Math.abs(z));
-  width*=options.tireStyle==='slick'?1.2:options.tireStyle==='trail'?1.13:1;
+ const choice=options?.[front?'front':'rear'];
+ if(choice){
+  const axleLimit=front?Math.abs(z):Math.max(Math.abs(z),options.lastRearAxle);
+  radius=Math.min(radius*(choice.size==='small'?.78:choice.size==='large'?1.2:1),options.length/2-axleLimit);
+  width*=choice.style==='slick'?1.2:choice.style==='trail'?1.13:1;
  }
  const steering=new T.Group(),axle=new T.Group(),wheel=new T.Group();
  steering.position.set(side*x,radius,z);
@@ -90,11 +92,11 @@ function addCarWheel(model,side,x,z,front,radius=.36,width=.2){
  cap.scale.set(scale,scale,scale);
  cap.position.y=side*(width/2+.013*scale);
  wheel.add(tread,cap);axle.add(wheel);steering.add(axle);model.add(steering);
- if(options?.tireStyle==='trail')for(let i=0;i<10;i++){
+ if(choice?.style==='trail')for(let i=0;i<10;i++){
   const angle=i*Math.PI/5,r=radius*.94;
   box(wheel,trim,Math.sin(angle)*r,0,Math.cos(angle)*r,radius*.23,width+.022,radius*.08).rotation.y=angle;
  }
- if(options?.tireStyle==='slick')cap.material=trim;
+ if(choice?.style==='slick')cap.material=trim;
  model.userData.wheels.push({steering,wheel,front,radius});
  return steering;
 }
@@ -275,8 +277,13 @@ export function makeCarModel(appearance=DEFAULT_CAR_APPEARANCE){
  if(!paints.has(paint))paints.set(paint,material(paint));
  const body=paints.get(paint);
  const dimensions=carDimensions(appearance);
- if(!tracked&&(appearance.tireSize&&appearance.tireSize!=='regular'||appearance.tireStyle&&appearance.tireStyle!=='street'))
-  model.userData.tires={tireSize:appearance.tireSize,tireStyle:appearance.tireStyle,length:dimensions?.length??2.54};
+ if(!tracked){
+  const front=carTireAppearance(appearance,'front'),rear=carTireAppearance(appearance,'rear');
+  if([front,rear].some(tire=>tire.size!=='regular'||tire.style!=='street')){
+   const lastRearAxle=style==='truck'&&dimensions?dimensions.wheelbase/2+.85:0;
+   model.userData.tires={front,rear,length:dimensions?.length??2.54,lastRearAxle};
+  }
+ }
  if(style==='bike'){makeBike(model,body,dimensions);return model;}
  if(dimensions){
   makeFullSizeBody(model,body,style,dimensions);
@@ -395,7 +402,7 @@ export function makeDriverView(bike=false){
  return model;
 }
 
-export function createCarPreview(renderer,canvas){
+export function createCarPreview(renderer,canvas,restoreStage){
  const context=canvas.getContext('2d'),scene=new T.Scene(),camera=new T.OrthographicCamera();
  scene.background=new T.Color('#aabed5');
  scene.add(new T.HemisphereLight(0xf2f7ff,0x758299,2));
@@ -403,22 +410,61 @@ export function createCarPreview(renderer,canvas){
  key.position.set(-3,5,-4);scene.add(key);
  const deck=new T.Mesh(new T.CircleGeometry(2,40),material(0x8ea2bc));
  deck.rotation.x=-Math.PI/2;scene.add(deck);
- let model;
- return function draw(appearance){
+ const target=new T.Vector3();
+ const maxPitch=.60;
+ let model,lastAppearance,fit=1,yaw=2.47,pitch=.35,drag=null,pending=false;
+ function render(){
   const source=renderer.domElement;
-  if(!context||!source.width||!source.height)return;
-  if(model)scene.remove(model);
-  model=makeCarModel(appearance);scene.add(model);
-  const zoom=appearance.body==='bike'?1.2:carDimensions(appearance)?3:1;
-  deck.scale.setScalar(zoom);
-  camera.position.set(4*zoom,3*zoom,-5*zoom);camera.lookAt(0,.58*zoom,0);
+  if(!model||!context||!source.width||!source.height||!canvas.getClientRects().length)return;
+  camera.position.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch));
+  camera.position.multiplyScalar(fit*4).add(target);camera.lookAt(target);
   const aspect=canvas.width/canvas.height;
   const height=Math.min(source.height,source.width/aspect),width=height*aspect;
-  camera.top=1.23*zoom*source.height/height;camera.bottom=-camera.top;
+  camera.top=fit*source.height/height;camera.bottom=-camera.top;
   camera.right=camera.top*source.width/source.height;camera.left=-camera.right;
   camera.updateProjectionMatrix();
   renderer.render(scene,camera);
   context.drawImage(source,(source.width-width)/2,(source.height-height)/2,width,height,0,0,canvas.width,canvas.height);
+  restoreStage();
+ }
+ function turn(dx,dy){
+  yaw+=dx*.012;
+  pitch=Math.min(maxPitch,Math.max(.12,pitch+dy*.008));
+  if(pending)return;
+  pending=true;
+  requestAnimationFrame(()=>{pending=false;render();});
+ }
+ canvas.addEventListener('pointerdown',event=>{
+  if(drag||event.button!==0)return;
+  drag={id:event.pointerId,x:event.clientX,y:event.clientY};
+  canvas.setPointerCapture(drag.id);
+ });
+ canvas.addEventListener('pointermove',event=>{
+  if(drag?.id!==event.pointerId)return;
+  turn(event.clientX-drag.x,event.clientY-drag.y);
+  drag.x=event.clientX;drag.y=event.clientY;
+ });
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,event=>{
+  if(drag?.id===event.pointerId)drag=null;
+ });
+ canvas.addEventListener('keydown',event=>{
+  const delta={ArrowLeft:[-16,0],ArrowRight:[16,0],ArrowUp:[0,12],ArrowDown:[0,-12]}[event.key];
+  if(!delta)return;
+  event.preventDefault();event.stopPropagation();turn(...delta);
+ });
+ return function draw(appearance){
+  if(appearance!==lastAppearance){
+   if(model)scene.remove(model);
+   lastAppearance=appearance;
+   model=makeCarModel(appearance);scene.add(model);
+   const bounds=new T.Box3().setFromObject(model,true),size=bounds.getSize(new T.Vector3());
+   bounds.getCenter(target);
+   const radius=Math.hypot(size.x,size.z)/2,halfHeight=size.y/2;
+   const maxVertical=radius*Math.sin(maxPitch)+halfHeight*Math.cos(maxPitch);
+   fit=Math.max(radius/(canvas.width/canvas.height),maxVertical)*1.09;
+   deck.scale.setScalar(radius*.71);
+  }
+  render();
  };
 }
 
