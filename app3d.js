@@ -1,12 +1,12 @@
 import {paintTerrain,sculptTerrain,legacyTerrainWater,terrainHasWater,terrainHeight} from './terrain3d.js?v=20261201f';
-import {createCarTemplate} from './car-templates3d.js?v=20261204c';
+import {createCarTemplate} from './car-templates3d.js?v=20261204d';
 import {createTerrainView} from './terrain-view3d.js?v=20261201f';
 import {createCarAudio} from './car-audio3d.js?v=20261119g';
 import {alignRoadEndpoints,courseStart,nearestRoad,roadTerrainConflicts} from './road3d.js?v=20261202a';
 import {createRoadView} from './road-model3d.js?v=20261204a';
 import {createRoadEditor} from './road-ui3d.js?v=20261203a';
-import {createCarPreview,createLapGateView,makeCarModel,makeDriverView,updateCarModel,makeRaceGateModel,updateRaceGateModel,updateRaceGateNumber,makeTrafficSignal,updateTrafficSignal} from './race-model3d.js?v=20261204c';
-import {CAR_BODY_STYLES,CAR_PAINTS,CAR_TIRE_SIZES,CAR_TIRE_STYLES,CAR_TUNING,DEFAULT_CAR_APPEARANCE,DEFAULT_CAR_TUNING,DEFAULT_SIGNAL_GREEN,SIGNAL_GREEN_TIMES,carDimensions,carTireAppearance,carTurnRadius,RACE_LAP_OPTIONS,fitRaceGate,orderedRaceGates,turnRaceGate,updateRoadGateWidths} from './race3d.js?v=20261204c';
+import {createCarPreview,createLapGateView,disposeCarModel,makeCarModel,makeDriverView,updateCarModel,makeRaceGateModel,updateRaceGateModel,updateRaceGateNumber,makeTrafficSignal,updateTrafficSignal} from './race-model3d.js?v=20261204d';
+import {CAR_BODY_STYLES,CAR_PAINTS,CAR_TIRE_SIZES,CAR_TIRE_STYLES,CAR_TUNING,DEFAULT_CAR_APPEARANCE,DEFAULT_CAR_TUNING,DEFAULT_SIGNAL_GREEN,SIGNAL_GREEN_TIMES,carDimensions,carTireAppearance,carTurnRadius,RACE_LAP_OPTIONS,fitRaceGate,orderedRaceGates,turnRaceGate,updateRoadGateWidths} from './race3d.js?v=20261204d';
 import {assemblyCandidate,assemblyCopies,saveAssembly,temporarySpawn} from './assembly3d.js?v=20261201a';
 import {createSupplyUI,createSupplyView} from './supply-ui3d.js?v=20261201k';
 import {FURNITURE_PRESETS,configureFurniture,isFurniture} from './furniture3d.js?v=20261119d';
@@ -18,7 +18,7 @@ import {createPlayerRulesUI} from './player-rules-ui3d.js?v=20261201k';
 import {fencePresetKey,floorPresetKey,FLOOR_PRESETS,configureBuildingPart,FENCE_PRESETS,RAMP_PRESETS,ROOF_PRESETS} from './architecture3d.js?v=20261119o';
 import {makeHalfFloorGeometries,makeDiagonalWallGeometry,makeCornerRampGeometry,makeFenceModel,fenceGeometry,makeRoofSlopeGeometry,makeGableGeometry} from './architecture-model3d.js?v=20261119d';
 import {createChoiceControl,enhanceChoiceControl} from './choices3d.js?v=20261201k';
-import {groupSteps,groupCandidate,commitGroup,copyGroupNearby} from './group-edit3d.js?v=20261204c';
+import {groupSteps,groupCandidate,commitGroup,copyGroupNearby} from './group-edit3d.js?v=20261204d';
 import {initializeCharacterDefaults,synchronizeCharacterDefaults,inheritNewCharacter} from './character-defaults3d.js?v=20261119d';
 import {nearbyActor,trade,companionsAt} from './actor3d.js?v=20261119d';
 import {giveAllyGun,giftableGun,recruitTarget,allyAttackDistance} from './ally3d.js?v=20261119d';
@@ -49,12 +49,12 @@ import {LIMITS,DESTRUCTIBLE_TYPES} from './weapons3d.js?v=20261119d';
 import {rotatePiece,BUILD_TYPES,placement,GRID_PARTS,snapEditorPiece,topAt,editorPlacementReason,editorPlacementBlocker,blockPlacement} from './building3d.js?v=20261127o';
 import {createToolsUI} from './tools3d.js?v=20261201k';
 import * as T from './vendor/three.module.min.js';
-import {enemyWeapon,PARTS,BEHAVIORS,clamp,part,fresh3D,validate3D,create3D,step3D,solids,conditionMet,nearbyChair} from './engine3d.js?v=20261204c';
+import {enemyWeapon,PARTS,BEHAVIORS,clamp,part,fresh3D,validate3D,create3D,step3D,solids,conditionMet,nearbyChair} from './engine3d.js?v=20261204d';
 import {TOWN_PARTS,addTownStroke,configureTownPart,fitTownPart,isTownLotKind,refitTownParts,townLots,townPlacementReason,townRoadEntrances} from './town3d.js?v=20261201d';
 import {createTownView,makeTownModel} from './town-model3d.js?v=20261204a';
 import {advanceTownPreview,refreshTownPreview,townRaceRank} from './town-traffic3d.js?v=20261204b';
 import {installTownUI,renderRivalSettings} from './town-ui3d.js?v=20261204b';
-import {createWorkshop,confirmReplace} from './workshop3d.js?v=20261204c';
+import {createWorkshop,confirmReplace} from './workshop3d.js?v=20261204d';
 document.querySelectorAll('.setting-choices').forEach(enhanceChoiceControl);
 const $=s=>document.querySelector(s),view=$('#viewport');
 const seatButton=$('#use-seat3');
@@ -912,7 +912,7 @@ function positionCarCamera(){
  const car=mode==='play'?game.car:null,position=car?game.player:courseStart(project);
  if(project.carAppearance!==carLook){
   carLook=project.carAppearance;
-  scene.remove(carMesh);carMesh=makeCarModel(carLook);scene.add(carMesh);
+  scene.remove(carMesh);disposeCarModel(carMesh);carMesh=makeCarModel(carLook);scene.add(carMesh);
  }
  const firstPerson=!!car&&perspective==='fps',bike=carLook?.body==='bike';
  carMesh.visible=!commonPreview&&!firstPerson;playerMesh.visible=gun.visible=false;

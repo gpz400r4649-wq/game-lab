@@ -15,10 +15,10 @@ export function carTireAppearance(appearance,axle){
   style:appearance[axle+'TireStyle']??appearance.tireStyle??'street'};
 }
 const VEHICLE_DIMENSIONS={
- compact:{width:1.7,height:1.5,length:4,wheelbase:2.55},
- sport:{width:1.85,height:1.3,length:4.55,wheelbase:2.45},
+ compact:{width:1.79,height:1.46,length:4.375,wheelbase:2.64},
+ sport:{width:1.735,height:1.235,length:3.915,wheelbase:2.31},
  formula:{width:1.9,height:1,length:5.3,wheelbase:3.4},
- pickup:{width:1.9,height:1.85,length:5.3,wheelbase:3.1},
+ pickup:{width:1.855,height:1.8,length:5.34,wheelbase:3.085},
  truck:{width:2.5,height:3.5,length:8,wheelbase:5.2},
  bulldozer:{width:3.3,height:3.2,length:5.4,wheelbase:3},
  tank:{width:3.5,height:2.5,length:7.2,wheelbase:4.6},

@@ -369,12 +369,18 @@ test('走っているときにドリフトを押して曲がると横すべり�
 
 test('車種のおおきさは見た目と壁・柵の当たり判定に反映される',()=>{
  const base=fresh3D('car'),paint='#7563db',wall=part('wall',0,0);
+ const referenceSizes={compact:[4.375,1.79,1.46,2.64],sport:[3.915,1.735,1.235,2.31],pickup:[5.34,1.855,1.8,3.085]};
  for(const body of Object.keys(CAR_BODY_STYLES)){
   const look={body,paint,size:'vehicle'},dims=carDimensions(look);
   const model=makeCarModel(look),bounds=new Box3().setFromObject(model,true),size=bounds.getSize(new Vector3());
   assert.ok(Math.abs(size.x-dims.width)<.001&&Math.abs(size.y-dims.height)<.001&&Math.abs(size.z-dims.length)<.001,body);
   assert.ok(Math.abs(bounds.min.y)<.001,body);
   assert.deepEqual(model.scale.toArray(),[1,1,1]);
+  if(referenceSizes[body]){
+   assert.deepEqual([dims.length,dims.width,dims.height,dims.wheelbase],referenceSizes[body]);
+   const front=model.userData.wheels.find(wheel=>wheel.front),rear=model.userData.wheels.find(wheel=>!wheel.front);
+   assert.ok(Math.abs(rear.steering.position.z-front.steering.position.z-dims.wheelbase)<.001,body);
+  }
   updateCarModel(model,{steering:.32,wheelAngle:1});
   for(const {steering,wheel,front} of model.userData.wheels){
    const tread=wheel.children[0];
