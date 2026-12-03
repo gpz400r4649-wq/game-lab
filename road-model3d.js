@@ -11,6 +11,7 @@ const paving=new T.MeshStandardMaterial({color:0xb6b3ad,roughness:.95,side:T.Dou
 const barrierMaterials={mini:0xd26755,highway:0xb3b9bf,guardrail:0x94a6b8};
 for(const [kind,color] of Object.entries(barrierMaterials))barrierMaterials[kind]=new T.MeshStandardMaterial({color,roughness:.8,side:T.DoubleSide});
 const draftSurface=new T.MeshStandardMaterial({color:0x404c6f,roughness:.95,side:T.DoubleSide});
+const bridgePreview=new T.MeshBasicMaterial({color:0x36bbf0,transparent:true,opacity:.76,depthWrite:false,side:T.DoubleSide});
 const pegShape=new T.SphereGeometry(.65,12,8),pegMaterial=new T.MeshBasicMaterial({color:0xa88bff,depthTest:false}),pickedMaterial=new T.MeshBasicMaterial({color:0xffde88,depthTest:false});
 
 function signalSupportSite({center,signals},half,footprint){
@@ -36,9 +37,9 @@ function signalSupportSite({center,signals},half,footprint){
  return null;
 }
 
-function roadMesh(road,half,preview,openings,path,ownOpenings=openings,terrain,water){
+function roadMesh(road,half,preview,openings,path,ownOpenings=openings,terrain,water,bridgeFrom=null){
  const group=new T.Group();
- const pavement=[],borders=[],streetLine=[],raceLine=[],barriers={mini:[],highway:[],guardrail:[]},walk=[];
+ const pavement=[],borders=[],streetLine=[],raceLine=[],barriers={mini:[],highway:[],guardrail:[]},walk=[],bridges=[];
  const at=(point,offset,height)=>{
   if(point.from){
    const {from,to,t}=point;
@@ -92,6 +93,10 @@ function roadMesh(road,half,preview,openings,path,ownOpenings=openings,terrain,w
   const deckRuns=bridgeRuns(terrain,a,b,water);
   strip(pavement,a,b,left,right,height);
   for(const [deckStart,deckEnd] of deckRuns){
+   if(bridgeFrom&&b.incomingSegment>=bridgeFrom.first&&b.incomingSegment<=bridgeFrom.last){
+    const band=point=>radius(point)*.78;
+    strip(bridges,blend(a,b,deckStart),blend(a,b,deckEnd),point=>-band(point),band,height+.075);
+   }
    for(const offset of [left,right]){
     for(const [openStart,openEnd] of visibleRuns(a,b,offset,i)){
      const start=Math.max(deckStart,openStart),end=Math.min(deckEnd,openEnd);
@@ -149,6 +154,13 @@ function roadMesh(road,half,preview,openings,path,ownOpenings=openings,terrain,w
   if(role)mesh.userData[role]=true;
   group.add(mesh);
  }
+ if(bridges.length){
+  const geometry=new T.BufferGeometry();
+  geometry.setAttribute('position',new T.Float32BufferAttribute(bridges,3));
+  const overlay=new T.Mesh(geometry,bridgePreview);
+  overlay.name='road-bridge-preview';overlay.renderOrder=3;group.add(overlay);
+ }
+ group.userData.hasBridgePreview=bridges.length>0;
  return group;
 }
 
@@ -261,8 +273,8 @@ export function createRoadView(scene){
     dot.position.set(site.x,(site.y??point?.y??0)+.25,site.z);dot.material=active?activeMaterial:snapMaterial;dot.scale.setScalar(active?1.7:1);
    }
   },
-  showDraft(road,selected=-1,transient=false){
-   const key=JSON.stringify([road,transient]);
+  showDraft(road,selected=-1,transient=false,bridgeFrom=null){
+   const key=JSON.stringify([road,transient,bridgeFrom]);
    if(key!==draftStamp){
     clear(draft);draftId=road?.id||null;draftStamp=key;
     const context=transient?null:showSaved(road);
@@ -270,11 +282,12 @@ export function createRoadView(scene){
      const sections=context?.sections??createRoadSectionQuery([...roads.filter(saved=>saved.id!==draftId),road],road);
      const openings=context?.openings??previewOpenings();
      const ownOpenings=transient?createRoadOpenings([road],half,sections):openings;
-     draft.add(roadMesh(road,half,true,openings,sections(road),ownOpenings,terrain,water));
+     draft.add(roadMesh(road,half,true,openings,sections(road),ownOpenings,terrain,water,bridgeFrom));
      road.points.forEach((point,index)=>{const peg=new T.Mesh(pegShape,pegMaterial);peg.position.set(point.x,(point.y||0)+.34,point.z);peg.userData.roadHandle=index;peg.renderOrder=6;draft.add(peg);});
     }
    }
    for(const peg of draft.children)if(Number.isInteger(peg.userData.roadHandle))peg.material=peg.userData.roadHandle===selected?pickedMaterial:pegMaterial;
+   return draft.children[0]?.userData.hasBridgePreview===true;
   }
  };
 }

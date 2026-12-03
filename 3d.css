@@ -755,6 +755,12 @@ main.range-editing #city-build3 { display:none; }
 .road-drawing-panel .road-height-tools { flex-wrap:nowrap; padding-inline:0; }
 .road-drawing-panel .road-height-tools > span { white-space:nowrap; }
 .road-drawing-panel .road-editor-hint { white-space:nowrap; }
+.road-drawing-panel .road-tools-top { grid-template-columns:minmax(0,1fr) auto auto; }
+.road-tools-top:not(:has(.road-preview-legend:not([hidden]))) { grid-template-columns:minmax(0,1fr) auto; }
+.road-preview-legend { display:flex; flex-wrap:wrap; gap:4px; align-self:center; font-size:11px; font-weight:700; }
+.road-preview-legend span { padding:4px 6px; border-radius:5px; white-space:nowrap; }
+.road-preview-cut { color:#772e37; background:#f9e2e7; }
+.road-preview-bridge { color:#164f72; background:#daf1fd; }
 .road-height-tools { display:flex; flex-wrap:wrap; align-items:center; gap:4px; padding-inline:4px; font-size:11px; }
 .road-editor-hint { align-self:center; padding-inline:4px; font-size:11px; color:#53637b; }
 #town-traffic3 { width:min(620px,calc(100vw - 22px)); }

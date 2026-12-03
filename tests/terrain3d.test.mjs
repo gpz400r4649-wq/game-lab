@@ -58,6 +58,24 @@ test('高い地面だけを車道と歩道の高さに合わせて削り、他�
  }
 });
 
+test('道路のプレビューでは、指定した区間のうち橋になるところだけが青くなる',()=>{
+ const p=fresh3D('car');
+ const road={id:'draft-bridge',width:8,closed:false,points:[{x:-32,y:10,z:0},{x:0,y:10,z:0},{x:32,y:10,z:0}]};
+ const scene=new Scene(),view=createRoadView(scene);
+ view.sync([],120);
+ assert.equal(view.showDraft(road,-1,true,{first:1,last:1}),true);
+ const geometry=scene.getObjectByName('road-bridge-preview').geometry;
+ const positions=geometry.getAttribute('position');
+ for(let i=0;i<positions.count;i++)assert.ok(positions.getX(i)>=-.01);
+ p.terrain={};
+ for(let x=0;x<=4;x++)for(let z=-1;z<=1;z++)p.terrain[x+','+z]=10;
+ view.sync([],120,[],p.terrain);
+ assert.equal(view.showDraft(road,-1,true,{first:1,last:1}),false);
+ assert.equal(view.showDraft(road,-1,true,{first:0,last:0}),true);
+ view.showDraft(null);
+ assert.equal(scene.getObjectByName('road-bridge-preview'),undefined);
+});
+
 test('ほった谷を走れ、水を入れた場所だけ水面ができる',()=>{
  const p=fresh3D('car');p.terrain={'0,0':-3,'3,0':-3};p.water={'3,0':1};
  assert.equal(terrainHasWater(p.terrain,undefined,0,0),true);
