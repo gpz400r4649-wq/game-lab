@@ -171,7 +171,7 @@ export function createTownTraffic(project,networkOverride){
    const back=pathInfo(townRoute(network,target,source,taken+i));
    const wait=taken+i>=townParkingCapacity(target)&&fleet.arrival==='park';
    const startAt=fleet.delay+i*fleet.interval+(auto?(autoDepartures.get(target.id)||0)*6:0);
-   cars.push(vehicle(out,{sourceId:source.id,out,back,outStops:signalStops(out,signals),backStops:back?signalStops(back,signals):[],
+   cars.push(vehicle(out,{sourceId:source.id,targetId:target.id,fleetIndex:i,departureDelay:startAt,initiallyBlocked:wait,out,back,outStops:signalStops(out,signals),backStops:back?signalStops(back,signals):[],
     phase:wait?'parked':'queued',startAt,limit:fleet.speed/3.6,arrival:fleet.arrival,parkedAtSource:true}));
    if(auto)autoDepartures.set(target.id,(autoDepartures.get(target.id)||0)+1);
   }
@@ -183,6 +183,35 @@ export function createTownTraffic(project,networkOverride){
   rivals.push(vehicle(path,{speedFactor:rival.speed,corner:rival.corner,rival:true,startAt:.18+index*.7,laps:0,finishedAt:null}));
  }
  return {cars,rivals};
+}
+
+function equalPath(a,b){
+ if(!a||!b)return a===b;
+ return a.points.length===b.points.length&&a.points.every((point,index)=>near(point,b.points[index]));
+}
+
+export function refreshTownPreview(preview,project){
+ const next=createTownTraffic({...project,rivals:[]});
+ const previous=new Map((preview.town?.cars||[]).map(car=>[car.sourceId+':'+car.fleetIndex,car]));
+ next.cars=next.cars.map(car=>{
+  const saved=previous.get(car.sourceId+':'+car.fleetIndex);
+  if(saved&&saved.targetId===car.targetId&&saved.departureDelay===car.departureDelay&&saved.limit===car.limit&&
+   saved.arrival===car.arrival&&saved.initiallyBlocked===car.initiallyBlocked&&equalPath(saved.out,car.out)&&equalPath(saved.back,car.back)){
+   saved.outStops=car.outStops;saved.backStops=car.backStops;
+   return saved;
+  }
+  car.startAt+=preview.time;
+  return car;
+ });
+ preview.town=next;
+ preview.signalGreen=project.signalGreen;
+}
+
+export function advanceTownPreview(preview,dt,rate){
+ for(let step=0;step<rate;step++){
+  preview.time+=dt;
+  stepTownTraffic(preview,dt,{observe:true});
+ }
 }
 
 function setLeg(car,phase,path,waitUntil){

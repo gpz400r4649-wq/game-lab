@@ -1,5 +1,5 @@
 import {paintTerrain,sculptTerrain,legacyTerrainWater,terrainHasWater,terrainHeight} from './terrain3d.js?v=20261201f';
-import {createCarTemplate} from './car-templates3d.js?v=20261204a';
+import {createCarTemplate} from './car-templates3d.js?v=20261204b';
 import {createTerrainView} from './terrain-view3d.js?v=20261201f';
 import {createCarAudio} from './car-audio3d.js?v=20261119g';
 import {alignRoadEndpoints,courseStart,nearestRoad,roadTerrainConflicts} from './road3d.js?v=20261202a';
@@ -18,7 +18,7 @@ import {createPlayerRulesUI} from './player-rules-ui3d.js?v=20261201k';
 import {fencePresetKey,floorPresetKey,FLOOR_PRESETS,configureBuildingPart,FENCE_PRESETS,RAMP_PRESETS,ROOF_PRESETS} from './architecture3d.js?v=20261119o';
 import {makeHalfFloorGeometries,makeDiagonalWallGeometry,makeCornerRampGeometry,makeFenceModel,fenceGeometry,makeRoofSlopeGeometry,makeGableGeometry} from './architecture-model3d.js?v=20261119d';
 import {createChoiceControl,enhanceChoiceControl} from './choices3d.js?v=20261201k';
-import {groupSteps,groupCandidate,commitGroup,copyGroupNearby} from './group-edit3d.js?v=20261204a';
+import {groupSteps,groupCandidate,commitGroup,copyGroupNearby} from './group-edit3d.js?v=20261204b';
 import {initializeCharacterDefaults,synchronizeCharacterDefaults,inheritNewCharacter} from './character-defaults3d.js?v=20261119d';
 import {nearbyActor,trade,companionsAt} from './actor3d.js?v=20261119d';
 import {giveAllyGun,giftableGun,recruitTarget,allyAttackDistance} from './ally3d.js?v=20261119d';
@@ -49,12 +49,12 @@ import {LIMITS,DESTRUCTIBLE_TYPES} from './weapons3d.js?v=20261119d';
 import {rotatePiece,BUILD_TYPES,placement,GRID_PARTS,snapEditorPiece,topAt,editorPlacementReason,editorPlacementBlocker,blockPlacement} from './building3d.js?v=20261127o';
 import {createToolsUI} from './tools3d.js?v=20261201k';
 import * as T from './vendor/three.module.min.js';
-import {enemyWeapon,PARTS,BEHAVIORS,clamp,part,fresh3D,validate3D,create3D,step3D,solids,conditionMet,nearbyChair} from './engine3d.js?v=20261204a';
+import {enemyWeapon,PARTS,BEHAVIORS,clamp,part,fresh3D,validate3D,create3D,step3D,solids,conditionMet,nearbyChair} from './engine3d.js?v=20261204b';
 import {TOWN_PARTS,addTownStroke,configureTownPart,fitTownPart,isTownLotKind,refitTownParts,townLots,townPlacementReason,townRoadEntrances} from './town3d.js?v=20261201d';
 import {createTownView,makeTownModel} from './town-model3d.js?v=20261204a';
-import {stepTownTraffic,townRaceRank} from './town-traffic3d.js?v=20261204a';
-import {installTownUI,renderRivalSettings} from './town-ui3d.js?v=20261204a';
-import {createWorkshop,confirmReplace} from './workshop3d.js?v=20261204a';
+import {advanceTownPreview,refreshTownPreview,townRaceRank} from './town-traffic3d.js?v=20261204b';
+import {installTownUI,renderRivalSettings} from './town-ui3d.js?v=20261204b';
+import {createWorkshop,confirmReplace} from './workshop3d.js?v=20261204b';
 document.querySelectorAll('.setting-choices').forEach(enhanceChoiceControl);
 const $=s=>document.querySelector(s),view=$('#viewport');
 const seatButton=$('#use-seat3');
@@ -79,6 +79,7 @@ const carControls=carTemplate?createCarControls({
 }):null;
 let carCameraReturning=false;
 let townObserving=false,followedTownCar=null;
+let townPreview=null,townRate=0,townPreviewKey=null,townPreviewDirty=true;
 let driftHeld=false;
 const driftButton=$('#car-drift3');
 const resetDrift=carTemplate?bindHeldButton(driftButton,()=>{driftHeld=true;},()=>{driftHeld=false;}):()=>{};
@@ -299,7 +300,7 @@ function partModel(o){let mesh=new T.Group();
    box(mesh,materials.dark,0,.06,0,o.w,.12,o.d);box(mesh,materials.bounce,0,.2,0,o.w*.9,.14,o.d*.9);box(mesh,materials.white,0,.29,0,.16,.04,.8);box(mesh,materials.white,0,.29,-.3,.6,.04,.16);
   }
 if(isBatchedStructure(o))structureRenderer.mark(mesh);return mesh;}
-function rebuild(){lotsDirty=true;synchronizeCharacterDefaults(project);updateWorld();roadView?.sync(project.roads,worldHalf(project),townRoadEntrances(project.objects,project.roads),project.terrain,project.water);if(mode==='edit')roadView?.updateSignals(0,project.signalGreen);roadEditor?.refresh();townUI?.refresh();const start=courseStart(project);spawnMark.position.set(start.x,start.y+(project.roads?.length ? .065 : .015),start.z);
+function rebuild(){lotsDirty=true;synchronizeCharacterDefaults(project);updateWorld();roadView?.sync(project.roads,worldHalf(project),townRoadEntrances(project.objects,project.roads),project.terrain,project.water);if(mode==='edit')roadView?.updateSignals(townPreview?.time??0,project.signalGreen);roadEditor?.refresh();townUI?.refresh();const start=courseStart(project);spawnMark.position.set(start.x,start.y+(project.roads?.length ? .065 : .015),start.z);
  cyclingPickups.clear();objectsGroup.clear();meshes.clear();const objects=mode==='play'?[...game.objects,...game.drops]:commonPreview?[commonPreview]:project.objects;
  for(const o of objects){const mesh=partModel(o);mesh.position.set(o.x,o.y,o.z);mesh.visible=mode!=='play'||(!o.hidden&&!o.collected);mesh.userData.id=o.id;objectsGroup.add(mesh);meshes.set(o.id,mesh);}
  if(carTemplate)orderedRaceGates(objects).forEach((gate,index)=>updateRaceGateNumber(meshes.get(gate.id),index+1));
@@ -314,7 +315,7 @@ function flushSave(){
  try{localStorage.setItem(KEY,stringifyStoredProject(project));setReadingText($('#saved3'),'✓ このブラウザに保存しました');}
  catch{setReadingText($('#saved3'),'保存できません。ファイルに保存してください');}
 }
-function save(){synchronizeCharacterDefaults(project);if(!restoringHistory)editHistory.record(project);syncHistoryButtons();if(checkCarStartup)return;clearTimeout(saveTimer);setReadingText($('#saved3'),'保存中…');saveTimer=setTimeout(flushSave,250);}
+function save(){townPreviewDirty=true;synchronizeCharacterDefaults(project);if(!restoringHistory)editHistory.record(project);syncHistoryButtons();if(checkCarStartup)return;clearTimeout(saveTimer);setReadingText($('#saved3'),'保存中…');saveTimer=setTimeout(flushSave,250);}
 window.addEventListener('pagehide',flushSave);
 function field(parent,name,value,min,max,step,fn){
  const l=document.createElement('label');l.className='field';const s=document.createElement('span');setReadingText(s,name);const input=document.createElement('input');input.setAttribute('aria-label',name);
@@ -476,7 +477,7 @@ function restoreHistory(direction){
  toast(direction==='undo'?'ひとつ前にもどしたよ':'もどした編集をやりなおしたよ');
 }
 $('#undo3').onclick=()=>restoreHistory('undo');$('#redo3').onclick=()=>restoreHistory('redo');syncHistoryButtons();
-$('#edit3').onclick=()=>setMode('edit');$('#play3').onclick=()=>setMode('play');$('#retry3').onclick=()=>setMode('play',{spawn:testSpawn,observe:townObserving});function setPerspective(value){perspective=value;$('#tps3').classList.toggle('active',value==='tps');$('#fps3').classList.toggle('active',value==='fps');if(mode==='play')setReadingText($('#mode3'),value==='fps'?'自分の目で見る世界':'うしろから見る世界');}$('#tps3').onclick=()=>setPerspective('tps');$('#fps3').onclick=()=>setPerspective('fps');$('#reset-camera').onclick=()=>{if(mode==='play'&&!townObserving){yaw=0;pitch=DEFAULT_PLAY_PITCH;}else if(commonPreview){editYaw=0;editPitch=1.4;editDistance=38;editTarget.set(commonPreview.x,commonPreview.y,commonPreview.z);}else{const start=courseStart(project);editYaw=.55;editPitch=.7;editDistance=30;editTarget.set(start.x,start.y,start.z);}};
+$('#edit3').onclick=()=>setMode('edit');$('#play3').onclick=()=>setMode('play');$('#retry3').onclick=()=>{if(townObserving)startTownPreview();setMode('play',{spawn:testSpawn,observe:townObserving});};function setPerspective(value){perspective=value;$('#tps3').classList.toggle('active',value==='tps');$('#fps3').classList.toggle('active',value==='fps');if(mode==='play')setReadingText($('#mode3'),value==='fps'?'自分の目で見る世界':'うしろから見る世界');}$('#tps3').onclick=()=>setPerspective('tps');$('#fps3').onclick=()=>setPerspective('fps');$('#reset-camera').onclick=()=>{if(mode==='play'&&!townObserving){yaw=0;pitch=DEFAULT_PLAY_PITCH;}else if(commonPreview){editYaw=0;editPitch=1.4;editDistance=38;editTarget.set(commonPreview.x,commonPreview.y,commonPreview.z);}else{const start=courseStart(project);editYaw=.55;editPitch=.7;editDistance=30;editTarget.set(start.x,start.y,start.z);}};
 const ray=new T.Raycaster(),pointer=new T.Vector2();ray.layers.enable(1);function hits(event,objects){const r=renderer.domElement.getBoundingClientRect();pointer.set((event.clientX-r.left)/r.width*2-1,-(event.clientY-r.top)/r.height*2+1);ray.setFromCamera(pointer,camera);return ray.intersectObjects(objects,true);}function objectId(object){while(object&&!object.userData.id)object=object.parent;return object?.userData.id;}
 const surface=renderer.domElement;
 let placementLook=false,placementUIStamp='';
@@ -883,7 +884,7 @@ bindGameAction(seatButton,()=>seatPressed=true);
 const editorNavigation=createEditorNavigation($('#editor-nav3'),()=>surface.focus({preventScroll:true}));resetEditorNavigation=()=>editorNavigation.reset();
 const joystick=$('#stick3');function joystickMove(e){const r=joystick.getBoundingClientRect();let x=(e.clientX-r.left-r.width/2)/36,z=(e.clientY-r.top-r.height/2)/36,l=Math.hypot(x,z);if(l>1){x/=l;z/=l;}stick={x,z};$('#stick3 .edit-stick-thumb').style.transform=`translate(${x*24}px,${z*24}px)`;}joystick.onpointerdown=e=>{e.preventDefault();if(joystickPointer!==null)return;joystickPointer=e.pointerId;joystick.setPointerCapture(e.pointerId);joystickMove(e);};joystick.onpointermove=e=>{if(joystickPointer===e.pointerId)joystickMove(e);};joystick.onpointerup=joystick.onpointercancel=joystick.onlostpointercapture=e=>{if(joystickPointer!==e.pointerId)return;joystickPointer=null;stick={x:0,z:0};$('#stick3 .edit-stick-thumb').style.transform='';};resetFire=bindHeldButton($('#fire3'),()=>{fireHeld=true;firePressed=true;},()=>fireHeld=false);$('#jump3').onpointerdown=e=>{e.preventDefault();jumpPressed=true;};
 function openDialog(id){if(mode==='play')setMode('edit');$(id).showModal();}$('#help3').onclick=()=>openDialog(carTemplate?'#car-help-dialog3':'#help-dialog3');$('#files3').onclick=()=>openDialog('#files-dialog3');document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());$('#export3').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(project,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=(project.title.replace(/[<>:"/\\|?*]/g,'_')||'3Dゲーム')+'.3d.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);toast('3D作品を保存しました');};
-function loadProject(p){resetGroupSelection();initializeCharacterDefaults(p,part);project=upgradeRoadConnections(p);workshop.palette();selected=null;$('#title3').value=p.title;const start=courseStart(project);editTarget.set(start.x,start.y,start.z);editDistance=30;spawnMark.position.set(start.x,start.y+(project.roads?.length ? .065 : .015),start.z);save();setMode('edit',{resumeHere:false});objectList();inspector();weaponFields();}
+function loadProject(p){townPreview=null;townRate=0;resetGroupSelection();initializeCharacterDefaults(p,part);project=upgradeRoadConnections(p);workshop.palette();selected=null;$('#title3').value=p.title;const start=courseStart(project);editTarget.set(start.x,start.y,start.z);editDistance=30;spawnMark.position.set(start.x,start.y+(project.roads?.length ? .065 : .015),start.z);save();setMode('edit',{resumeHere:false});objectList();inspector();weaponFields();}
 $('#import3').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{if(f.size>MAX_PROJECT_BYTES)throw Error('ファイルが大きすぎます');const p=validate3D(JSON.parse(await f.text()));if((p.template==='car')!==carTemplate)throw Error(p.template==='car'?'くるまのさくひんは、くるま版でよみこもう':'ひとのさくひんは、ひとのゲームでよみこもう');if(await confirmReplace('今の3D作品を、読み込んだ作品に置き換えます。')){loadProject(p);$('#files-dialog3').close();toast('3D作品を読み込みました');}}catch(err){toast(err instanceof SyntaxError?'作品を読み込めませんでした':err.message);}finally{e.target.value='';}};$('#new3').onclick=async()=>{if(carTemplate){$('#car-land-start3').showModal();return;}if(await confirmReplace('今の3D作品をまっさらなステージに置き換えますか？ 必要なら先にファイルに保存してください。'))loadProject(fresh3D(carTemplate?'car':undefined));};
 function positionCarCamera(){
  if(townObserving){
@@ -1097,8 +1098,27 @@ function followTownCar(vehicle){
 function syncTownWatch(){
  $('.stage-toolbar').classList.toggle('is-observing',townObserving);
  $('#town-watch3').classList.toggle('active',townObserving);
- $('#town-watch-controls3').hidden=$('#town-watch-info3').hidden=!townObserving;
+ const controls=$('#town-watch-controls3'),timeTools=$('#town-time3');
+ controls.hidden=!townObserving;
+ $('#town-watch-info3').hidden=!townObserving&&!(mode==='edit'&&townPreview);
+ timeTools.hidden=!carTemplate||mode==='play'&&!townObserving;
+ if(townObserving){
+  if(timeTools.parentElement!==controls)controls.prepend(timeTools);
+ }else if(timeTools.parentElement!==$('#edit-secondary-row3'))$('#edit-history3').before(timeTools);
+ for(const button of timeTools.querySelectorAll('[data-town-rate]')){
+  const active=Number(button.dataset.townRate)===townRate;
+  button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));
+ }
  spawnMark.visible=!townObserving;
+}
+function startTownPreview(){
+ followTownCar(null);
+ townPreview={time:0,town:null,signalGreen:project.signalGreen};
+ townPreviewKey=null;townPreviewDirty=true;
+}
+function setTownRate(value){
+ if(!townPreview)startTownPreview();
+ townRate=value;syncTownWatch();
 }
 if(carTemplate){
  const watch=$('#town-watch3'),signals=$('#town-signal-dialog3');
@@ -1111,20 +1131,21 @@ if(carTemplate){
  choices.onchange=()=>{
   project.signalGreen=Number(choices.value);save();
   if(townObserving){
-   followTownCar(null);
-   game=create3D(project);
-   townView.sync([]);
-   $('#town-watch-signal3').textContent='あお '+game.signalGreen+'びょう';
-  }else roadView.updateSignals(0,project.signalGreen);
+   startTownPreview();townView.sync([]);
+   $('#town-watch-signal3').textContent='あお '+project.signalGreen+'びょう';
+  }else roadView.updateSignals(townPreview?.time??0,project.signalGreen);
  };
  watch.hidden=$('#town-signal-open3').hidden=false;
  watch.onclick=()=>{
   if(townObserving)return;
+  if(!townPreview)setTownRate(1);
   $('#town-watch-signal3').textContent='あお '+(project.signalGreen??DEFAULT_SIGNAL_GREEN)+'びょう';
   setMode('play',{observe:true});
  };
  $('#town-signal-open3').onclick=$('#town-watch-signal3').onclick=openSignals;
  bindGameAction($('#town-watch-unfollow3'),()=>followTownCar(null));
+ for(const button of document.querySelectorAll('[data-town-rate]'))button.onclick=()=>setTownRate(Number(button.dataset.townRate));
+ syncTownWatch();
 }
 function townCarAt(event){
  const stage=[objectsGroup,...groundMeshes(),...roadView.surfaces()];
@@ -1136,20 +1157,28 @@ function townCarAt(event){
  }
  return null;
 }
-function observeTownFrame(dt){
- const {cars}=game.town;
- const before=followedTownCar&&{x:followedTownCar.x,y:followedTownCar.y,z:followedTownCar.z};
- if(!$('#town-signal-dialog3').open){
-  game.time+=dt;
-  stepTownTraffic(game,dt,{observe:true});
+function updateTownPreview(dt){
+ if(!townPreview)return;
+ if(townPreviewDirty){
+  townPreviewDirty=false;
+  const parts=project.objects.filter(part=>part.type==='town');
+  const key=JSON.stringify([project.roads,parts]);
+  if(key!==townPreviewKey){
+   refreshTownPreview(townPreview,{...project,objects:parts});
+   townPreviewKey=key;
+   if(followedTownCar&&!townPreview.town.cars.includes(followedTownCar))followTownCar(null);
+  }
+  townPreview.signalGreen=project.signalGreen;
  }
+ const {cars}=townPreview.town;
+ const before=followedTownCar&&{x:followedTownCar.x,y:followedTownCar.y,z:followedTownCar.z};
+ if(!$('#town-signal-dialog3').open)advanceTownPreview(townPreview,dt,townRate);
  if(before){
   editTarget.x+=followedTownCar.x-before.x;
   editTarget.y+=followedTownCar.y-before.y;
   editTarget.z+=followedTownCar.z-before.z;
  }
- moveFreeCamera(dt);
- roadView.updateSignals(game.time,game.signalGreen);
+ roadView.updateSignals(townPreview.time,townPreview.signalGreen);
  townView.sync(cars);
  const info=$('#town-watch-info3');
  const active=cars.filter(car=>car.phase==='out'||car.phase==='back').length;
@@ -1157,10 +1186,11 @@ function observeTownFrame(dt){
   queued:'もうすぐ出発',out:'行き先へむかっている',waiting:'行き先にとうちゃく',
   back:'出発した場所へもどっている',parked:followedTownCar.parkedAtSource?'出発した場所にとまっている':'行き先にとまっている'
  }[followedTownCar.phase];
- const text=cars.length?`${Math.floor(game.time)}びょう · ${followed||'みちにいる車 '+active+'だい'}`:'出かける車がいないよ';
+ const time=Math.floor(townPreview.time)+'びょう';
+ const text=time+' · '+(cars.length?(followed||'みちにいる車 '+active+'だい'):'出かける車がいないよ');
  setReadingText(info,text);
 }
-function frame(time){const dt=lastTime?Math.min((time-lastTime)/1000,.033):0;lastTime=time;const w=view.clientWidth,h=view.clientHeight;const size=renderer.getSize(new T.Vector2());if(size.x!==w||size.y!==h){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}if(townObserving){observeTownFrame(dt);}else if(mode==='play'&&game.car){driveFrame(dt);}else if(mode==='play'){positionCamera();ray.setFromCamera(new T.Vector2(0,0),camera);const hit=ray.intersectObjects(objectsGroup.children,true).find(visibleHit),target=hit?hit.point:ray.ray.at(80,new T.Vector3()),origin=new T.Vector3(game.player.x,game.player.y+1.35,game.player.z),aim=target.clone().sub(origin).normalize(),buildPoint=buildTarget(),wasSeated=!!game.player.seated;if(!talkDialog.open)step3D(game,project,{x:stick.x+(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0),z:stick.z+(keys.has('s')||keys.has('arrowdown')?1:0)-(keys.has('w')||keys.has('arrowup')?1:0),allyCommand,yaw,aim,aimTarget:target,getShotOrigin:()=>{positionCamera();return worldGunMuzzle((perspective==='fps'?gun:carriedGun).children[0]);},buildPoint,buildRotation:toolsUI.getRotation(yaw),buildLevel:toolsUI.getLevel(),jump:jumpPressed,useDoor:doorPressed,useSeat:seatPressed,fire:fireHeld||firePressed||keys.has('f')},dt);if(!wasSeated&&game.player.seated)yaw=game.player.seated.yaw;allyCommand=null;jumpPressed=false;doorPressed=false;seatPressed=false;firePressed=false;syncGameMeshes();updateSeatButton();showAllyCommands();const door=game.state==='playing'?nearbyDoor(game,yaw):null;$('#use-door3').hidden=!door;if(door)setReadingText($('#use-door3'),isSlidingDoor(door)?(doorInteraction(door,game.player).open?'近くのふすまをしめる':'近くのふすまをあける'):(door.open?'ドアをしめる':'ドアをあける'));updateGhost(buildPoint);setReadingText($('#hp3'),game.player.maxHp>10?'♥ '+Math.max(0,game.player.hp)+' / '+game.player.maxHp:'♥'.repeat(Math.max(0,game.player.hp))+'♡'.repeat(game.player.maxHp-Math.max(0,game.player.hp)));setReadingText($('#score3'),`✦ ${game.stars}　⚿ ${game.keys}　得点 ${game.score}`);$('#lost3').hidden=game.state==='playing';setReadingText($('#result-title3'),game.state==='won'?'ステージクリア！':'もう一度チャレンジ！');setReadingText($('#result-note3'),game.state==='won'?'自分のルールで、ちゃんとゲームになったね！':'セーブポイントを置くと、途中からやり直せるよ。');}else{moveFreeCamera(dt);$('#hit-info3').hidden=true;positionCamera();refreshEditorPress();updateEditorGhost();effectPool.forEach(m=>m.visible=false);bulletPool.forEach(m=>m.visible=false);setReadingText($('#stats3'),`${worldSize(project)}m × ${worldSize(project)}m · ${project.objects.length} パーツ`);}const rangeEditing=mode==='edit'&&isLiveRangeEditing();updateAttackContext(rangeEditing);floorRangeView.update(rangeEditing,editedObject());rangeOverlay.material.depthTest=!rangeEditing;rangeOverlay.renderOrder=rangeEditing?1:0;playRanges.update(game,mode==='play',time);positionCamera();enemyMessages.update(game,mode==='play',playRanges.getTarget(),camera,time);animatePickupGuns(time);supplyView(mode==='play'?game?.supply:null);syncLapGates(mode==='play'&&!townObserving?game?.car?.laps:null,game?.state==='playing');renderer.render(scene,camera);requestAnimationFrame(frame);}
+function frame(time){const dt=lastTime?Math.min((time-lastTime)/1000,.033):0;lastTime=time;const w=view.clientWidth,h=view.clientHeight;const size=renderer.getSize(new T.Vector2());if(size.x!==w||size.y!==h){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}if(townObserving){updateTownPreview(dt);moveFreeCamera(dt);}else if(mode==='play'&&game.car){driveFrame(dt);}else if(mode==='play'){positionCamera();ray.setFromCamera(new T.Vector2(0,0),camera);const hit=ray.intersectObjects(objectsGroup.children,true).find(visibleHit),target=hit?hit.point:ray.ray.at(80,new T.Vector3()),origin=new T.Vector3(game.player.x,game.player.y+1.35,game.player.z),aim=target.clone().sub(origin).normalize(),buildPoint=buildTarget(),wasSeated=!!game.player.seated;if(!talkDialog.open)step3D(game,project,{x:stick.x+(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0),z:stick.z+(keys.has('s')||keys.has('arrowdown')?1:0)-(keys.has('w')||keys.has('arrowup')?1:0),allyCommand,yaw,aim,aimTarget:target,getShotOrigin:()=>{positionCamera();return worldGunMuzzle((perspective==='fps'?gun:carriedGun).children[0]);},buildPoint,buildRotation:toolsUI.getRotation(yaw),buildLevel:toolsUI.getLevel(),jump:jumpPressed,useDoor:doorPressed,useSeat:seatPressed,fire:fireHeld||firePressed||keys.has('f')},dt);if(!wasSeated&&game.player.seated)yaw=game.player.seated.yaw;allyCommand=null;jumpPressed=false;doorPressed=false;seatPressed=false;firePressed=false;syncGameMeshes();updateSeatButton();showAllyCommands();const door=game.state==='playing'?nearbyDoor(game,yaw):null;$('#use-door3').hidden=!door;if(door)setReadingText($('#use-door3'),isSlidingDoor(door)?(doorInteraction(door,game.player).open?'近くのふすまをしめる':'近くのふすまをあける'):(door.open?'ドアをしめる':'ドアをあける'));updateGhost(buildPoint);setReadingText($('#hp3'),game.player.maxHp>10?'♥ '+Math.max(0,game.player.hp)+' / '+game.player.maxHp:'♥'.repeat(Math.max(0,game.player.hp))+'♡'.repeat(game.player.maxHp-Math.max(0,game.player.hp)));setReadingText($('#score3'),`✦ ${game.stars}　⚿ ${game.keys}　得点 ${game.score}`);$('#lost3').hidden=game.state==='playing';setReadingText($('#result-title3'),game.state==='won'?'ステージクリア！':'もう一度チャレンジ！');setReadingText($('#result-note3'),game.state==='won'?'自分のルールで、ちゃんとゲームになったね！':'セーブポイントを置くと、途中からやり直せるよ。');}else{updateTownPreview(dt);moveFreeCamera(dt);$('#hit-info3').hidden=true;positionCamera();refreshEditorPress();updateEditorGhost();effectPool.forEach(m=>m.visible=false);bulletPool.forEach(m=>m.visible=false);setReadingText($('#stats3'),`${worldSize(project)}m × ${worldSize(project)}m · ${project.objects.length} パーツ`);}const rangeEditing=mode==='edit'&&isLiveRangeEditing();updateAttackContext(rangeEditing);floorRangeView.update(rangeEditing,editedObject());rangeOverlay.material.depthTest=!rangeEditing;rangeOverlay.renderOrder=rangeEditing?1:0;playRanges.update(game,mode==='play',time);positionCamera();enemyMessages.update(game,mode==='play',playRanges.getTarget(),camera,time);animatePickupGuns(time);supplyView(mode==='play'?game?.supply:null);syncLapGates(mode==='play'&&!townObserving?game?.car?.laps:null,game?.state==='playing');renderer.render(scene,camera);requestAnimationFrame(frame);}
 renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();carAudio.stop();$('#loading').hidden=false;setReadingText($('#loading'),'3Dの表示が中断されました。ページを再読み込みしてください。作品は自動保存されています。');});const toolsUI=createToolsUI({openBlockSettings:()=>$('#block-open3').click(),onCatalogChange:()=>{rebuild();inspector();renderPlayerRules();},onAppearanceChange:()=>rebuild(),$,getProject:()=>project,getGame:()=>game,getMode:()=>mode,field,save,refresh:()=>syncGameMeshes(),finishBuilding:count=>{selected=null;setMode('edit');objectList();inspector();toast(count+'個の建築を作品に残しました');}});
 const workshop=createWorkshop({
  focusDuplicate:part=>{

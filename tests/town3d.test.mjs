@@ -8,7 +8,7 @@ import {makeTownModel} from '../town-model3d.js';
 import {alignRoadEndpoints,createRoadFootprintQuery,reverseOpenRoad,roadArcPlacement,roadConnection,roadStartConnection,roadDemolitionSection,roadPiecePlacement,roadStrokeAim,roadStrokePlacement,sampleRoad,roadSections,roadVertex,splitRoadAt,splitRoadSection,traceRoadPoints,validRoads} from '../road3d.js';
 import {fitRaceGate,SIGNAL_GREEN_TIMES,trafficSignalPhase} from '../race3d.js';
 import {DEFAULT_FLEET,configureTownPart,fitTownPart,houseGarage,refitTownParts,townLocal,townPlacementReason,townSolids,visitorParking} from '../town3d.js';
-import {createTownTraffic,reachableTownDestinations,resolveTownTrip,stepTownTraffic,townConnectionPreview,townRaceRank,townRoute} from '../town-traffic3d.js';
+import {advanceTownPreview,createTownTraffic,reachableTownDestinations,refreshTownPreview,resolveTownTrip,stepTownTraffic,townConnectionPreview,townRaceRank,townRoute} from '../town-traffic3d.js';
 import {addTownStroke,townLots} from '../town-lots3d.js';
 
 const road=(id,x,z,a,b,y=0)=>({id,width:8,closed:false,points:[{x,z,y},{x:a,z:b,y}]});
@@ -126,6 +126,30 @@ test('まちをみる間も信号で止まり、プレイヤーにじゃまさ�
  assert.ok(stopped&&visited);
  assert.equal(car.phase,'parked');assert.equal(car.parkedAtSource,true);
  assert.equal(game.time>7,true);
+});
+
+test('街を一時停止・早送りでき、別の道を引いても走行中の車は続きから走る',()=>{
+ const p=fresh3D('car');p.roads=[main];
+ const home=places(p.roads,'house',-26,7,main.id),shop=places(p.roads,'shop',24,-7,main.id);
+ p.objects=[home,shop];
+ const preview={time:0};
+ refreshTownPreview(preview,p);
+ for(let i=0;i<45;i++)advanceTownPreview(preview,.025,3);
+ const [car]=preview.town.cars,position=car.distance,time=preview.time;
+ assert.ok(Math.abs(time-3.375)<.001);
+ assert.ok(position>0&&car.phase==='out');
+ for(let i=0;i<25;i++)advanceTownPreview(preview,.025,0);
+ assert.equal(preview.time,time);assert.equal(car.distance,position);
+ p.roads=[main,road('separate',-40,35,40,35)];
+ refreshTownPreview(preview,p);
+ assert.equal(preview.town.cars[0],car);
+ assert.equal(preview.time,time);assert.equal(car.distance,position);
+ const other=places(p.roads,'shop',-2,-7,main.id);p.objects.push(other);
+ refreshTownPreview(preview,p);
+ assert.equal(preview.town.cars[0].targetId,other.id);
+ assert.notEqual(preview.town.cars[0],car);
+ assert.ok(preview.town.cars[0].startAt>time);
+ assert.equal(preview.time,time);
 });
 
 test('家の切妻屋根は壁の上に載り、家の幅と道路沿いの向きに合う',()=>{
