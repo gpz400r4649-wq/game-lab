@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {CAR_WHEELBASE,DEFAULT_CAR_APPEARANCE,carDimensions,carTireAppearance,raceGateWidth,raceGateHeading,trafficSignalPhase} from './race3d.js?v=20261204e';
+import {CAR_WHEELBASE,DEFAULT_CAR_APPEARANCE,carDimensions,carSpokeLayout,carTireAppearance,raceGateWidth,raceGateHeading,trafficSignalPhase} from './race3d.js?v=20261204h';
 
 const material=(color)=>new T.MeshStandardMaterial({color,roughness:.8});
 const paints=new Map(),trim=material(0x443b7d),glass=material(0x86d7de),tire=material(0x27364a),hub=material(0xaabbd2),lamp=material(0xffeeaa),tail=material(0x6c2638);
@@ -72,27 +72,22 @@ export function updateTrafficSignal(model,rotation,time,phaseOffset,green){
  model.userData.signalLamps.forEach((lens,index)=>{lens.material=signalLamps[index][index===active?'on':'off'];});
 }
 
-const SPOKE_PROFILES={
- thin:{count:12,root:.035,tip:.025},
- regular:{count:8,root:.069,tip:.044},
- wide:{count:5,root:.145,tip:.075},
-};
-
 function spokeFace(width){
  if(spokeFaces.has(width))return spokeFaces.get(width);
- const {count,root,tip}=SPOKE_PROFILES[width];
  const rim=new T.Shape(),opening=new T.Path(),center=new T.Shape();
  rim.absarc(0,0,.69,0,2*Math.PI,false);
  opening.absarc(0,0,.61,0,2*Math.PI,true);
  rim.holes.push(opening);
  center.absarc(0,0,.22,0,2*Math.PI,false);
- const shapes=[rim,center];
- for(let i=0;i<count;i++){
-  const angle=i*2*Math.PI/count,sin=Math.sin(angle),cos=Math.cos(angle);
-  const points=[[-root,.16],[root,.16],[tip,.62],[-tip,.62]];
-  shapes.push(new T.Shape(points.map(([x,y])=>new T.Vector2(x*cos-y*sin,x*sin+y*cos))));
- }
+ const shapes=[rim,center,...carSpokeLayout(width).map(points=>new T.Shape(points.map(([x,y])=>new T.Vector2(x,y))))];
  const geometry=new T.ShapeGeometry(shapes,16);
+ if(width==='wire'){
+  // Stagger the crossing sets so the spoke faces stay separated where they overlap.
+  const {index,attributes:{position}}=geometry;
+  for(const {start,count} of geometry.groups.slice(2).filter((_,i)=>i%2===0)){
+   for(let j=start;j<start+count;j++)position.setZ(index.getX(j),.009);
+  }
+ }
  spokeFaces.set(width,geometry);
  return geometry;
 }

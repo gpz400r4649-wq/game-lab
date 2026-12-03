@@ -1,12 +1,12 @@
 import {paintTerrain,sculptTerrain,legacyTerrainWater,terrainHasWater,terrainHeight} from './terrain3d.js?v=20261201f';
-import {createCarTemplate} from './car-templates3d.js?v=20261204e';
+import {createCarTemplate} from './car-templates3d.js?v=20261204h';
 import {createTerrainView} from './terrain-view3d.js?v=20261201f';
 import {createCarAudio} from './car-audio3d.js?v=20261119g';
 import {alignRoadEndpoints,courseStart,nearestRoad,roadTerrainConflicts} from './road3d.js?v=20261202a';
 import {createRoadView} from './road-model3d.js?v=20261204a';
 import {createRoadEditor} from './road-ui3d.js?v=20261203a';
-import {createCarPreview,createLapGateView,disposeCarModel,makeCarModel,makeDriverView,updateCarModel,makeRaceGateModel,updateRaceGateModel,updateRaceGateNumber,makeTrafficSignal,updateTrafficSignal} from './race-model3d.js?v=20261204g';
-import {CAR_BODY_STYLES,CAR_PAINTS,CAR_TIRE_SIZES,CAR_TIRE_STYLES,CAR_SPOKE_WIDTHS,CAR_TUNING,DEFAULT_CAR_APPEARANCE,DEFAULT_CAR_TUNING,DEFAULT_SIGNAL_GREEN,SIGNAL_GREEN_TIMES,carDimensions,carTireAppearance,carTurnRadius,RACE_LAP_OPTIONS,fitRaceGate,orderedRaceGates,turnRaceGate,updateRoadGateWidths} from './race3d.js?v=20261204e';
+import {createCarPreview,createLapGateView,disposeCarModel,makeCarModel,makeDriverView,updateCarModel,makeRaceGateModel,updateRaceGateModel,updateRaceGateNumber,makeTrafficSignal,updateTrafficSignal} from './race-model3d.js?v=20261204h';
+import {CAR_BODY_STYLES,CAR_PAINTS,CAR_TIRE_SIZES,CAR_TIRE_STYLES,CAR_SPOKE_WIDTHS,CAR_TUNING,DEFAULT_CAR_APPEARANCE,DEFAULT_CAR_TUNING,DEFAULT_SIGNAL_GREEN,SIGNAL_GREEN_TIMES,carDimensions,carSpokeLayout,carTireAppearance,carTurnRadius,RACE_LAP_OPTIONS,fitRaceGate,orderedRaceGates,turnRaceGate,updateRoadGateWidths} from './race3d.js?v=20261204h';
 import {assemblyCandidate,assemblyCopies,saveAssembly,temporarySpawn} from './assembly3d.js?v=20261201a';
 import {createSupplyUI,createSupplyView} from './supply-ui3d.js?v=20261201k';
 import {FURNITURE_PRESETS,configureFurniture,isFurniture} from './furniture3d.js?v=20261119d';
@@ -18,7 +18,7 @@ import {createPlayerRulesUI} from './player-rules-ui3d.js?v=20261201k';
 import {fencePresetKey,floorPresetKey,FLOOR_PRESETS,configureBuildingPart,FENCE_PRESETS,RAMP_PRESETS,ROOF_PRESETS} from './architecture3d.js?v=20261119o';
 import {makeHalfFloorGeometries,makeDiagonalWallGeometry,makeCornerRampGeometry,makeFenceModel,fenceGeometry,makeRoofSlopeGeometry,makeGableGeometry} from './architecture-model3d.js?v=20261119d';
 import {createChoiceControl,enhanceChoiceControl} from './choices3d.js?v=20261201k';
-import {groupSteps,groupCandidate,commitGroup,copyGroupNearby} from './group-edit3d.js?v=20261204e';
+import {groupSteps,groupCandidate,commitGroup,copyGroupNearby} from './group-edit3d.js?v=20261204h';
 import {initializeCharacterDefaults,synchronizeCharacterDefaults,inheritNewCharacter} from './character-defaults3d.js?v=20261119d';
 import {nearbyActor,trade,companionsAt} from './actor3d.js?v=20261119d';
 import {giveAllyGun,giftableGun,recruitTarget,allyAttackDistance} from './ally3d.js?v=20261119d';
@@ -49,12 +49,12 @@ import {LIMITS,DESTRUCTIBLE_TYPES} from './weapons3d.js?v=20261119d';
 import {rotatePiece,BUILD_TYPES,placement,GRID_PARTS,snapEditorPiece,topAt,editorPlacementReason,editorPlacementBlocker,blockPlacement} from './building3d.js?v=20261127o';
 import {createToolsUI} from './tools3d.js?v=20261201k';
 import * as T from './vendor/three.module.min.js';
-import {enemyWeapon,PARTS,BEHAVIORS,clamp,part,fresh3D,validate3D,create3D,step3D,solids,conditionMet,nearbyChair} from './engine3d.js?v=20261204e';
+import {enemyWeapon,PARTS,BEHAVIORS,clamp,part,fresh3D,validate3D,create3D,step3D,solids,conditionMet,nearbyChair} from './engine3d.js?v=20261204h';
 import {TOWN_PARTS,addTownStroke,configureTownPart,fitTownPart,isTownLotKind,refitTownParts,townLots,townPlacementReason,townRoadEntrances} from './town3d.js?v=20261201d';
 import {createTownView,makeTownModel} from './town-model3d.js?v=20261204a';
 import {advanceTownPreview,refreshTownPreview,townRaceRank} from './town-traffic3d.js?v=20261204b';
 import {installTownUI,renderRivalSettings} from './town-ui3d.js?v=20261204b';
-import {createWorkshop,confirmReplace} from './workshop3d.js?v=20261204e';
+import {createWorkshop,confirmReplace} from './workshop3d.js?v=20261204h';
 document.querySelectorAll('.setting-choices').forEach(enhanceChoiceControl);
 const $=s=>document.querySelector(s),view=$('#viewport');
 const seatButton=$('#use-seat3');
@@ -358,6 +358,22 @@ if(carTemplate){
   };
  }
  const sizeNote=$('#car-size-note3');
+ for(const button of tireControls.spokeWidth.options){
+  const icon=document.createElement('canvas');
+  icon.width=icon.height=64;icon.setAttribute('aria-hidden','true');
+  const ctx=icon.getContext('2d');
+  ctx.translate(32,32);ctx.scale(40,-40);
+  ctx.fillStyle='#38475b';ctx.beginPath();ctx.arc(0,0,.76,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle=ctx.fillStyle='#c3d3e6';ctx.lineWidth=.08;
+  ctx.beginPath();ctx.arc(0,0,.65,0,Math.PI*2);ctx.stroke();
+  ctx.beginPath();ctx.arc(0,0,.22,0,Math.PI*2);ctx.fill();
+  for(const [[x,y],...points] of carSpokeLayout(button.value)){
+   ctx.beginPath();ctx.moveTo(x,y);
+   for(const [px,py] of points)ctx.lineTo(px,py);
+   ctx.fill();
+  }
+  button.prepend(icon);
+ }
  for(const [key,options] of [['body',CAR_BODY_STYLES],['paint',CAR_PAINTS],['size',{shared:'おなじおおきさ',vehicle:'ほんものにちかい'}]]){
   const choice=lookControls[key];
   for(const [value,name] of Object.entries(options))choice.add(new Option(name,value));

@@ -639,14 +639,10 @@ aside>#group-tools3{padding:0;margin:0;border:0;background:transparent;border-ra
 #car-tire-options3 h3 { margin:7px 0 4px; font-size:13px; line-height:1.45; }
 #car-tire-options3 .setting-choices { grid-template-columns:repeat(3,minmax(0,1fr)); }
 #car-tire-options3 button { padding-inline:4px; text-align:center; }
-#car-spoke-width3 button { --spoke-angle:10deg; --spoke-step:45deg; display:flex; align-items:center; justify-content:center; gap:5px; }
-#car-spoke-width3 button::before {
- content:""; width:20px; height:20px; flex:none; border-radius:50%; border:2px solid #485469;
- background:radial-gradient(circle,#b5c5df 0 22%,transparent 24%),
-  repeating-conic-gradient(#b5c5df 0 var(--spoke-angle),#485469 var(--spoke-angle) var(--spoke-step));
-}
-#car-spoke-width3 [value=thin] { --spoke-angle:6deg; --spoke-step:30deg; }
-#car-spoke-width3 [value=wide] { --spoke-angle:22deg; --spoke-step:72deg; }
+#car-tire-options3 #car-spoke-width3 { grid-template-columns:repeat(5,minmax(0,1fr)); gap:4px; }
+#car-spoke-width3 button { display:grid; justify-items:center; align-content:center; gap:1px; padding:3px 1px; font-size:10px; line-height:1.25; }
+#car-spoke-width3 button.active::before { content:none; }
+#car-spoke-width3 canvas { display:block; width:25px; height:25px; }
 #car-drift3 { background:#6353ad; min-height:44px; }
 #car-drift3[aria-pressed=true] { background:#d48824; }
 .car-appearance-choices3 { display:grid; gap:12px; }

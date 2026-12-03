@@ -365,6 +365,11 @@ test('ホイールのスポークの太さは前後別に保存でき、タイ�
  const standard=makeCarModel({...appearance,spokeWidth:'regular'}).userData.wheels.find(wheel=>wheel.front);
  // The mesh uses one face group per spoke, plus the rim and the center cap.
  assert.deepEqual([front,standard,rear].map(({wheel})=>wheel.children[2].geometry.groups.length-2),[12,8,5]);
+ const fineAndWire={...appearance,spokeWidth:'fine',rearSpokeWidth:'wire'};
+ const {wheels:updatedWheels}=makeCarModel(validate3D(JSON.parse(JSON.stringify({...base,carAppearance:fineAndWire}))).carAppearance).userData;
+ const [fine,wire]=[true,false].map(front=>updatedWheels.find(wheel=>wheel.front===front).wheel.children[2].geometry);
+ assert.deepEqual([fine.groups.length-2,wire.groups.length-2],[18,32]);
+ assert.ok(wire.attributes.position.array.some((position,i)=>i%3===2&&position>0));
  assert.throws(()=>validate3D({...base,carAppearance:{...appearance,rearSpokeWidth:'invalid'}}),/くるまのみため/);
 });
 

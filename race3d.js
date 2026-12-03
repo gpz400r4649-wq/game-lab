@@ -8,7 +8,23 @@ export const CAR_BODY_STYLES=Object.freeze({
 });
 export const CAR_TIRE_SIZES=Object.freeze({small:'ちいさい',regular:'ふつう',large:'おおきい'});
 export const CAR_TIRE_STYLES=Object.freeze({street:'ノーマル',slick:'レース',trail:'オフロード'});
-export const CAR_SPOKE_WIDTHS=Object.freeze({thin:'ほそい',regular:'ふつう',wide:'ふとい'});
+export const CAR_SPOKE_WIDTHS=Object.freeze({wide:'ふとい',regular:'ふつう',thin:'ほそい',fine:'ごくぼそ',wire:'ワイヤー'});
+const SPOKE_PROFILES={
+ wide:{count:5,root:.145,tip:.075},
+ regular:{count:8,root:.069,tip:.044},
+ thin:{count:12,root:.035,tip:.025},
+ fine:{count:18,root:.019,tip:.014},
+ wire:{count:32,root:.010,tip:.008,cross:true},
+};
+export function carSpokeLayout(width){
+ const {count,root,tip,cross}=SPOKE_PROFILES[width];
+ return Array.from({length:count},(_,i)=>{
+  const angle=i*2*Math.PI/count;
+  const sweep=cross?(i%2===0?.48:-.48):0;
+  const point=(x,y,a)=>[x*Math.cos(a)-y*Math.sin(a),x*Math.sin(a)+y*Math.cos(a)];
+  return [point(-root,.16,angle),point(root,.16,angle),point(tip,.62,angle+sweep),point(-tip,.62,angle+sweep)];
+ });
+}
 export const CAR_PAINTS=Object.freeze({'#7563db':'むらさき','#cb3b49':'あか','#3186ca':'あお','#e7ae31':'きいろ','#42976d':'みどり','#e7edf4':'しろ','#404958':'グレー'});
 export const DEFAULT_CAR_APPEARANCE=Object.freeze({body:'compact',paint:'#7563db'});
 export function carTireAppearance(appearance,axle){
