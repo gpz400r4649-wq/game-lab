@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {CAR_WHEELBASE,DEFAULT_CAR_APPEARANCE,carDimensions,carSpokeLayout,carTireAppearance,isTrackedCarBody,raceGateWidth,raceGateHeading,trafficSignalPhase} from './race3d.js?v=20261204k';
+import {CAR_WHEELBASE,DEFAULT_CAR_APPEARANCE,carDimensions,carSpokeLayout,carTireAppearance,isTrackedCarBody,raceGateWidth,raceGateHeading,trafficSignalPhase} from './race3d.js?v=20261204l';
 
 const material=(color)=>new T.MeshStandardMaterial({color,roughness:.8});
 const paints=new Map(),trim=material(0x443b7d),glass=material(0x86d7de),tire=material(0x27364a),hub=material(0xaabbd2),lamp=material(0xffeeaa),tail=material(0x6c2638);
@@ -367,6 +367,62 @@ function makeTigerBody(model,body,dimensions){
  addTigerTurret(model,body,w,h,length,deck);
 }
 
+function castShermanShell(model,body,sections){
+ const rings=sections.map(([z,x,base,top,shift=0])=>{
+  const section=[[-.68,0],[.68,0],[.96,.16],[1,.43],[.86,.79],[.60,.97],[0,1],
+   [-.60,.97],[-.86,.79],[-1,.43],[-.96,.16]];
+  return section.map(([u,v])=>[shift+x*u,T.MathUtils.lerp(base,top,v),z]);
+ });
+ const panels=[];
+ for(const [ring,reverse] of [[rings[0],true],[rings.at(-1),false]]){
+  const cap=reverse?[...ring].reverse():ring;
+  for(let i=2;i<cap.length;i++)panels.push([cap[0],cap[i-1],cap[i]]);
+ }
+ for(let i=1;i<rings.length;i++){
+  for(let j=0;j<rings[i].length;j++){
+   const k=(j+1)%rings[i].length;
+   panels.push([rings[i-1][j],rings[i-1][k],rings[i][k],rings[i][j]]);
+  }
+ }
+ addPanels(model,body,panels);
+}
+
+function makeShermanBody(model,body,dimensions){
+ const {width,height,length}=dimensions,end=length/2;
+ addFullSizeTracks(model,body,'tank',dimensions);
+ box(model,body,0,1.04,.08,2.11,.69,length-.61);
+ // The cast front shoulders rise in a curve into a short, almost level rear deck.
+ castShermanShell(model,body,[
+  [-end+.015,.65,.90,1.27],[-end+.15,.98,.83,1.50],[-end+.39,1.16,.90,1.67],
+  [-1.98,1.275,1.08,1.83],[-1.43,1.29,1.11,1.89],[-.65,1.285,1.11,1.84],
+  [.48,1.29,1.11,1.79],[1.48,1.275,1.09,1.78],[2.28,1.23,1.07,1.71],[end-.05,1.07,1.04,1.56],
+ ]);
+ oval(model,body,0,1.09,-end+.28,2.11,.72,.56);
+ rod(model,roadCarRoof,[0,1.75,-.16],[0,1.88,-.16],1.66);
+ // The turret has a rounded front, a level crown and a bustle that swells to one side.
+ castShermanShell(model,body,[
+  [-1.18,.46,1.92,2.34],[-1.03,.71,1.865,2.47],[-.68,.93,1.845,2.52],
+  [-.12,.96,1.846,2.54],[.48,.91,1.847,2.53,-.075],[.87,.74,1.875,2.475,-.105],
+  [1.035,.51,1.94,2.39,-.09],
+ ]);
+ oval(model,body,0,2.12,-1.16,1.01,.51,.44);
+ rod(model,roadCarRoof,[0,2.135,-1.29],[0,2.135,-2.76],.172);
+ rod(model,roadCarGrille,[-.34,2.50,.29],[-.34,height,.29],.51);
+ rod(model,body,[.36,2.49,-.08],[.36,2.56,-.08],.41);
+ for(const side of [-1,1]){
+  const x=side*(width/2-.14);
+  box(model,body,x,1.37,.015,.28,.139,4.43);
+  box(model,roadCarRoof,side*.52,1.69,1.60,.53,.062,.974);
+  for(const z of [1.285,1.44,1.59,1.74,1.89]){
+   box(model,body,side*.52,1.729,z,.46,.019,.031);
+  }
+  oval(model,body,side*.60,1.71,-1.66,.60,.40,.82);
+  oval(model,roadCarRoof,side*.893,1.565,-2.565,.21,.236,.195);
+  oval(model,lamp,side*.893,1.58,-2.655,.133,.137,.066);
+  model.userData.brakeLights.push(box(model,tail,side*.805,1.28,end-.052,.17,.09,.104));
+ }
+}
+
 function makeRoadCarBody(model,body,style,{length,width,height,wheelbase}){
  const {stations,cabin,tire:[radius,tireWidth],track,frontOverhang,sill,lights}=ROAD_CAR_PROFILES[style];
  const end=length/2,half=width/2,sport=style==='sport';
@@ -498,6 +554,10 @@ function makeRoadCarBody(model,body,style,{length,width,height,wheelbase}){
 }
 
 function makeFullSizeBody(model,body,style,dimensions){
+ if(style==='tank'){
+  makeShermanBody(model,body,dimensions);
+  return;
+ }
  if(style==='tiger2'){
   makeTigerBody(model,body,dimensions);
   return;
@@ -511,53 +571,28 @@ function makeFullSizeBody(model,body,style,dimensions){
  const panel=box.bind(null,model);
  let lamps=.49,rear=.49;
  if(tracked){
-  const dozer=style==='bulldozer';
-  panel(body,0,dozer?1.125:1.13,dozer?.26:.15,w*(dozer?.70:.83),dozer?.67:.80,dozer?length-1.05:length-.45);
+  panel(body,0,1.125,.26,w*.70,.67,length-1.05);
   addFullSizeTracks(model,body,style,dimensions);
-  if(dozer){
-   // D61EX: low sloping hood, broad blade and rear cab.
-   panel(body,0,1.54,-.68,1.37,.52,1.71);
-   panel(body,0,1.74,-.72,1.36,.27,1.67).rotation.x=-.23;
-   panel(roadCarGrille,0,1.52,-1.55,1.13,.4,.06);
-   panel(body,0,1.43,1.57,1.94,.45,.69);
-   panel(body,0,1.87,.73,1.55,.54,1.56);
-   panel(roadCarGlass,0,2.59,.73,1.43,1.30,1.43);
-   panel(body,0,h-.077,.73,1.60,.154,1.63);
-   for(const side of [-1,1]){
-    for(const z of [.037,1.423])panel(roadCarGrille,side*.697,2.58,z,.079,1.3,.087);
-    panel(roadCarGrille,side*.725,2.50,.79,.042,1.04,.072);
-    panel(roadCarRoof,side*.91,1.38,.98,.25,.10,.89);
-    rod(model,hub,[side*.96,1.24,-.57],[side*1.24,.66,-2.51],.14);
-    panel(lamp,side*.42,3.08,-.048,.175,.13,.075);
-   }
-   for(const [y,z,t,h] of [[.26,-l+.13,.23,.36],[.61,-l+.235,.235,.39],[.935,-l+.177,.27,.31]]){
-    panel(body,0,y,z,w,h,t);
-   }
-   panel(hub,0,.107,-l+.068,w,.123,.136);
-   lamps=1.43;rear=1.2;
-  }else{
-   // Sherman-inspired rounded upper hull and paired road wheels.
-   oval(model,body,0,1.27,.18,w*.88,.87,length-.56);
-   const nose=[[-l+.24,w*.34,1.26],[-l+.70,w*.40,1.55],[-1.46,w*.40,1.76],[-.67,w*.38,1.74]]
-    .map(([z,x,y])=>[[-x,.87,z],[x,.87,z],[x,y,z],[-x,y,z]]);
-   const plates=[[...nose[0]].reverse(),nose.at(-1)];
-   for(let i=1;i<nose.length;i++){
-    for(const j of [0,1,2,3]){
-     const k=(j+1)%4;
-     plates.push([nose[i-1][j],nose[i-1][k],nose[i][k],nose[i][j]]);
-    }
-   }
-   addPanels(model,body,plates);
-   oval(model,body,0,1.80,.32,2.32,1.19,2.57);
-   rod(model,roadCarGrille,[.32,h-.214,.43],[.32,h,.43],.52);
-   for(const side of [-1,1]){
-    panel(body,side*(w/2-.19),1.32,.15,.38,.21,4.22);
-    panel(roadCarRoof,side*(w/2-.36),.92,l-.57,.23,.44,.43);
-   }
-   panel(body,0,1.93,-1.23,.27,.27,2.15);
-   panel(trim,0,1.93,-2.26,.35,.33,.27);
-   lamps=rear=1.15;
+  // D61EX: low sloping hood, broad blade and rear cab.
+  panel(body,0,1.54,-.68,1.37,.52,1.71);
+  panel(body,0,1.74,-.72,1.36,.27,1.67).rotation.x=-.23;
+  panel(roadCarGrille,0,1.52,-1.55,1.13,.4,.06);
+  panel(body,0,1.43,1.57,1.94,.45,.69);
+  panel(body,0,1.87,.73,1.55,.54,1.56);
+  panel(roadCarGlass,0,2.59,.73,1.43,1.30,1.43);
+  panel(body,0,h-.077,.73,1.60,.154,1.63);
+  for(const side of [-1,1]){
+   for(const z of [.037,1.423])panel(roadCarGrille,side*.697,2.58,z,.079,1.3,.087);
+   panel(roadCarGrille,side*.725,2.50,.79,.042,1.04,.072);
+   panel(roadCarRoof,side*.91,1.38,.98,.25,.10,.89);
+   rod(model,hub,[side*.96,1.24,-.57],[side*1.24,.66,-2.51],.14);
+   panel(lamp,side*.42,3.08,-.048,.175,.13,.075);
   }
+  for(const [y,z,t,h] of [[.26,-l+.13,.23,.36],[.61,-l+.235,.235,.39],[.935,-l+.177,.27,.31]]){
+   panel(body,0,y,z,w,h,t);
+  }
+  panel(hub,0,.107,-l+.068,w,.123,.136);
+  rear=1.2;
  }else if(style==='truck'){
   // Giga proportions with a high cab-over-engine nose and a ribbed cargo box.
   panel(body,0,.85,0,1.7,.28,length-.18);
@@ -610,11 +645,11 @@ function makeFullSizeBody(model,body,style,dimensions){
  }
 
  // The bumpers and end plates define the dimensions of the car, separate from small fittings.
- if(style==='truck'||style==='tank')panel(trim,0,lamps,-l+.198,w*(tracked?.59:.87),.12,.396);
+ if(style==='truck')panel(trim,0,lamps,-l+.198,w*.87,.12,.396);
  panel(trim,0,rear,l-.05,w*(tracked?.63:.88),.14,.1);
  if(style==='formula')model.userData.brakeLights.push(panel(tail,0,rear,l-.015,.15,.10,.03));
  for(const side of [-1,1]){
-  if(style==='truck'||style==='tank')panel(lamp,side*w*.29,lamps,-l+.009,.24,.087,.018);
+  if(style==='truck')panel(lamp,side*w*.29,lamps,-l+.009,.24,.087,.018);
   if(style!=='formula')model.userData.brakeLights.push(panel(tail,side*w*.30,rear,l-.009,.22,.085,.018));
   if(tracked)continue;
   const radius=style==='truck'?.51:style==='formula'?.34:.32;
