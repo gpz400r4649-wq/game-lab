@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {create3D,fresh3D,part,step3D,validate3D} from '../engine3d.js';
-import {CAR_BODY_STYLES,CAR_TUNING,DEFAULT_CAR_TUNING,F1_TOP_SPEED_KMH,carDimensions,carMotion,carTurnRadius,fitRaceGate,moveRaceGate,raceGateHeading,raceGateWidth,updateRaceGates,updateRoadGateWidths} from '../race3d.js';
+import {CAR_BODY_STYLES,CAR_TUNING,DEFAULT_CAR_TUNING,F1_TOP_SPEED_KMH,carDimensions,carMotion,carTurnRadius,fitRaceGate,isTrackedCarBody,moveRaceGate,raceGateHeading,raceGateWidth,updateRaceGates,updateRoadGateWidths} from '../race3d.js';
 import {createLapGateView,makeCarModel,makeRaceGateModel,updateCarModel} from '../race-model3d.js';
 import {Box3,Quaternion,Scene,Vector3} from '../vendor/three.module.min.js';
 
@@ -317,7 +317,7 @@ test('くるまの形と色は作品に保存され、各モデルで同じ車�
   assert.equal(model.userData.wheels.length,body==='bike'?2:4);
   assert.ok(model.userData.wheels.every(({wheel,steering,front,radius})=>Math.abs(wheel.rotation.y-.36/radius)<.0001&&steering.rotation.y===(front?-.3:0)));
   const rollers=model.userData.trackRollers;
-  assert.equal(rollers.length,['bulldozer','tank'].includes(body)?8:0);
+ assert.equal(rollers.length,isTrackedCarBody(body)?8:0);
   assert.ok(rollers.every(({roller})=>roller.rotation.x===4));
   if(rollers.length)assert.ok(model.userData.wheels.every(({steering})=>steering.rotation.y===0));
   assert.ok(model.userData.brakeLights.every(light=>light.material.isMeshBasicMaterial));
@@ -406,7 +406,7 @@ test('車種のおおきさは見た目と壁・柵の当たり判定に反映�
    assert.equal(tread.scale.x,tread.scale.z,body);
    assert.equal(steering.rotation.y,front?-.32:0,body);
   }
-  if(['bulldozer','tank'].includes(body))assert.ok(model.userData.wheels.every(({front})=>!front),body);
+  if(isTrackedCarBody(body))assert.ok(model.userData.wheels.every(({front})=>!front),body);
  }
  const shared={...base,objects:[wall],carAppearance:{body:'truck',paint}};
  const real=validate3D(JSON.parse(JSON.stringify({...shared,carAppearance:{...shared.carAppearance,size:'vehicle'}})));

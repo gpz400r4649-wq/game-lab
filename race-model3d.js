@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {CAR_WHEELBASE,DEFAULT_CAR_APPEARANCE,carDimensions,carSpokeLayout,carTireAppearance,raceGateWidth,raceGateHeading,trafficSignalPhase} from './race3d.js?v=20261204i';
+import {CAR_WHEELBASE,DEFAULT_CAR_APPEARANCE,carDimensions,carSpokeLayout,carTireAppearance,isTrackedCarBody,raceGateWidth,raceGateHeading,trafficSignalPhase} from './race3d.js?v=20261204k';
 
 const material=(color)=>new T.MeshStandardMaterial({color,roughness:.8});
 const paints=new Map(),trim=material(0x443b7d),glass=material(0x86d7de),tire=material(0x27364a),hub=material(0xaabbd2),lamp=material(0xffeeaa),tail=material(0x6c2638);
@@ -239,8 +239,8 @@ function trackGeometry(style,axle,outerRadius,width){
 }
 
 function addFullSizeTracks(model,body,style,{width,wheelbase}){
- const dozer=style==='bulldozer',axle=wheelbase/2;
- const outerRadius=dozer?.52:.61,trackWidth=dozer?.61:.53;
+ const dozer=style==='bulldozer',tiger=style==='tiger2',axle=wheelbase/2;
+ const outerRadius=dozer?.52:tiger?.62:.61,trackWidth=dozer?.61:tiger?.70:.53;
  const x=width/2-trackWidth/2-(dozer?.375:.025);
  // Place the lower chassis behind the tracks and support the visible wheel assemblies from inside.
  const baseY=dozer?.41:.43,deckY=outerRadius*2+.09;
@@ -261,6 +261,11 @@ function addFullSizeTracks(model,body,style,{width,wheelbase}){
    box(model,body,side*(x+.18),.65,0,.17,.13,2*axle-.20);
    for(const fraction of [-.73,-.52,-.31,-.10,.10,.31,.52,.73]){
     addTrackRoller(model,side,x+trackWidth/2-.124,.278,axle*fraction,1.94,1.24);
+   }
+  }else if(tiger){
+   for(let i=-4;i<=4;i++){
+    const offset=i*.478,stagger=Math.abs(i)%2===0?.12:.159;
+    addTrackRoller(model,side,x+trackWidth/2-stagger,.345,offset,3,1.13);
    }
   }else{
    // Three groups of paired road wheels with visible supports above their hubs.
@@ -315,6 +320,51 @@ function addPanels(model,material,faces){
 
 export function disposeCarModel(model){
  for(const geometry of model.userData.bodyGeometries??[])geometry.dispose();
+}
+
+function facetedShell(model,material,bottom,top){
+ const faces=[[...bottom].reverse(),top];
+ for(let i=0;i<bottom.length;i++){
+  const j=(i+1)%bottom.length;
+  faces.push([bottom[i],bottom[j],top[j],top[i]]);
+ }
+ // The six-corner ends are convex and can be triangulated as a fan.
+ const triangles=faces.flatMap(face=>face.length===4?[face]:face.slice(2).map((point,i)=>[face[0],face[i+1],point]));
+ addPanels(model,material,triangles);
+}
+
+function tigerOutline(front,rear,frontWidth,rearWidth,y,chamfer){
+ return [[-frontWidth+chamfer,y,front],[-frontWidth,y,front+chamfer],[-rearWidth,y,rear],
+  [rearWidth,y,rear],[frontWidth,y,front+chamfer],[frontWidth-chamfer,y,front]];
+}
+
+// Angular silhouette based on the flat-front production turret. The forward detail is fixed scenery.
+function addTigerTurret(model,body,width,height,length,deck){
+ const z=length*.048,turretWidth=width*.31,span=length*.185,rise=height-deck;
+ const ringY=deck+rise*.08;
+ rod(model,roadCarRoof,[0,deck,z],[0,ringY,z],width*.55);
+ facetedShell(model,body,
+  tigerOutline(z-span,z+span,turretWidth*.85,turretWidth,ringY,width*.054),
+  tigerOutline(z-span*.89,z+span*.65,turretWidth*.72,turretWidth*.78,height-rise*.12,width*.05));
+ rod(model,roadCarGrille,[-width*.15,height-rise*.12,z+.20*span],[-width*.15,height,z+.20*span],width*.141);
+ const trimY=deck+rise*.51,front=z-span*.93;
+ box(model,body,0,trimY,front,width*.28,rise*.41,span*.30);
+ rod(model,roadCarRoof,[0,trimY,front],[0,trimY,front-length*.24],width*.075);
+}
+
+function makeTigerBody(model,body,dimensions){
+ const {width:w,height:h,length,wheelbase}=dimensions,end=length/2,deck=1.62;
+ addFullSizeTracks(model,body,'tiger2',dimensions);
+ facetedShell(model,body,
+  tigerOutline(-end,end,w*.425,w*.478,.74,w*.046),
+  tigerOutline(-end*.69,end*.955,w*.458,w*.459,deck,w*.047));
+ // Broad side ledges join the angled hull to the tracks.
+ for(const side of [-1,1]){
+  box(model,body,side*(w/2-.19),1.34,0,.38,.19,wheelbase+1.23);
+  box(model,roadCarRoof,side*(w/2-.12),1.24,-end+.56,.17,.18,.51);
+  model.userData.brakeLights.push(box(model,tail,side*w*.32,1.06,end-.035,.16,.089,.07));
+ }
+ addTigerTurret(model,body,w,h,length,deck);
 }
 
 function makeRoadCarBody(model,body,style,{length,width,height,wheelbase}){
@@ -448,6 +498,10 @@ function makeRoadCarBody(model,body,style,{length,width,height,wheelbase}){
 }
 
 function makeFullSizeBody(model,body,style,dimensions){
+ if(style==='tiger2'){
+  makeTigerBody(model,body,dimensions);
+  return;
+ }
  if(ROAD_CAR_PROFILES[style]){
   makeRoadCarBody(model,body,style,dimensions);
   return;
@@ -573,7 +627,7 @@ function makeFullSizeBody(model,body,style,dimensions){
 
 export function makeCarModel(appearance=DEFAULT_CAR_APPEARANCE){
  const {body:style,paint}=appearance;
- const model=new T.Group(),tracked=style==='bulldozer'||style==='tank';
+ const model=new T.Group(),tracked=isTrackedCarBody(style);
  Object.assign(model.userData,{tracked,wheels:[],trackRollers:[],brakeLights:[]});
  if(!paints.has(paint))paints.set(paint,material(paint));
  const body=paints.get(paint);
@@ -636,6 +690,8 @@ export function makeCarModel(appearance=DEFAULT_CAR_APPEARANCE){
    box(model,body,0,.4,-1.33,1.94,.49,.15).rotation.x=-.14;
    box(model,hub,0,.17,-1.379,1.94,.09,.16);
    for(const side of [-1,1])box(model,trim,side*.67,.42,-.87,.11,.12,.79);
+  }else if(style==='tiger2'){
+   addTigerTurret(model,body,1.94,1.38,2.38,.77);
   }else{
    box(model,body,0,.97,.17,1.15,.43,1.26);
    box(model,trim,0,1.105,.53,.49,.19,.36);
