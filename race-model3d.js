@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {CAR_WHEELBASE,DEFAULT_CAR_APPEARANCE,carDimensions,raceGateWidth,raceGateHeading,trafficSignalPhase} from './race3d.js?v=20261202a';
+import {CAR_WHEELBASE,DEFAULT_CAR_APPEARANCE,carDimensions,raceGateWidth,raceGateHeading,trafficSignalPhase} from './race3d.js?v=20261204a';
 
 const material=(color)=>new T.MeshStandardMaterial({color,roughness:.8});
 const paints=new Map(),trim=material(0x443b7d),glass=material(0x86d7de),tire=material(0x27364a),hub=material(0xaabbd2),lamp=material(0xffeeaa),tail=material(0x6c2638);
@@ -66,9 +66,9 @@ export function makeJunctionSignal({center,signals},site){
  return model;
 }
 
-export function updateTrafficSignal(model,rotation,time,phaseOffset){
+export function updateTrafficSignal(model,rotation,time,phaseOffset,green){
  // Perpendicular signals have opposite phases, with one second of all red in between.
- const active=trafficSignalPhase(rotation,time,phaseOffset);
+ const active=trafficSignalPhase(rotation,time,phaseOffset,green);
  if(model.userData.activeLamp===active)return;
  model.userData.activeLamp=active;
  model.userData.signalLamps.forEach((lens,index)=>{lens.material=signalLamps[index][index===active?'on':'off'];});

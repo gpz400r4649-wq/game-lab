@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js';
 import {TOWN_PARTS,houseGarage,townDrivewayProfile,townLocal,visitorParking} from './town3d.js?v=20261201a';
-import {makeCarModel,updateCarModel} from './race-model3d.js?v=20261125g';
+import {makeCarModel,updateCarModel} from './race-model3d.js?v=20261204a';
 import {MAX_PARTS} from './limits3d.js?v=20261119d';
 
 const mat=color=>new T.MeshStandardMaterial({color,roughness:.85});
@@ -164,13 +164,19 @@ export function createTownView(scene){
    }
   },
   sync(vehicles){
-   models.forEach((model,index)=>{model.visible=index<vehicles.length;});
+   models.forEach((model,index)=>{model.visible=index<vehicles.length;if(!model.visible)model.userData.vehicle=null;});
    vehicles.forEach((vehicle,index)=>{
     const model=modelAt(index);
+    model.userData.vehicle=vehicle;
     model.position.set(vehicle.x,vehicle.y,vehicle.z);
     model.rotation.order='YXZ';model.rotation.y=vehicle.heading;model.rotation.x=vehicle.pitch||0;
     updateCarModel(model,vehicle,vehicle.braking);
    });
+  },
+  vehicleAt(raycaster,occlusion=Infinity){
+   const hit=raycaster.intersectObjects(models.filter(model=>model.visible),true).find(item=>item.distance<occlusion);
+   for(let node=hit?.object;node&&node!==cars;node=node.parent)if(node.userData.vehicle)return node.userData.vehicle;
+   return null;
   },
   showRoutePlaces(source,target){
    for(const [i,part] of [source,target].entries()){

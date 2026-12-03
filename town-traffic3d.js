@@ -1,6 +1,6 @@
 import {createRoadNetwork} from './road-network3d.js?v=20261202b';
 import {courseStart,savedRoadPath} from './road3d.js?v=20261201a';
-import {orderedRaceGates,trafficSignalPhase} from './race3d.js?v=20261127p';
+import {orderedRaceGates,trafficSignalPhase} from './race3d.js?v=20261204a';
 import {AUTO_TOWN_DESTINATION,MAX_TOWN_CARS,TOWN_PARTS,townDrivewayProfile,townFleetSettings,townLocal,townParkingCapacity,visitorParking} from './town3d.js?v=20261201a';
 
 const gap=(a,b)=>Math.hypot(b.x-a.x,b.z-a.z);
@@ -203,22 +203,22 @@ function drive(car,limit,stop,dt){
  if(room<=.03||delta>=room)car.speed=0;
 }
 
-function townStops(car,cars,player,time){
+function townStops(car,cars,player,time,signalGreen){
  let stop=car.path.length;
  const look=sample(car.path,Math.min(stop,car.distance+1)),fx=-Math.sin(look.heading),fz=-Math.cos(look.heading);
  for(const other of [...cars,player]){
-  if(other===car||Math.abs(other.y-car.y)>.9||other.rival)continue;
+  if(!other||other===car||Math.abs(other.y-car.y)>.9||other.rival)continue;
   if(other!==player&&(!['out','back'].includes(other.phase)||Math.cos(other.heading-look.heading)<.45))continue;
   const dx=other.x-car.x,dz=other.z-car.z,ahead=dx*fx+dz*fz,cross=Math.abs(dx*fz-dz*fx);
   if(ahead>0&&ahead<12&&cross<1.5)stop=Math.min(stop,car.distance+Math.max(0,ahead-3.3));
  }
  for(const signal of car.phase==='back'?car.backStops:car.outStops){
-  if(signal.at>=car.distance-.1&&trafficSignalPhase(signal.rotation,time,signal.phaseOffset)!==2)stop=Math.min(stop,signal.at);
+  if(signal.at>=car.distance-.1&&trafficSignalPhase(signal.rotation,time,signal.phaseOffset,signalGreen)!==2)stop=Math.min(stop,signal.at);
  }
  return stop;
 }
 
-export function stepTownTraffic(game,dt){
+export function stepTownTraffic(game,dt,{observe=false}={}){
  const {town,car,player,time}=game;
  if(!town)return;
  for(const vehicle of town.cars){
@@ -231,16 +231,19 @@ export function stepTownTraffic(game,dt){
    if(time<vehicle.waitUntil||!vehicle.back)continue;
    setLeg(vehicle,'back',vehicle.back,0);
   }
-  drive(vehicle,vehicle.limit,townStops(vehicle,town.cars,player,time),dt);
+  drive(vehicle,vehicle.limit,townStops(vehicle,town.cars,observe?null:player,time,game.signalGreen),dt);
   if(vehicle.distance<vehicle.path.length-.035)continue;
   vehicle.braking=false;
   if(vehicle.phase==='out')vehicle.phase=vehicle.arrival==='park'||!vehicle.back?'parked':'waiting';
-  else if(vehicle.arrival==='loop')setLeg(vehicle,'queued',vehicle.out,0);
-  else vehicle.phase='parked';
+  else{
+   vehicle.parkedAtSource=true;
+   if(vehicle.arrival==='loop')setLeg(vehicle,'queued',vehicle.out,0);
+   else vehicle.phase='parked';
+  }
   if(vehicle.phase==='waiting')vehicle.waitUntil=time+4;
   if(vehicle.phase==='queued')vehicle.startAt=time+4;
  }
- if(!town.rivals.length)return;
+ if(observe||!town.rivals.length)return;
  if(car.laps){town.raceStart??=car.laps.startedAt;}
  else if(town.raceStart==null&&car.nextGate>0)town.raceStart=time;
  if(town.raceStart==null)return;

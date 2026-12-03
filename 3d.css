@@ -592,6 +592,14 @@ aside>#group-tools3{padding:0;margin:0;border:0;background:transparent;border-ra
 .car-workshop #crosshair, .car-workshop #hotbar3, .car-workshop #keep-build3, .car-workshop #hp3,
 .car-workshop #jump3, .car-workshop #buildbar3, .car-workshop #use-door3 { display:none !important; }
 .car-workshop .stage-toolbar.is-playing { grid-template-rows:48px; }
+.car-workshop .stage-toolbar.is-observing { grid-template-rows:48px auto; }
+.stage-toolbar.is-observing #perspective3 { display:none; }
+#town-watch-controls3 { display:flex; flex-wrap:wrap; gap:6px; grid-column:1/-1; grid-row:2; }
+#town-watch-controls3 button { min-height:44px; }
+#town-watch-info3 { display:block; margin-top:5px; letter-spacing:0; }
+#town-signal-dialog3 { padding:0; width:min(440px,calc(100% - 24px)); }
+.town-signal-content3 { padding:12px 16px 10px; }
+#town-signal-options3 { grid-template-columns:repeat(3,minmax(0,1fr)); }
 .car-workshop #fire3 { background:#785ccc; }
 .car-workshop #fire3:active { background:#573ca6; }
 .car-workshop #block-open3 { grid-column:1/-1; }

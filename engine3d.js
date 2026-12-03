@@ -1,9 +1,9 @@
 import {createRoadNetwork} from './road-network3d.js?v=20261202b';
 import {terrainHasWater,terrainHeight,validTerrain,WATER_LEVEL} from './terrain3d.js?v=20261201f';
 import {courseStart,createRoadBarrierQuery,createRoadSurfaceQuery,ROAD_DECK_DEPTH,validRoads} from './road3d.js?v=20261202a';
-import {carDimensions,carMotion,createCarRun,RACE_LAP_OPTIONS,updateRaceGates,upgradeCarTuning,validCarAppearance,validCarTuning,validGateFit} from './race3d.js?v=20261202a';
+import {carDimensions,carMotion,createCarRun,DEFAULT_SIGNAL_GREEN,RACE_LAP_OPTIONS,SIGNAL_GREEN_TIMES,updateRaceGates,upgradeCarTuning,validCarAppearance,validCarTuning,validGateFit} from './race3d.js?v=20261204a';
 import {configureTownPart,upgradeTownDriveway,validTownPart,townSolids,townRoadEntrances,validRivals} from './town3d.js?v=20261201d';
-import {createTownTraffic,stepTownTraffic} from './town-traffic3d.js?v=20261202b';
+import {createTownTraffic,stepTownTraffic} from './town-traffic3d.js?v=20261204a';
 import {validAssemblies} from './assembly3d.js?v=20261127o';
 import {validSupplyFlight,createSupplyFlight,updateSupplyFlight} from './supply3d.js?v=20261119d';
 import {isFurniture,validFurniture,furnitureSolids} from './furniture3d.js?v=20261119d';
@@ -50,6 +50,7 @@ export function validate3D(data,skipShared=false){
   if(!Array.isArray(p.loadout)||!p.loadout.length||p.loadout.length>8||!p.loadout.every(validTool)||new Set(p.loadout.map(t=>t.id)).size!==p.loadout.length)throw Error('持ちものの設定を確認してください');
   if(p.template!==undefined&&p.template!=='car')throw Error('さくひんの種類をたしかめてね');
   if(p.raceLaps!==undefined&&(p.template!=='car'||!RACE_LAP_OPTIONS.includes(p.raceLaps)))throw Error('レースのしゅうかいをたしかめてね');
+  if(p.signalGreen!==undefined&&(p.template!=='car'||!SIGNAL_GREEN_TIMES.includes(p.signalGreen)))throw Error('青しんごうのながさをたしかめてね');
   if(p.rivals!==undefined&&(p.template!=='car'||!validRivals(p.rivals)))throw Error('レースのあいてをたしかめてね');
   if(p.template==='car'&&p.carTuning&&typeof p.carTuning==='object')p.carTuning=upgradeCarTuning(p.carTuning);
   if(p.carTuning!==undefined&&(p.template!=='car'||!validCarTuning(p.carTuning)))throw Error('くるまのせっていをたしかめてね');
@@ -339,6 +340,7 @@ export function upgradeEnemy(o){if(o.type!=='enemy')return o;if(o.moveRange)o.mo
 export function enemyWeapon(o,catalog=[]){return catalog.find(t=>t.id===o.enemyWeaponId&&t.effect==='shoot')||null;}
 export function create3D(p,{testSpawn}={}){synchronizeCharacterDefaults(p);const start=testSpawn||courseStart(p);const inventory=(p.loadout||[]).filter(t=>!t.pickupOnly).map(t=>t.id);const game={playerHitsAlly:p.playerHitsAlly===true,inventoryCounts:Object.fromEntries(inventory.map(id=>[id,1])),buildSelection:{},worldSize:worldSize(p),inventory,toolCatalog:structuredClone(p.loadout||[]),drops:[],blockInventory:[],blockEquipped:null,supply:createSupplyFlight(p),player:{...start,vy:0,grounded:true,hp:p.playerRules?.hp??5,maxHp:p.playerRules?.hp??5,walkSpeed:p.playerRules?.speed??5,jumpSpeed:p.playerRules?Math.sqrt(38*p.playerRules.jumpHeight):7,invincible:0},objects:structuredClone(p.objects).map(upgradeEnemy).map(o=>({...o,heading:(o.facing||0)*Math.PI/180,routeTravel:false,patrolNext:0,waypointIndex:0,waypointFrom:0,waypointDirection:1,waypointFinished:false,lootDropped:false,foundPlayer:false,vy:0,grounded:false,supportId:null,chaseGraceRemaining:0,navigation:null,roamTarget:null,previousRoamCell:null,roamStep:0,maxHp:o.hp,settings:o.settings||settingsFor(o.type),origin:{x:o.x,y:o.y,z:o.z},hidden:o.type==='enemy'&&o.startsHidden===true})),bullets:[],effects:[],hitInfo:null,buildings:[],recoilPitch:0,equipped:p.loadout?p.loadout.findIndex(t=>inventory.includes(t.id)):0,time:0,cooldown:0,score:0,stars:0,keys:0,checkpoint:null,message:'',messageId:0,state:'playing'};game.allies=game.objects.filter(o=>o.type==='ally');for(const ally of game.allies){ally.recruited=false;ally.following=false;ally.nextShot=0;}game.actors=game.objects.filter(o=>o.type==='actor');game.plates=game.objects.filter(o=>o.type==='plate');const controlled=new Set(game.plates.map(o=>o.doorId));game.plateDoors=game.objects.filter(o=>o.type==='door'&&controlled.has(o.id));for(const door of game.plateDoors)door.plateControlled=true;game.formation='line';
  if(p.template==='car'){
+  game.signalGreen=p.signalGreen??DEFAULT_SIGNAL_GREEN;
   game.car=createCarRun(game.objects,start.heading,start,p.carTuning,p.raceLaps,p.roads);
   const dimensions=game.car.dimensions=carDimensions(p.carAppearance);
   game.player.collisionRadius=dimensions?dimensions.width/2:.9;

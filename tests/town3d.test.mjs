@@ -6,9 +6,9 @@ import {createRoadNetwork} from '../road-network3d.js';
 import {createRoadView} from '../road-model3d.js';
 import {makeTownModel} from '../town-model3d.js';
 import {alignRoadEndpoints,createRoadFootprintQuery,reverseOpenRoad,roadArcPlacement,roadConnection,roadStartConnection,roadDemolitionSection,roadPiecePlacement,roadStrokeAim,roadStrokePlacement,sampleRoad,roadSections,roadVertex,splitRoadAt,splitRoadSection,traceRoadPoints,validRoads} from '../road3d.js';
-import {fitRaceGate} from '../race3d.js';
+import {fitRaceGate,SIGNAL_GREEN_TIMES,trafficSignalPhase} from '../race3d.js';
 import {DEFAULT_FLEET,configureTownPart,fitTownPart,houseGarage,refitTownParts,townLocal,townPlacementReason,townSolids,visitorParking} from '../town3d.js';
-import {createTownTraffic,reachableTownDestinations,resolveTownTrip,townConnectionPreview,townRaceRank,townRoute} from '../town-traffic3d.js';
+import {createTownTraffic,reachableTownDestinations,resolveTownTrip,stepTownTraffic,townConnectionPreview,townRaceRank,townRoute} from '../town-traffic3d.js';
 import {addTownStroke,townLots} from '../town-lots3d.js';
 
 const road=(id,x,z,a,b,y=0)=>({id,width:8,closed:false,points:[{x,z,y},{x:a,z:b,y}]});
@@ -88,6 +88,44 @@ test('つながりの表示は立体交差を区別し、車の数と行き先�
  assert.ok(report.issues.some(issue=>issue.includes('0だい')));
  assert.ok(report.issues.some(issue=>issue.includes('つながっていない')));
  assert.equal(townConnectionPreview(createRoadNetwork([]),home,all).spans.length,0);
+});
+
+test('青信号の長さを作品に保存しても、交差する信号は同時に青にならない',()=>{
+ const project=fresh3D('car');
+ for(const green of SIGNAL_GREEN_TIMES){
+  const p=validate3D({...project,signalGreen:green});
+  assert.equal(create3D(p).signalGreen,green);
+  assert.equal(trafficSignalPhase(0,green-.1,0,green),2);
+  assert.equal(trafficSignalPhase(0,green,0,green),1);
+  assert.equal(trafficSignalPhase(0,green+2,0,green),0);
+  assert.equal(trafficSignalPhase(0,green+3,11,green),2);
+  for(let t=0;t<=2*(green+3);t+=.25)
+   assert.ok(trafficSignalPhase(0,t,0,green)!==2||trafficSignalPhase(0,t,11,green)!==2);
+ }
+ assert.equal(create3D(project).signalGreen,8);
+ assert.throws(()=>validate3D({...project,signalGreen:0}),/青しんごう/);
+});
+
+test('まちをみる間も信号で止まり、プレイヤーにじゃまされず店に行って家に戻る',()=>{
+ const p=fresh3D('car');p.roads=[main,branch];p.signalGreen=4;
+ const home=places(p.roads,'house',-26,7,main.id),shop=places(p.roads,'shop',26,-7,main.id);
+ home.townFleet={count:1,targetId:shop.id,interval:4,delay:7,arrival:'return',speed:35};
+ p.objects=[home,shop];
+ const game=create3D(validate3D(p)),[car]=game.town.cars;
+ assert.ok(car.outStops.length>0);
+ const point=car.out.points[Math.floor(car.out.points.length/2)];
+ Object.assign(game.player,point);
+ let stopped=false,visited=false;
+ for(let i=0;i<3200;i++){
+  game.time+=.025;
+  stepTownTraffic(game,.025,{observe:true});
+  stopped||=car.phase==='out'&&car.speed<.15&&car.outStops.some(s=>Math.abs(s.at-car.distance)<.28&&trafficSignalPhase(s.rotation,game.time,s.phaseOffset,game.signalGreen)===0);
+  visited||=car.phase==='waiting';
+  if(visited&&car.phase==='parked')break;
+ }
+ assert.ok(stopped&&visited);
+ assert.equal(car.phase,'parked');assert.equal(car.parkedAtSource,true);
+ assert.equal(game.time>7,true);
 });
 
 test('家の切妻屋根は壁の上に載り、家の幅と道路沿いの向きに合う',()=>{

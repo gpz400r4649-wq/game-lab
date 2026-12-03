@@ -2,7 +2,7 @@ import * as T from './vendor/three.module.min.js';
 import {MAX_ROADS,MAX_ROAD_POINTS,ROAD_BARRIERS,ROAD_DECK_DEPTH,createRoadFootprintQuery,createRoadOpenings,createRoadSectionQuery,roadBarrierOffset,roadHalfWidth,roadHasSidewalk,roadRunBarrier,roadSegmentStyle,roadSidewalkWidth,roadVertex} from './road3d.js?v=20261201f';
 import {createRoadNetwork} from './road-network3d.js?v=20261201a';
 import {bridgeRuns} from './terrain3d.js?v=20261201f';
-import {makeJunctionSignal,updateTrafficSignal} from './race-model3d.js?v=20261126s';
+import {makeJunctionSignal,updateTrafficSignal} from './race-model3d.js?v=20261204a';
 
 const asphalt=new T.MeshStandardMaterial({color:0x333c4e,roughness:.98,side:T.DoubleSide});
 const edges=new T.MeshBasicMaterial({color:0xe2e6ef,side:T.DoubleSide});
@@ -259,10 +259,10 @@ export function createRoadView(scene){
     signals.add(model);
    }
   },
-  updateSignals(time){
+  updateSignals(time,green){
    for(const model of signals.children)for(const head of model.userData.signalHeads){
     const {rotation,phaseOffset}=head.userData.roadSignal;
-    updateTrafficSignal(head,rotation,time,phaseOffset);
+    updateTrafficSignal(head,rotation,time,phaseOffset,green);
    }
   },
   showSnap(sites,point){
