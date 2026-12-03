@@ -72,18 +72,24 @@ export function updateTrafficSignal(model,rotation,time,phaseOffset,green){
  model.userData.signalLamps.forEach((lens,index)=>{lens.material=signalLamps[index][index===active?'on':'off'];});
 }
 
+const SPOKE_PROFILES={
+ thin:{count:12,root:.035,tip:.025},
+ regular:{count:8,root:.069,tip:.044},
+ wide:{count:5,root:.145,tip:.075},
+};
+
 function spokeFace(width){
  if(spokeFaces.has(width))return spokeFaces.get(width);
- const thickness={thin:.036,regular:.073,wide:.13}[width];
+ const {count,root,tip}=SPOKE_PROFILES[width];
  const rim=new T.Shape(),opening=new T.Path(),center=new T.Shape();
  rim.absarc(0,0,.69,0,2*Math.PI,false);
  opening.absarc(0,0,.61,0,2*Math.PI,true);
  rim.holes.push(opening);
  center.absarc(0,0,.22,0,2*Math.PI,false);
  const shapes=[rim,center];
- for(let i=0;i<5;i++){
-  const angle=i*2*Math.PI/5,sin=Math.sin(angle),cos=Math.cos(angle);
-  const points=[[-thickness,.19],[thickness,.19],[thickness*.59,.62],[-thickness*.59,.62]];
+ for(let i=0;i<count;i++){
+  const angle=i*2*Math.PI/count,sin=Math.sin(angle),cos=Math.cos(angle);
+  const points=[[-root,.16],[root,.16],[tip,.62],[-tip,.62]];
   shapes.push(new T.Shape(points.map(([x,y])=>new T.Vector2(x*cos-y*sin,x*sin+y*cos))));
  }
  const geometry=new T.ShapeGeometry(shapes,16);
