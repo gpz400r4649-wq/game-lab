@@ -12,6 +12,7 @@ const trackProfiles=new Map(),spokeFaces=new Map();
 const ovalShape=new T.SphereGeometry(1,16,10),rodShape=new T.CylinderGeometry(.5,.5,1,12);
 const roadCarGlass=new T.MeshStandardMaterial({color:0x435d6c,roughness:.37});
 const roadCarRoof=material(0x252c36),roadCarGrille=material(0x222b35);
+const trackWheelFace=material(0x586475);
 const roadCarHeadlight=material(0xe0edf3),roadCarTaillight=material(0xae3043);
 const roadsterTailLens=new T.CircleGeometry(.057,18);
 function box(parent,mat,x,y,z,w,h,d){
@@ -212,11 +213,11 @@ function makeNakedBike(model,body,{width,height,length,wheelbase}){
  rod(model,hub,[.193,.258,.229],[.193,.343,.827],.102);
 }
 
-function addTrackRoller(model,side,x,y,z,scale=1){
+function addTrackRoller(model,side,x,y,z,scale=1,depthScale=scale){
  const roller=new T.Group();
  roller.position.set(side*x,y,z);
- roller.scale.setScalar(scale);
- const rim=new T.Mesh(trackRollerShape,tire),cap=new T.Mesh(trackRollerHub,hub);
+ roller.scale.set(depthScale,scale,scale);
+ const rim=new T.Mesh(trackRollerShape,depthScale===scale?tire:trackWheelFace),cap=new T.Mesh(trackRollerHub,hub);
  rim.rotation.z=cap.rotation.z=-Math.PI/2;cap.position.x=side*.076;
  roller.add(rim,cap);
  box(roller,trim,side*.091,.035,0,.009,.025,.025);
@@ -241,6 +242,9 @@ function addFullSizeTracks(model,body,style,{width,wheelbase}){
  const dozer=style==='bulldozer',axle=wheelbase/2;
  const outerRadius=dozer?.52:.61,trackWidth=dozer?.61:.53;
  const x=width/2-trackWidth/2-(dozer?.375:.025);
+ // Place the lower chassis behind the tracks and support the visible wheel assemblies from inside.
+ const baseY=dozer?.41:.43,deckY=outerRadius*2+.09;
+ box(model,roadCarGrille,0,(baseY+deckY)/2,0,2*x-.22,deckY-baseY,2*axle+.38);
  for(const side of [-1,1]){
   const belt=new T.Mesh(trackGeometry(style,axle,outerRadius,trackWidth),tire);
   belt.rotation.y=-Math.PI/2;belt.position.set(side*x+trackWidth/2,outerRadius,0);model.add(belt);
@@ -248,9 +252,28 @@ function addFullSizeTracks(model,body,style,{width,wheelbase}){
    const wheel=addCarWheel(model,side,x,end*axle,false,outerRadius-.08,trackWidth-.065);
    wheel.position.y=outerRadius;
   }
-  const rollers=dozer?[-.73,-.52,-.31,-.10,.10,.31,.52,.73]:[-.72,-.48,-.11,.13,.50,.74];
-  for(const fraction of rollers)addTrackRoller(model,side,x+trackWidth/2-.16,outerRadius-.19,axle*fraction,1.55);
-  box(model,body,side*x,2*outerRadius+.11,0,trackWidth+.05,.14,2*(axle+outerRadius)+.06);
+  const frameX=side*(x-.08);
+  box(model,roadCarGrille,frameX,outerRadius+.027,0,trackWidth*.75,outerRadius*1.56,2*axle+.27);
+  box(model,body,side*x,deckY+.02,0,trackWidth+.05,dozer?.20:.18,2*(axle+outerRadius)+.06);
+  if(dozer){
+   // The long track frame covers the upper part of the roller row.
+   box(model,roadCarRoof,side*(x+.06),.55,0,trackWidth*.62,.24,2*axle+.15);
+   box(model,body,side*(x+.18),.65,0,.17,.13,2*axle-.20);
+   for(const fraction of [-.73,-.52,-.31,-.10,.10,.31,.52,.73]){
+    addTrackRoller(model,side,x+trackWidth/2-.124,.278,axle*fraction,1.94,1.24);
+   }
+  }else{
+   // Three groups of paired road wheels with visible supports above their hubs.
+   const rowX=x+trackWidth/2-.126;
+   for(const fraction of [-.62,0,.62]){
+    const z=axle*fraction;
+    box(model,roadCarRoof,side*(x+.10),.64,z,.19,.43,.54);
+    for(const offset of [-.266,.266]){
+     rod(model,roadCarRoof,[side*rowX,.43,z+offset],[side*(rowX-.041),.69,z+offset*.38],.115);
+     addTrackRoller(model,side,rowX,.335,z+offset,2.83,1.25);
+    }
+   }
+  }
  }
 }
 
@@ -435,19 +458,21 @@ function makeFullSizeBody(model,body,style,dimensions){
  let lamps=.49,rear=.49;
  if(tracked){
   const dozer=style==='bulldozer';
-  panel(body,0,1.17,dozer?.26:.15,w*.67,.58,dozer?length-1.05:length-.45);
+  panel(body,0,dozer?1.125:1.13,dozer?.26:.15,w*(dozer?.70:.83),dozer?.67:.80,dozer?length-1.05:length-.45);
   addFullSizeTracks(model,body,style,dimensions);
   if(dozer){
    // D61EX: low sloping hood, broad blade and rear cab.
    panel(body,0,1.54,-.68,1.37,.52,1.71);
    panel(body,0,1.74,-.72,1.36,.27,1.67).rotation.x=-.23;
    panel(roadCarGrille,0,1.52,-1.55,1.13,.4,.06);
+   panel(body,0,1.43,1.57,1.94,.45,.69);
    panel(body,0,1.87,.73,1.55,.54,1.56);
    panel(roadCarGlass,0,2.59,.73,1.43,1.30,1.43);
    panel(body,0,h-.077,.73,1.60,.154,1.63);
    for(const side of [-1,1]){
     for(const z of [.037,1.423])panel(roadCarGrille,side*.697,2.58,z,.079,1.3,.087);
     panel(roadCarGrille,side*.725,2.50,.79,.042,1.04,.072);
+    panel(roadCarRoof,side*.91,1.38,.98,.25,.10,.89);
     rod(model,hub,[side*.96,1.24,-.57],[side*1.24,.66,-2.51],.14);
     panel(lamp,side*.42,3.08,-.048,.175,.13,.075);
    }
@@ -459,11 +484,21 @@ function makeFullSizeBody(model,body,style,dimensions){
   }else{
    // Sherman-inspired rounded upper hull and paired road wheels.
    oval(model,body,0,1.27,.18,w*.88,.87,length-.56);
+   const nose=[[-l+.24,w*.34,1.26],[-l+.70,w*.40,1.55],[-1.46,w*.40,1.76],[-.67,w*.38,1.74]]
+    .map(([z,x,y])=>[[-x,.87,z],[x,.87,z],[x,y,z],[-x,y,z]]);
+   const plates=[[...nose[0]].reverse(),nose.at(-1)];
+   for(let i=1;i<nose.length;i++){
+    for(const j of [0,1,2,3]){
+     const k=(j+1)%4;
+     plates.push([nose[i-1][j],nose[i-1][k],nose[i][k],nose[i][j]]);
+    }
+   }
+   addPanels(model,body,plates);
    oval(model,body,0,1.80,.32,2.32,1.19,2.57);
    rod(model,roadCarGrille,[.32,h-.214,.43],[.32,h,.43],.52);
    for(const side of [-1,1]){
-    for(const z of [-1.18,.02,1.23])panel(roadCarGrille,side*(w/2-.25),.73,z,.093,.19,.61);
-    panel(body,side*(w/2-.12),1.25,.18,.24,.14,3.80);
+    panel(body,side*(w/2-.19),1.32,.15,.38,.21,4.22);
+    panel(roadCarRoof,side*(w/2-.36),.92,l-.57,.23,.44,.43);
    }
    panel(body,0,1.93,-1.23,.27,.27,2.15);
    panel(trim,0,1.93,-2.26,.35,.33,.27);
