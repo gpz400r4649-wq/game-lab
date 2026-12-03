@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {CAR_WHEELBASE,DEFAULT_CAR_APPEARANCE,carDimensions,carSpokeLayout,carTireAppearance,raceGateWidth,raceGateHeading,trafficSignalPhase} from './race3d.js?v=20261204h';
+import {CAR_WHEELBASE,DEFAULT_CAR_APPEARANCE,carDimensions,carSpokeLayout,carTireAppearance,raceGateWidth,raceGateHeading,trafficSignalPhase} from './race3d.js?v=20261204i';
 
 const material=(color)=>new T.MeshStandardMaterial({color,roughness:.8});
 const paints=new Map(),trim=material(0x443b7d),glass=material(0x86d7de),tire=material(0x27364a),hub=material(0xaabbd2),lamp=material(0xffeeaa),tail=material(0x6c2638);
@@ -9,12 +9,27 @@ const unit=new T.BoxGeometry(),wheelShape=new T.CylinderGeometry(.36,.36,.2,16),
 const trackRollerRadius=.09,trackRollerShape=new T.CylinderGeometry(trackRollerRadius,trackRollerRadius,.14,12);
 const trackRollerHub=new T.CylinderGeometry(.066,.066,.025,10);
 const trackProfiles=new Map(),spokeFaces=new Map();
+const ovalShape=new T.SphereGeometry(1,16,10),rodShape=new T.CylinderGeometry(.5,.5,1,12);
 const roadCarGlass=new T.MeshStandardMaterial({color:0x435d6c,roughness:.37});
 const roadCarRoof=material(0x252c36),roadCarGrille=material(0x222b35);
 const roadCarHeadlight=material(0xe0edf3),roadCarTaillight=material(0xae3043);
 const roadsterTailLens=new T.CircleGeometry(.057,18);
 function box(parent,mat,x,y,z,w,h,d){
  const mesh=new T.Mesh(unit,mat);mesh.position.set(x,y,z);mesh.scale.set(w,h,d);parent.add(mesh);return mesh;
+}
+
+function oval(parent,mat,x,y,z,w,h,d){
+ const mesh=new T.Mesh(ovalShape,mat);
+ mesh.position.set(x,y,z);mesh.scale.set(w/2,h/2,d/2);parent.add(mesh);
+ return mesh;
+}
+
+function rod(parent,mat,from,to,diameter){
+ const mesh=new T.Mesh(rodShape,mat),axis=new T.Vector3(...to).sub(new T.Vector3(...from));
+ mesh.position.set(...from).addScaledVector(axis,.5);
+ mesh.scale.set(diameter,axis.length(),diameter);
+ mesh.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),axis.normalize());parent.add(mesh);
+ return mesh;
 }
 
 const signalPole=material(0x7c8b92),signalCase=material(0x273138),signalLens=new T.SphereGeometry(1,12,8);
@@ -157,6 +172,46 @@ function makeBike(model,body,{width,height,length,wheelbase}){
  model.userData.handlebars=grips;
 }
 
+// CB400 SUPER FOUR: round lamp and twin gauges over an exposed engine.
+function makeNakedBike(model,body,{width,height,length,wheelbase}){
+ const end=length/2,axle=wheelbase/2;
+ oval(model,body,0,.827,-.157,.435,.287,.64);
+ oval(model,roadCarRoof,0,.749,.387,.312,.125,.733);
+ oval(model,body,0,.683,.659,.343,.232,2*(end-.659));
+ box(model,roadCarGrille,0,.476,.009,.407,.342,.453);
+ for(let i=0;i<5;i++)box(model,hub,0,.459+i*.039,-.061,.443,.014,.287);
+ box(model,roadCarGrille,0,.552,-.286,.392,.224,.047);
+ box(model,roadCarRoof,0,.285,.097,.306,.101,.412);
+ const tailLight=box(model,tail,0,.684,end-.016,.204,.072,.032);
+ model.userData.brakeLights.push(tailLight);
+
+ const axleOffset=end-axle-.294;
+ const rear=addCarWheel(model,1,0,axle-axleOffset,false,.303,.16);
+ const front=addCarWheel(model,1,0,-axle-axleOffset,true,.294,.12);
+ const grips=new T.Group();
+ grips.position.set(0,height-.055,-.445);model.add(grips);model.userData.handlebars=grips;
+ rod(grips,hub,[-width/2+.025,-.022,0],[width/2-.025,-.022,0],.023);
+ for(const side of [-1,1]){
+  const x=side*.101;
+  box(grips,roadCarRoof,side*(width/2-.059),-.02,0,.118,.048,.049);
+  oval(grips,roadCarRoof,side*(width/2-.07),.02,.048,.137,.07,.079);
+  rod(grips,hub,[side*.235,-.013,.010],[side*(width/2-.07),-.008,.049],.011);
+  oval(grips,roadCarGrille,side*.058,-.04,-.123,.096,.09,.11);
+  oval(grips,roadCarGlass,side*.058,-.018,-.132,.077,.057,.074);
+  rod(front,hub,[x,-.03,.038],[x,.64,.264],.045);
+  rod(rear,roadCarGrille,[x,-.021,-.018],[side*.147,.191,-.543],.048);
+  rod(model,roadCarRoof,[side*.179,.712,-.302],[side*.181,.404,.407],.056);
+  rod(model,hub,[side*.16,.48,.614],[x,.323,.34],.058);
+ }
+ const lampCenter=-.66;
+ rod(model,roadCarRoof,[0,.844,lampCenter+.116],[0,.844,lampCenter-.021],.202);
+ rod(model,lamp,[0,.844,lampCenter-.021],[0,.844,lampCenter-.041],.178);
+ oval(front,body,0,.326,0,.156,.094,.421);
+ oval(rear,roadCarRoof,0,.335,0,.218,.069,.358);
+ for(const x of [-.132,-.047,.047,.132])rod(model,hub,[x,.472,-.259],[x,.233,-.177],.027);
+ rod(model,hub,[.193,.258,.229],[.193,.343,.827],.102);
+}
+
 function addTrackRoller(model,side,x,y,z,scale=1){
  const roller=new T.Group();
  roller.position.set(side*x,y,z);
@@ -184,8 +239,8 @@ function trackGeometry(style,axle,outerRadius,width){
 
 function addFullSizeTracks(model,body,style,{width,wheelbase}){
  const dozer=style==='bulldozer',axle=wheelbase/2;
- const outerRadius=dozer?.55:.61,trackWidth=dozer?.49:.53;
- const x=width/2-trackWidth/2-(dozer?.12:.025);
+ const outerRadius=dozer?.52:.61,trackWidth=dozer?.61:.53;
+ const x=width/2-trackWidth/2-(dozer?.375:.025);
  for(const side of [-1,1]){
   const belt=new T.Mesh(trackGeometry(style,axle,outerRadius,trackWidth),tire);
   belt.rotation.y=-Math.PI/2;belt.position.set(side*x+trackWidth/2,outerRadius,0);model.add(belt);
@@ -193,7 +248,8 @@ function addFullSizeTracks(model,body,style,{width,wheelbase}){
    const wheel=addCarWheel(model,side,x,end*axle,false,outerRadius-.08,trackWidth-.065);
    wheel.position.y=outerRadius;
   }
-  for(const fraction of [-.58,-.19,.19,.58])addTrackRoller(model,side,x+trackWidth/2-.16,outerRadius-.18,axle*fraction,1.55);
+  const rollers=dozer?[-.73,-.52,-.31,-.10,.10,.31,.52,.73]:[-.72,-.48,-.11,.13,.50,.74];
+  for(const fraction of rollers)addTrackRoller(model,side,x+trackWidth/2-.16,outerRadius-.19,axle*fraction,1.55);
   box(model,body,side*x,2*outerRadius+.11,0,trackWidth+.05,.14,2*(axle+outerRadius)+.06);
  }
 }
@@ -382,63 +438,95 @@ function makeFullSizeBody(model,body,style,dimensions){
   panel(body,0,1.17,dozer?.26:.15,w*.67,.58,dozer?length-1.05:length-.45);
   addFullSizeTracks(model,body,style,dimensions);
   if(dozer){
-   panel(body,0,1.57,-.61,w*.48,.61,1.32);
-   panel(trim,0,1.8,.81,1.34,.56,1.41);
-   panel(glass,0,2.45,.81,1.38,1.14,1.46);
-   panel(body,0,h-.085,.81,1.51,.17,1.58);
+   // D61EX: low sloping hood, broad blade and rear cab.
+   panel(body,0,1.54,-.68,1.37,.52,1.71);
+   panel(body,0,1.74,-.72,1.36,.27,1.67).rotation.x=-.23;
+   panel(roadCarGrille,0,1.52,-1.55,1.13,.4,.06);
+   panel(body,0,1.87,.73,1.55,.54,1.56);
+   panel(roadCarGlass,0,2.59,.73,1.43,1.30,1.43);
+   panel(body,0,h-.077,.73,1.60,.154,1.63);
    for(const side of [-1,1]){
-    panel(trim,side*.67,2.45,.81,.08,1.16,1.52);
-    panel(body,side*1.05,.65,-1.67,.19,.2,1.48).rotation.x=.16;
+    for(const z of [.037,1.423])panel(roadCarGrille,side*.697,2.58,z,.079,1.3,.087);
+    panel(roadCarGrille,side*.725,2.50,.79,.042,1.04,.072);
+    rod(model,hub,[side*.96,1.24,-.57],[side*1.24,.66,-2.51],.14);
+    panel(lamp,side*.42,3.08,-.048,.175,.13,.075);
    }
-   panel(body,0,.62,-l+.19,w,1.05,.24);
-   panel(hub,0,.13,-l+.075,w,.12,.15);
+   for(const [y,z,t,h] of [[.26,-l+.13,.23,.36],[.61,-l+.235,.235,.39],[.935,-l+.177,.27,.31]]){
+    panel(body,0,y,z,w,h,t);
+   }
+   panel(hub,0,.107,-l+.068,w,.123,.136);
    lamps=1.43;rear=1.2;
   }else{
-   panel(body,0,1.54,.33,2.28,.31,2.47);
-   panel(body,0,1.94,.44,1.93,.58,1.97);
-   panel(trim,0,h-.09,.61,.64,.18,.53);
+   // Sherman-inspired rounded upper hull and paired road wheels.
+   oval(model,body,0,1.27,.18,w*.88,.87,length-.56);
+   oval(model,body,0,1.80,.32,2.32,1.19,2.57);
+   rod(model,roadCarGrille,[.32,h-.214,.43],[.32,h,.43],.52);
+   for(const side of [-1,1]){
+    for(const z of [-1.18,.02,1.23])panel(roadCarGrille,side*(w/2-.25),.73,z,.093,.19,.61);
+    panel(body,side*(w/2-.12),1.25,.18,.24,.14,3.80);
+   }
    panel(body,0,1.93,-1.23,.27,.27,2.15);
    panel(trim,0,1.93,-2.26,.35,.33,.27);
    lamps=rear=1.15;
   }
  }else if(style==='truck'){
-  panel(body,0,.83,0,1.7,.28,length-.18);
-  panel(trim,0,.62,0,1.66,.18,length-.22);
-  panel(body,0,1.43,-l+1.02,w-.12,1.1,1.9);
-  panel(glass,0,2.25,-l+1.02,w-.1,.56,1.94);
-  panel(body,0,2.63,-l+1.02,w-.04,.21,1.98);
-  panel(body,0,h-1.1,1.02,w,2.2,length-2.17);
+  // Giga proportions with a high cab-over-engine nose and a ribbed cargo box.
+  panel(body,0,.85,0,1.7,.28,length-.18);
+  panel(roadCarGrille,0,.62,0,1.66,.18,length-.22);
+  panel(body,0,1.39,-l+1.02,w-.12,1.16,1.99);
+  panel(body,0,2.20,-l+1.10,w-.12,.89,1.76);
+  panel(roadCarGlass,0,2.252,-l+.116,w-.27,.66,.079).rotation.x=.15;
+  panel(body,0,2.76,-l+1.04,w-.055,.255,1.94);
+  panel(body,0,h-1.1,1.02,w-.035,2.2,length-2.17);
   panel(trim,0,2.34,l-.059,w-.22,1.9,.042);
   for(const side of [-1,1]){
+   panel(roadCarGlass,side*(w/2-.056),2.21,-l+.72,.025,.53,.89);
+   rod(model,roadCarGrille,[side*(w/2-.14),2.16,-l+.24],[side*(w/2-.037),2.16,-l+.075],.051);
+   panel(roadCarGrille,side*(w/2-.045),2.25,-l+.071,.09,.27,.095);
+   for(const y of [1.73,2.02,2.31,2.60,2.89,3.18])panel(roadCarGlass,side*(w/2-.015),y,1.03,.03,.014,length-2.30);
    panel(hub,side*.34,2.32,l-.031,.037,1.75,.018);
    panel(trim,side*(w/2-.09),.67,.46,.14,.14,1.7);
-   panel(trim,side*(w/2-.11),1.8,-l+.18,.15,.11,.17);
+   panel(roadCarGrille,side*(w/2-.18),.922,-l+.72,.258,.097,.62);
+   panel(lamp,side*(w/2-.245),1.02,-l+.02,.27,.115,.037);
   }
-  panel(trim,0,1.25,-l+.065,1.2,.42,.085);
-  for(const y of [1.13,1.24,1.35])panel(hub,0,y,-l+.017,1.02,.019,.026);
-  lamps=1.14;rear=.72;
+  panel(roadCarGrille,0,1.40,-l+.08,1.78,.48,.149);
+  for(const [y,barWidth] of [[1.265,1.41],[1.40,1.53],[1.525,1.65]])panel(hub,0,y,-l+.024,barWidth,.042,.048);
+  lamps=.84;rear=.72;
  }else if(style==='formula'){
-  panel(body,0,.41,.1,.71,.26,length-1.0);
-  panel(body,0,.42,.32,1.32,.33,1.61);
-  panel(body,0,.36,-l+.87,.42,.17,1.35);
-  panel(trim,0,.26,-l+.17,w,.09,.31);
-  panel(trim,0,.57,-.12,.51,.1,.65);
-  panel(glass,0,.63,-.49,.43,.12,.1).rotation.x=-.24;
-  panel(body,0,.76,.61,.45,.36,.66);
+  // FW46-inspired low nose, sidepods and open cockpit.
+  oval(model,body,0,.376,-.985,.63,.44,2.54);
+  oval(model,body,0,.416,.635,.70,.69,2.78);
+  panel(roadCarRoof,0,.177,.37,1.48,.112,2.82);
+  panel(roadCarRoof,0,.221,-l+.191,w,.056,.382);
+  oval(model,body,0,.292,-l+.279,1.89,.132,.289);
+  oval(model,roadCarGrille,0,.619,-.086,.454,.162,.648);
+  oval(model,body,0,.741,.763,.375,.45,1.06);
   for(const side of [-1,1]){
-   panel(trim,side*.37,.66,l-.28,.08,.52,.16);
-   panel(body,side*(w/2-.055),h-.128,l-.24,.09,.25,.41);
+   oval(model,body,side*.506,.397,.452,.54,.363,1.93);
+   oval(model,roadCarGrille,side*.519,.455,-.486,.359,.142,.139);
+   rod(model,roadCarRoof,[side*.189,.658,-.386],[side*.188,.74,-.22],.041);
+   rod(model,roadCarRoof,[side*.188,.74,-.22],[side*.211,.754,.35],.041);
+   rod(model,roadCarRoof,[0,.621,-.52],[side*.188,.74,-.22],.037);
+   for(const axle of [-wheelbase/2,wheelbase/2]){
+    rod(model,roadCarGrille,[side*.185,.39,axle+.24],[side*.82,.32,axle],.038);
+    rod(model,roadCarGrille,[side*.19,.299,axle-.20],[side*.82,.30,axle],.036);
+   }
+   panel(body,side*.935,.283,-l+.184,.13,.185,.366);
+   panel(roadCarRoof,side*.45,.606,l-.27,.06,.483,.14);
+   panel(body,side*.865,h-.123,l-.226,.058,.242,.451);
   }
-  panel(body,0,h-.045,l-.24,w-.08,.09,.41);
+  panel(body,0,h-.036,l-.232,1.77,.072,.36);
+  panel(roadCarRoof,0,h-.143,l-.307,1.70,.047,.24);
   lamps=.28;rear=.49;
  }
 
  // The bumpers and end plates define the dimensions of the car, separate from small fittings.
- if(style!=='bulldozer')panel(trim,0,lamps,-l+.05,w*(tracked?.59:style==='formula'?.75:.87),.12,.1);
+ if(style==='truck'||style==='tank')panel(trim,0,lamps,-l+.198,w*(tracked?.59:.87),.12,.396);
  panel(trim,0,rear,l-.05,w*(tracked?.63:.88),.14,.1);
+ if(style==='formula')model.userData.brakeLights.push(panel(tail,0,rear,l-.015,.15,.10,.03));
  for(const side of [-1,1]){
-  panel(lamp,side*w*.29,lamps,-l+.009,style==='formula'?.12:.24,.087,.018);
-  model.userData.brakeLights.push(panel(tail,side*w*.30,rear,l-.009,.22,.085,.018));
+  if(style==='truck'||style==='tank')panel(lamp,side*w*.29,lamps,-l+.009,.24,.087,.018);
+  if(style!=='formula')model.userData.brakeLights.push(panel(tail,side*w*.30,rear,l-.009,.22,.085,.018));
   if(tracked)continue;
   const radius=style==='truck'?.51:style==='formula'?.34:.32;
   const width=style==='truck'?.31:style==='formula'?.245:.20;
@@ -462,7 +550,10 @@ export function makeCarModel(appearance=DEFAULT_CAR_APPEARANCE){
    model.userData.tires={front,rear,length:dimensions?.length??2.54,lastRearAxle};
   }
  }
- if(style==='bike'){makeBike(model,body,dimensions);return model;}
+ if(style==='bike'){
+  (appearance.size==='vehicle'?makeNakedBike:makeBike)(model,body,dimensions);
+  return model;
+ }
  if(dimensions){
   makeFullSizeBody(model,body,style,dimensions);
   return model;
