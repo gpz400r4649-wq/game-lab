@@ -5,7 +5,7 @@ import {createCarAudio} from './car-audio3d.js?v=20261119g';
 import {alignRoadEndpoints,courseStart,nearestRoad,roadTerrainConflicts} from './road3d.js?v=20261202a';
 import {createRoadView} from './road-model3d.js?v=20261204a';
 import {createRoadEditor} from './road-ui3d.js?v=20261203a';
-import {createCarPreview,createLapGateView,disposeCarModel,makeCarModel,makeDriverView,updateCarModel,updateDriverView,makeRaceGateModel,updateRaceGateModel,updateRaceGateNumber,makeTrafficSignal,updateTrafficSignal} from './race-model3d.js?v=20261204p';
+import {createCarPreview,createLapGateView,disposeCarModel,makeCarModel,makeDriverView,updateCarModel,updateDriverView,makeRaceGateModel,updateRaceGateModel,updateRaceGateNumber,makeTrafficSignal,updateTrafficSignal} from './race-model3d.js?v=20261204q';
 import {CAR_BODY_REFERENCES,CAR_BODY_STYLES,CAR_PAINTS,CAR_TIRE_SIZES,CAR_TIRE_STYLES,CAR_SPOKE_WIDTHS,CAR_TUNING,DEFAULT_CAR_APPEARANCE,DEFAULT_CAR_TUNING,DEFAULT_SIGNAL_GREEN,SIGNAL_GREEN_TIMES,carDimensions,carSpokeLayout,carTireAppearance,carTurnRadius,isTrackedCarBody,RACE_LAP_OPTIONS,fitRaceGate,orderedRaceGates,turnRaceGate,updateRoadGateWidths} from './race3d.js?v=20261204l';
 import {assemblyCandidate,assemblyCopies,saveAssembly,temporarySpawn} from './assembly3d.js?v=20261201a';
 import {createSupplyUI,createSupplyView} from './supply-ui3d.js?v=20261201k';
@@ -948,7 +948,8 @@ function positionCarCamera(){
   scene.remove(carMesh);disposeCarModel(carMesh);carMesh=makeCarModel(carLook);scene.add(carMesh);
  }
  const firstPerson=!!car&&perspective==='fps',bike=carLook?.body==='bike';
- carMesh.visible=!commonPreview&&!firstPerson;playerMesh.visible=gun.visible=false;
+ const cockpit=carMesh.userData.cockpit;
+ carMesh.visible=!commonPreview&&(!firstPerson||!!cockpit);playerMesh.visible=gun.visible=false;
  if(startArrow){
   startArrow.visible=!car&&!!project.carStart;
   if(startArrow.visible){
@@ -956,7 +957,7 @@ function positionCarCamera(){
    startArrow.setDirection(new T.Vector3(-Math.sin(position.heading),0,-Math.cos(position.heading)));
   }
  }
- if(driverView)driverView.visible=firstPerson;
+ if(driverView)driverView.visible=firstPerson&&!cockpit;
  carMesh.position.set(position.x,position.y,position.z);
  carMesh.rotation.order='YXZ';carMesh.rotation.y=car?.heading??position.heading??0;
  const support=car&&game.objects.find(part=>part.id===position.supportId);
@@ -968,21 +969,26 @@ function positionCarCamera(){
  carMesh.rotation.z=bike&&car?-car.steering*Math.min(1,Math.abs(car.speed)/7)*.84:0;
  if(!car)return;
  if(firstPerson){
-  if(!driverView||driverLook!==carLook){
-   if(driverView){scene.remove(driverView);disposeCarModel(driverView);}
-   driverView=makeDriverView(carLook);driverLook=carLook;scene.add(driverView);
+  let eye,turnLimit,lookDownLimit;
+  if(cockpit){
+   ({eye}=cockpit);turnLimit=.83;lookDownLimit=.66;
+  }else{
+   if(!driverView||driverLook!==carLook){
+    if(driverView){scene.remove(driverView);disposeCarModel(driverView);}
+    driverView=makeDriverView(carLook);driverLook=carLook;scene.add(driverView);
+   }
+   ({eye,turnLimit,lookDownLimit}=driverView.userData);
+   driverView.position.copy(eye).applyQuaternion(carMesh.quaternion).add(carMesh.position);
+   driverView.quaternion.copy(carMesh.quaternion);
+   updateDriverView(driverView,car);
   }
-  const {eye,turnLimit,lookDownLimit}=driverView.userData;
-  driverView.position.copy(eye).applyQuaternion(carMesh.quaternion).add(carMesh.position);
-  driverView.quaternion.copy(carMesh.quaternion);
-  camera.position.copy(driverView.position);
+  camera.position.copy(eye).applyQuaternion(carMesh.quaternion).add(carMesh.position);
   yaw=clamp(Math.atan2(Math.sin(yaw),Math.cos(yaw)),-turnLimit,turnLimit);
   pitch=clamp(pitch,DEFAULT_PLAY_PITCH-lookDownLimit,DEFAULT_PLAY_PITCH+.43);
   const tilt=pitch-DEFAULT_PLAY_PITCH;
   driverTarget.set(-Math.sin(yaw)*Math.cos(tilt),Math.sin(tilt),-Math.cos(yaw)*Math.cos(tilt))
-   .applyQuaternion(driverView.quaternion).add(camera.position);
+   .applyQuaternion(carMesh.quaternion).add(camera.position);
   camera.lookAt(driverTarget);
-  updateDriverView(driverView,car);
   return;
  }
  const height=car.dimensions?Math.max(1.4,car.dimensions.height+.3):1.4;

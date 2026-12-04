@@ -423,6 +423,74 @@ function makeShermanBody(model,body,dimensions){
  }
 }
 
+const SHARED_FORMULA={width:1.94,height:.84,length:2.54,wheelbase:CAR_WHEELBASE};
+function makeFormulaCar(model,body,{width,height,length,wheelbase},fullSize){
+ const x=width/2,z=length/2,h=height;
+ const panel=(mat,cx,cy,cz,w,dy,d)=>box(model,mat,cx*x,cy*h,cz*z,w*x,dy*h,d*z);
+ const worldPoint=([a,b,c])=>[a*x,b*h,c*z];
+ // Each station gives the position, half width and lower/upper edges of the body.
+ function shell(sections,side=0){
+  const rings=sections.map(([at,center,w,base,top])=>[
+   [-.74,0],[.74,0],[1,.36],[.86,.84],[.55,1],[-.55,1],[-.86,.84],[-1,.36]
+  ].map(([u,v])=>[(side*center+w*u)*x,T.MathUtils.lerp(base,top,v)*h,at*z]));
+  const faces=[];
+  for(const ring of [[...rings[0]].reverse(),rings.at(-1)]){
+   for(let i=2;i<ring.length;i++)faces.push([ring[0],ring[i-1],ring[i]]);
+  }
+  for(let i=1;i<rings.length;i++)for(let j=0;j<rings[i].length;j++){
+   const k=(j+1)%rings[i].length;
+   faces.push([rings[i-1][j],rings[i-1][k],rings[i][k],rings[i][j]]);
+  }
+  addPanels(model,body,faces);
+ }
+ shell([[-.94,0,.095,.20,.30],[-.79,0,.133,.22,.38],[-.55,0,.19,.27,.49],
+  [-.27,0,.29,.23,.60],[-.20,0,.35,.23,.55]]);
+ shell([[.30,0,.23,.22,.68],[.42,0,.32,.21,.86],[.62,0,.29,.20,.70],[.91,0,.18,.22,.40]]);
+ for(const side of [-1,1]){
+  shell([[-.36,.30,.105,.19,.47],[-.20,.39,.14,.18,.57],[.12,.43,.169,.15,.54],
+   [.41,.39,.155,.16,.44],[.67,.30,.108,.18,.36],[.78,.25,.067,.20,.31]],side);
+  panel(roadCarGrille,side*.43,.409,-.205,.239,.103,.071);
+  for(const axle of [-wheelbase/2,wheelbase/2]){
+   rod(model,roadCarGrille,[side*.16*x,.39*h,axle+.13*z],[side*.80*x,.34*h,axle],.036);
+   rod(model,roadCarGrille,[side*.18*x,.24*h,axle-.09*z],[side*.80*x,.30*h,axle],.032);
+  }
+ }
+ // The floor, cockpit lining, and steering display are part of the same exterior model.
+ panel(roadCarRoof,0,.158,.155,1.51,.076,1.16);
+ panel(footwellTrim,0,.236,-.055,.68,.069,.55);
+ panel(roadCarGrille,0,.354,-.235,.64,.26,.06);
+ panel(cockpitTop,0,.372,.294,.56,.355,.112);
+ for(const side of [-1,1]){
+  panel(roadCarRoof,side*.32,.393,-.022,.087,.34,.58);
+  panel(cockpitTrim,side*.32,.559,-.023,.083,.024,.56);
+  const halo=[[side*.32,.56,.275],[side*.34,.90,.13],[side*.30,.947,-.11],[side*.188,.954,-.29],[0,.951,-.329]];
+  for(let i=1;i<halo.length;i++){
+   rod(model,roadCarRoof,worldPoint(halo[i-1]),worldPoint(halo[i]),.050);
+  }
+ }
+ rod(model,roadCarRoof,[0,.951*h,-.329*z],[0,.57*h,-.385*z],.042);
+
+ panel(roadCarRoof,0,.171,-.922,2,.071,.156);
+ panel(body,0,.249,-.896,1.92,.048,.12).rotation.x=-.095;
+ for(const side of [-1,1]){
+  panel(body,side*.965,.243,-.914,.064,.169,.163);
+  panel(body,side*.895,.76,.87,.08,.399,.24);
+  panel(roadCarRoof,side*.46,.575,.85,.067,.42,.087);
+ }
+ panel(body,0,.96,.859,1.80,.080,.20);
+ panel(roadCarRoof,0,.819,.817,1.75,.052,.15).rotation.x=.15;
+ panel(hub,0,.547,-.377,.055,.015,.13).rotation.x=.12;
+ model.userData.brakeLights.push(panel(tail,0,.378,.979,.151,.101,.042));
+ const wheel=new T.Group();
+ wheel.position.set(0,(fullSize?.515:.565)*h,-(fullSize?.129:.155)*z);
+ model.add(wheel);
+ model.userData.cockpit={eye:new T.Vector3(0,.82*h,(fullSize?.104:.185)*z),wheel,leds:addFormulaWheel(wheel,fullSize?1:.81)};
+ const wheelDepth=fullSize?.25:.20;
+ for(const side of [-1,1])for(const end of [-1,1]){
+  addCarWheel(model,side,x-wheelDepth/2-.038,end*wheelbase/2,end<0,fullSize?.34:.32,wheelDepth);
+ }
+}
+
 function makeRoadCarBody(model,body,style,{length,width,height,wheelbase}){
  const {stations,cabin,tire:[radius,tireWidth],track,frontOverhang,sill,lights}=ROAD_CAR_PROFILES[style];
  const end=length/2,half=width/2,sport=style==='sport';
@@ -616,44 +684,18 @@ function makeFullSizeBody(model,body,style,dimensions){
   panel(roadCarGrille,0,1.40,-l+.08,1.78,.48,.149);
   for(const [y,barWidth] of [[1.265,1.41],[1.40,1.53],[1.525,1.65]])panel(hub,0,y,-l+.024,barWidth,.042,.048);
   lamps=.84;rear=.72;
- }else if(style==='formula'){
-  // FW46-inspired low nose, sidepods and open cockpit.
-  oval(model,body,0,.376,-.985,.63,.44,2.54);
-  oval(model,body,0,.416,.635,.70,.69,2.78);
-  panel(roadCarRoof,0,.177,.37,1.48,.112,2.82);
-  panel(roadCarRoof,0,.221,-l+.191,w,.056,.382);
-  oval(model,body,0,.292,-l+.279,1.89,.132,.289);
-  oval(model,roadCarGrille,0,.619,-.086,.454,.162,.648);
-  oval(model,body,0,.741,.763,.375,.45,1.06);
-  for(const side of [-1,1]){
-   oval(model,body,side*.506,.397,.452,.54,.363,1.93);
-   oval(model,roadCarGrille,side*.519,.455,-.486,.359,.142,.139);
-   rod(model,roadCarRoof,[side*.189,.658,-.386],[side*.188,.74,-.22],.041);
-   rod(model,roadCarRoof,[side*.188,.74,-.22],[side*.211,.754,.35],.041);
-   rod(model,roadCarRoof,[0,.621,-.52],[side*.188,.74,-.22],.037);
-   for(const axle of [-wheelbase/2,wheelbase/2]){
-    rod(model,roadCarGrille,[side*.185,.39,axle+.24],[side*.82,.32,axle],.038);
-    rod(model,roadCarGrille,[side*.19,.299,axle-.20],[side*.82,.30,axle],.036);
-   }
-   panel(body,side*.935,.283,-l+.184,.13,.185,.366);
-   panel(roadCarRoof,side*.45,.606,l-.27,.06,.483,.14);
-   panel(body,side*.865,h-.123,l-.226,.058,.242,.451);
-  }
-  panel(body,0,h-.036,l-.232,1.77,.072,.36);
-  panel(roadCarRoof,0,h-.143,l-.307,1.70,.047,.24);
-  lamps=.28;rear=.49;
+
  }
 
  // The bumpers and end plates define the dimensions of the car, separate from small fittings.
  if(style==='truck')panel(trim,0,lamps,-l+.198,w*.87,.12,.396);
  panel(trim,0,rear,l-.05,w*(tracked?.63:.88),.14,.1);
- if(style==='formula')model.userData.brakeLights.push(panel(tail,0,rear,l-.015,.15,.10,.03));
  for(const side of [-1,1]){
   if(style==='truck')panel(lamp,side*w*.29,lamps,-l+.009,.24,.087,.018);
-  if(style!=='formula')model.userData.brakeLights.push(panel(tail,side*w*.30,rear,l-.009,.22,.085,.018));
+  model.userData.brakeLights.push(panel(tail,side*w*.30,rear,l-.009,.22,.085,.018));
   if(tracked)continue;
-  const radius=style==='truck'?.51:style==='formula'?.34:.32;
-  const width=style==='truck'?.31:style==='formula'?.245:.20;
+  const radius=style==='truck'?.51:.32;
+  const width=style==='truck'?.31:.20;
   const x=w/2-width/2-.04;
   for(const end of [-1,1])addCarWheel(model,side,x,end*wheelbase/2,end<0,radius,width);
   if(style==='truck')addCarWheel(model,side,x,wheelbase/2+.85,false,radius,width);
@@ -678,27 +720,16 @@ export function makeCarModel(appearance=DEFAULT_CAR_APPEARANCE){
   (appearance.size==='vehicle'?makeNakedBike:makeBike)(model,body,dimensions);
   return model;
  }
+ if(style==='formula'){
+  makeFormulaCar(model,body,dimensions??SHARED_FORMULA,!!dimensions);
+  return model;
+ }
  if(dimensions){
   makeFullSizeBody(model,body,style,dimensions);
   return model;
  }
  let lampHeight=.58,tailHeight=.6;
- if(style==='formula'){
-  box(model,body,0,.45,0,.76,.27,1.91);
-  box(model,body,0,.48,.17,1.26,.3,.66);
-  box(model,body,0,.42,-.86,.4,.16,.79);
-  box(model,trim,0,.33,-1.13,1.56,.09,.26);
-  box(model,trim,0,.64,-.11,.5,.12,.51);
-  box(model,glass,0,.71,-.37,.46,.12,.11).rotation.x=-.24;
-  box(model,body,0,.72,.5,.36,.24,.39);
-  for(const side of [-1,1]){
-   box(model,trim,side*.39,.63,1.09,.09,.45,.15);
-   box(model,body,side*.76,.84,1.09,.08,.19,.32);
-  }
-  box(model,body,0,.84,1.09,1.48,.09,.32);
-  box(model,trim,0,.47,1.15,1.39,.14,.15);
-  lampHeight=.34;tailHeight=.47;
- }else if(style==='truck'){
+ if(style==='truck'){
   box(model,body,0,.51,0,1.66,.31,2.45);
   box(model,trim,0,.37,0,1.7,.15,2.44);
   box(model,body,0,.92,-.82,1.63,.7,.78);
@@ -776,6 +807,12 @@ export function updateCarModel(model,car,braking=false){
  }
  for(const {roller,radius} of model.userData.trackRollers)roller.rotation.x=car.wheelAngle*.36/radius;
  if(model.userData.handlebars)model.userData.handlebars.rotation.y=-car.steering;
+ const cockpit=model.userData.cockpit;
+ if(cockpit){
+  cockpit.wheel.rotation.z=car.steering;
+  const speed=car.tuning?Math.min(1,Math.abs(car.speed)/car.tuning.maxSpeed):0;
+  cockpit.leds.forEach((led,index)=>led.visible=speed>index*.19+.10);
+ }
  for(const light of model.userData.brakeLights)light.material=braking?brakeLamp:model.userData.tailMaterial??tail;
 }
 
@@ -788,9 +825,22 @@ const steeringRing=new T.TorusGeometry(1,.145,8,32);
 const bikeSteeringAxis=new T.Vector3(0,.925,.38).normalize();
 const DRIVER_SEATS={
  compact:[.30,.86,.10,1.47],sport:[.31,.83,.115,1.20],pickup:[.34,.91,-.042,1.81],
- truck:[.56,.76,-.322,2.72],formula:[0,.77,.045,.84],bike:[0,1.20,.083,1.12],
+ truck:[.56,.76,-.322,2.72],bike:[0,1.20,.083,1.12],
  bulldozer:[0,.80,.128,1.44],tank:[-.37,.60,-.28,1.24],tiger2:[-.43,.59,-.28,1.38],
 };
+
+function addFormulaWheel(wheel,scale){
+ wheel.scale.setScalar(scale);
+ for(const side of [-1,1]){
+  box(wheel,cockpitDark,side*.155,0,0,.075,.185,.061);
+  box(wheel,gaugeNeedle,side*.114,-.034,.036,.032,.027,.009);
+ }
+ box(wheel,cockpitDark,0,0,0,.29,.14,.045);
+ box(wheel,gaugeInk,0,.02,.026,.14,.048,.01);
+ const leds=formulaLeds.map((material,i)=>box(wheel,material,(i-2)*.034,.062,.034,.024,.012,.007));
+ for(const led of leds)led.visible=false;
+ return leds;
+}
 
 function cockpitDial(parent,x,y,z,r,hasNeedle){
  rod(parent,cockpitTrim,[x,y,z-.035],[x,y,z],r*2);
@@ -864,42 +914,6 @@ function roadCabInterior(model,{center,half,dashY,truck,sport}){
  for(const offset of [-.055,0,.055])box(model,cockpitTrim,consoleX+offset,displayY-.067,-.754,.029,.012,.012);
 }
 
-function formulaNose(model,body){
- const rings=[[-2.48,.096,-.53,-.48],[-1.86,.19,-.53,-.444],[-1.19,.265,-.516,-.355],[-.60,.32,-.52,-.46]]
-  .map(([z,x,base,top])=>[[-x,base,z],[x,base,z],[x*.86,top,z],[-x*.86,top,z]]);
- const faces=[[...rings[0]].reverse(),rings.at(-1)];
- for(let i=1;i<rings.length;i++)for(let j=0;j<4;j++){
-  const k=(j+1)%4;
-  faces.push([rings[i-1][j],rings[i-1][k],rings[i][k],rings[i][j]]);
- }
- addPanels(model,body,faces);
- // A continuous floor and inner walls form the cockpit tub around the driver's feet.
- box(model,footwellTrim,0,-.659,-.38,.928,.096,2.31);
- box(model,cockpitDark,0,-.555,-1.28,.76,.225,.13);
- box(model,cockpitTop,0,-.504,-.76,.47,.096,.09);
- for(const [x,w] of [[-.075,.085],[.079,.058]]){
-  box(model,cockpitTrim,x,-.555,-1.198,w,.096,.026).rotation.x=-.34;
- }
- model.userData.frontTires=[];
- for(const side of [-1,1]){
-  const edge=side*.37;
-  const flank=box(model,body,edge,-.46,-.89,.18,.223,1.39);
-  flank.rotation.y=side*.10;
-  box(model,cockpitDark,side*.397,-.494,-.352,.135,.36,1.94);
-  box(model,cockpitTop,side*.369,-.320,-.373,.125,.052,1.82);
-  const front=new T.Group(),tread=new T.Mesh(wheelShape,tire);
-  front.position.set(side*.81,-.477,-2.17);
-  tread.scale.set(.84,1.18,.84);tread.rotation.z=-Math.PI/2;
-  front.add(tread);model.add(front);model.userData.frontTires.push(front);
-  rod(model,cockpitDark,[side*.17,-.46,-1.86],[side*.70,-.46,-2.17],.043);
-  rod(model,cockpitDark,[side*.12,-.50,-2.33],[side*.70,-.46,-2.17],.038);
-  // The wraparound ring joins both sides to one slim center pillar along the nose.
-  const halo=[[side*.365,-.346,-.44],[side*.39,.043,-.99],[side*.29,.077,-1.35],[side*.14,.066,-1.57],[0,.064,-1.64]];
-  for(let i=1;i<halo.length;i++)rod(model,cockpitDark,halo[i-1],halo[i],.044);
- }
- rod(model,cockpitDark,[0,.064,-1.64],[0,-.394,-1.86],.040);
-}
-
 function trackedDriverCab(model,body,center,angular){
  // A forward driver's compartment, looking out over the nose instead of above the turret.
  const z=-.78,deckY=-.41;
@@ -918,7 +932,7 @@ function trackedDriverCab(model,body,center,angular){
 
 export function makeDriverView(appearance=DEFAULT_CAR_APPEARANCE){
  const {body:style,paint}=appearance;
- const dimensions=carDimensions(appearance),bike=style==='bike',formula=style==='formula';
+ const dimensions=carDimensions(appearance),bike=style==='bike';
  const truck=style==='truck',sport=style==='sport',pickup=style==='pickup',dozer=style==='bulldozer',tank=style==='tank'||style==='tiger2';
  const [seatX,heightRatio,seatZ,sharedHeight]=DRIVER_SEATS[style];
  const eye=new T.Vector3(dimensions?seatX:seatX*.85,(dimensions?.height??sharedHeight)*heightRatio,
@@ -927,8 +941,8 @@ export function makeDriverView(appearance=DEFAULT_CAR_APPEARANCE){
  const body=paints.get(paint)??material(paint);
  if(!paints.has(paint))paints.set(paint,body);
  model.add(wheel);
- Object.assign(model.userData,{eye,wheel,bike,steeringScale:dozer||tank?0:formula?1:1.85,
-  turnLimit:formula?.83:tank?.60:1.05,lookDownLimit:bike||tank||dozer?.51:.66});
+ Object.assign(model.userData,{eye,wheel,bike,steeringScale:dozer||tank?0:1.85,
+  turnLimit:tank?.60:1.05,lookDownLimit:bike||tank||dozer?.51:.66});
  if(bike){
   wheel.position.set(0,-.39,-.83);
   rod(wheel,cockpitTrim,[-.31,-.025,.02],[-.10,0,-.05],.031);
@@ -944,16 +958,6 @@ export function makeDriverView(appearance=DEFAULT_CAR_APPEARANCE){
   box(model,cockpitTop,0,-.43,-.84,.36,.075,.12);
   model.userData.needle=cockpitDial(model,-.105,-.333,-.942,.084,true);
   cockpitDial(model,.105,-.333,-.942,.084,false);
- }else if(formula){
-  wheel.position.set(0,-.37,-.67);
-  for(const side of [-1,1]){
-   box(wheel,cockpitDark,side*.155,0,0,.075,.185,.061);
-   box(wheel,gaugeNeedle,side*.114,-.034,.036,.032,.027,.009);
-  }
-  box(wheel,cockpitDark,0,0,0,.29,.14,.045);
-  box(wheel,gaugeInk,0,.02,.026,.14,.048,.01);
-  model.userData.leds=formulaLeds.map((segment,i)=>box(wheel,segment,(i-2)*.034,.062,.034,.024,.012,.007));
-  formulaNose(model,body);
  }else if(tank){
   trackedDriverCab(model,body,center,style==='tiger2');
  }else{
@@ -992,13 +996,11 @@ export function makeDriverView(appearance=DEFAULT_CAR_APPEARANCE){
 }
 
 export function updateDriverView(model,car){
- const {wheel,bike,steeringScale,needle,leds,frontTires}=model.userData;
+ const {wheel,bike,steeringScale,needle}=model.userData;
  if(bike)wheel.quaternion.setFromAxisAngle(bikeSteeringAxis,-car.steering*.86);
  else wheel.rotation.z=car.steering*steeringScale;
  const speed=Math.min(1,Math.abs(car.speed)/car.tuning.maxSpeed);
  if(needle)needle.rotation.z=2.10-speed*4.20;
- if(leds)for(const [index,led] of leds.entries())led.visible=speed>index*.19+.10;
- if(frontTires)for(const front of frontTires)front.rotation.y=-car.steering;
 }
 
 export function createCarPreview(renderer,canvas,restoreStage){
