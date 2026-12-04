@@ -780,14 +780,16 @@ export function updateCarModel(model,car,braking=false){
 }
 
 const cockpitDark=material(0x242a35),cockpitTop=material(0x394655),cockpitTrim=material(0x6b7b88);
+const headliner=material(0x505867);
 const gaugeInk=new T.MeshBasicMaterial({color:0x15222b}),gaugeMarks=new T.MeshBasicMaterial({color:0xc2dbde});
 const gaugeNeedle=new T.MeshBasicMaterial({color:0xfa7464});
 const formulaLeds=[0x4bdc9b,0x4bdc9b,0xa0e76b,0xfac658,0xff7b65].map(color=>new T.MeshBasicMaterial({color}));
 const steeringRing=new T.TorusGeometry(1,.145,8,32);
+const bikeSteeringAxis=new T.Vector3(0,.925,.38).normalize();
 const DRIVER_SEATS={
  compact:[.30,.86,.10,1.47],sport:[.31,.83,.115,1.20],pickup:[.34,.91,-.042,1.81],
  truck:[.56,.76,-.322,2.72],formula:[0,.77,.045,.84],bike:[0,1.20,.083,1.12],
- bulldozer:[0,.80,.128,1.44],tank:[0,1.07,-.10,1.24],tiger2:[0,1.07,-.12,1.38],
+ bulldozer:[0,.80,.128,1.44],tank:[-.37,.60,-.28,1.24],tiger2:[-.43,.59,-.28,1.38],
 };
 
 function cockpitDial(parent,x,y,z,r,hasNeedle){
@@ -804,14 +806,60 @@ function cockpitDial(parent,x,y,z,r,hasNeedle){
  return needle;
 }
 
-function windshieldFrame(model,center,halfWidth,topY,lowerY,z){
+function enclosedCab(model,center,halfWidth,topY,lowerY,z,rake){
+ const roofFront=z+rake,roofBack=.79;
  for(const side of [-1,1]){
   const x=side*halfWidth;
-  rod(model,cockpitDark,[center+x,lowerY,z],[center+x*.86,topY,z+.40],.076);
-  box(model,cockpitTop,center+x,lowerY-.09,-.52,.085,.105,1.02);
-  rod(model,cockpitDark,[center+x*.86,topY,z+.40],[center+x*.91,topY+.025,.29],.08);
+  rod(model,cockpitDark,[center+x,lowerY,z],[center+x*.86,topY,roofFront],.076);
+  rod(model,cockpitDark,[center+x*.86,topY,roofFront],[center+x*.91,topY,roofBack],.089);
+  rod(model,cockpitDark,[center+x*.91,topY,roofBack],[center+x,lowerY-.10,roofBack+.17],.10);
+  box(model,cockpitTop,center+x,lowerY-.145,(z+roofBack)/2,.099,.23,roofBack-z);
  }
- box(model,cockpitDark,center,topY,z+.40,halfWidth*1.79,.083,.104);
+ box(model,headliner,center,topY+.045,(roofFront+roofBack)/2,halfWidth*1.79,.099,roofBack-roofFront+.045);
+ box(model,cockpitDark,center,topY,roofFront,halfWidth*1.79,.075,.095);
+}
+
+function formulaNose(model,body){
+ const rings=[[-2.48,.096,-.53,-.48],[-1.86,.19,-.53,-.444],[-1.19,.265,-.516,-.355],[-.60,.32,-.52,-.46]]
+  .map(([z,x,base,top])=>[[-x,base,z],[x,base,z],[x*.86,top,z],[-x*.86,top,z]]);
+ const faces=[[...rings[0]].reverse(),rings.at(-1)];
+ for(let i=1;i<rings.length;i++)for(let j=0;j<4;j++){
+  const k=(j+1)%4;
+  faces.push([rings[i-1][j],rings[i-1][k],rings[i][k],rings[i][j]]);
+ }
+ addPanels(model,body,faces);
+ model.userData.frontTires=[];
+ for(const side of [-1,1]){
+  const edge=side*.37;
+  const flank=box(model,body,edge,-.46,-.89,.18,.223,1.39);
+  flank.rotation.y=side*.10;
+  const front=new T.Group(),tread=new T.Mesh(wheelShape,tire);
+  front.position.set(side*.81,-.477,-2.17);
+  tread.scale.set(.84,1.18,.84);tread.rotation.z=-Math.PI/2;
+  front.add(tread);model.add(front);model.userData.frontTires.push(front);
+  rod(model,cockpitDark,[side*.17,-.46,-1.86],[side*.70,-.46,-2.17],.043);
+  rod(model,cockpitDark,[side*.12,-.50,-2.33],[side*.70,-.46,-2.17],.038);
+  // The wraparound ring joins both sides to one slim center pillar along the nose.
+  const halo=[[side*.365,-.346,-.44],[side*.39,.043,-.99],[side*.29,.077,-1.35],[side*.14,.066,-1.57],[0,.064,-1.64]];
+  for(let i=1;i<halo.length;i++)rod(model,cockpitDark,halo[i-1],halo[i],.044);
+ }
+ rod(model,cockpitDark,[0,.064,-1.64],[0,-.394,-1.86],.040);
+}
+
+function trackedDriverCab(model,body,center,angular){
+ // A forward driver's compartment, looking out over the nose instead of above the turret.
+ const z=-.78,deckY=-.41;
+ if(angular){
+  box(model,body,center,deckY-.125,-1.24,1.77,.25,1.06).rotation.x=.13;
+ }else oval(model,body,center,deckY-.17,-1.27,1.87,.35,1.14);
+ box(model,headliner,0,.37,-.12,1.61,.17,1.35);
+ box(model,cockpitDark,0,.279,z,1.64,.16,.128);
+ box(model,cockpitTop,0,-.357,z,1.61,.14,.162);
+ box(model,cockpitDark,0,-.53,-.51,1.61,.24,.56);
+ for(const side of [-1,1]){
+  box(model,cockpitDark,side*.746,-.02,-.39,.173,.63,.96);
+  rod(model,cockpitTrim,[side*.28,-.60,-.29],[side*.28,-.40,-.36],.043);
+ }
 }
 
 export function makeDriverView(appearance=DEFAULT_CAR_APPEARANCE){
@@ -825,8 +873,8 @@ export function makeDriverView(appearance=DEFAULT_CAR_APPEARANCE){
  const body=paints.get(paint)??material(paint);
  if(!paints.has(paint))paints.set(paint,body);
  model.add(wheel);
- Object.assign(model.userData,{eye,wheel,steeringScale:bike?.66:dozer||tank?0:formula?1:1.85,
-  turnLimit:formula?.83:tank?1.15:1.05});
+ Object.assign(model.userData,{eye,wheel,bike,steeringScale:dozer||tank?0:formula?1:1.85,
+  turnLimit:formula?.83:tank?.60:1.05});
  if(bike){
   wheel.position.set(0,-.39,-.83);
   rod(wheel,cockpitTrim,[-.31,-.025,.02],[-.10,0,-.05],.031);
@@ -847,29 +895,18 @@ export function makeDriverView(appearance=DEFAULT_CAR_APPEARANCE){
   for(const side of [-1,1]){
    box(wheel,cockpitDark,side*.155,0,0,.075,.185,.061);
    box(wheel,gaugeNeedle,side*.114,-.034,.036,.032,.027,.009);
-   box(model,cockpitTop,side*.37,-.31,-.89,.107,.16,1.52);
-   rod(model,cockpitDark,[side*.33,-.22,-1.22],[side*.25,.17,-1.05],.048);
   }
   box(wheel,cockpitDark,0,0,0,.29,.14,.045);
   box(wheel,gaugeInk,0,.02,.026,.14,.048,.01);
   model.userData.leds=formulaLeds.map((segment,i)=>box(wheel,segment,(i-2)*.034,.062,.034,.024,.012,.007));
-  oval(model,body,0,-.50,-1.49,.78,.36,2.04);
-  rod(model,cockpitDark,[-.25,.17,-1.05],[-.09,.145,-1.36],.048);
-  rod(model,cockpitDark,[.25,.17,-1.05],[.09,.145,-1.36],.048);
-  rod(model,cockpitDark,[-.09,.145,-1.36],[.09,.145,-1.36],.049);
-  rod(model,cockpitDark,[0,.145,-1.36],[0,-.32,-1.66],.039);
+  formulaNose(model,body);
  }else if(tank){
-  const angular=style==='tiger2',deckY=-.60;
-  if(angular)box(model,body,0,deckY,-1.76,2.24,.24,2.48);
-  else oval(model,body,0,deckY,-1.54,2.16,.37,2.6);
-  const hatch=new T.Mesh(steeringRing,cockpitDark);
-  hatch.rotation.x=-Math.PI/2;hatch.scale.set(.48,.48,.42);hatch.position.set(0,-.40,-.24);model.add(hatch);
-  box(model,cockpitTop,0,-.40,-.71,.55,.075,.18);
+  trackedDriverCab(model,body,center,style==='tiger2');
  }else{
   const half=dozer?.68:truck?1.03:pickup?.93:.84;
   const dashY=truck?-.40:dozer?-.45:sport?-.41:pickup?-.42:-.44;
   const z=truck?-1.02:-1.15;
-  windshieldFrame(model,center,half,truck?.65:sport?.43:pickup?.56:.51,dashY,z);
+  enclosedCab(model,center,half,truck?.43:sport?.31:pickup?.41:dozer?.42:.37,dashY,z,truck||dozer?.20:.39);
   box(model,cockpitDark,center,dashY-.11,-.89,half*2,.22,.54);
   box(model,cockpitTop,center,dashY+.025,-1.015,half*2,.078,.345);
   box(model,cockpitDark,0,dashY+.046,-.90,.39,.114,.153);
@@ -900,11 +937,13 @@ export function makeDriverView(appearance=DEFAULT_CAR_APPEARANCE){
 }
 
 export function updateDriverView(model,car){
- const {wheel,steeringScale,needle,leds}=model.userData;
- wheel.rotation.z=car.steering*steeringScale;
+ const {wheel,bike,steeringScale,needle,leds,frontTires}=model.userData;
+ if(bike)wheel.quaternion.setFromAxisAngle(bikeSteeringAxis,-car.steering*.86);
+ else wheel.rotation.z=car.steering*steeringScale;
  const speed=Math.min(1,Math.abs(car.speed)/car.tuning.maxSpeed);
  if(needle)needle.rotation.z=2.10-speed*4.20;
  if(leds)for(const [index,led] of leds.entries())led.visible=speed>index*.19+.10;
+ if(frontTires)for(const front of frontTires)front.rotation.y=-car.steering;
 }
 
 export function createCarPreview(renderer,canvas,restoreStage){
