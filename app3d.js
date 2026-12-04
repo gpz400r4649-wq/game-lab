@@ -5,7 +5,7 @@ import {createCarAudio} from './car-audio3d.js?v=20261119g';
 import {alignRoadEndpoints,courseStart,nearestRoad,roadTerrainConflicts} from './road3d.js?v=20261202a';
 import {createRoadView} from './road-model3d.js?v=20261204a';
 import {createRoadEditor} from './road-ui3d.js?v=20261203a';
-import {createCarPreview,createLapGateView,disposeCarModel,makeCarModel,makeDriverView,updateCarModel,makeRaceGateModel,updateRaceGateModel,updateRaceGateNumber,makeTrafficSignal,updateTrafficSignal} from './race-model3d.js?v=20261204l';
+import {createCarPreview,createLapGateView,disposeCarModel,makeCarModel,makeDriverView,updateCarModel,updateDriverView,makeRaceGateModel,updateRaceGateModel,updateRaceGateNumber,makeTrafficSignal,updateTrafficSignal} from './race-model3d.js?v=20261204m';
 import {CAR_BODY_REFERENCES,CAR_BODY_STYLES,CAR_PAINTS,CAR_TIRE_SIZES,CAR_TIRE_STYLES,CAR_SPOKE_WIDTHS,CAR_TUNING,DEFAULT_CAR_APPEARANCE,DEFAULT_CAR_TUNING,DEFAULT_SIGNAL_GREEN,SIGNAL_GREEN_TIMES,carDimensions,carSpokeLayout,carTireAppearance,carTurnRadius,isTrackedCarBody,RACE_LAP_OPTIONS,fitRaceGate,orderedRaceGates,turnRaceGate,updateRoadGateWidths} from './race3d.js?v=20261204l';
 import {assemblyCandidate,assemblyCopies,saveAssembly,temporarySpawn} from './assembly3d.js?v=20261201a';
 import {createSupplyUI,createSupplyView} from './supply-ui3d.js?v=20261201k';
@@ -144,8 +144,8 @@ const unitBox=new T.BoxGeometry(1,1,1),sphere=new T.SphereGeometry(.09,7,5),star
 function box(parent,mat,x,y,z,w,h,d){const m=new T.Mesh(unitBox,mat);m.position.set(x,y,z);m.scale.set(w,h,d);parent.add(m);return m;}
 function robot(material,armed=true){const group=new T.Group();box(group,material,0,1,0,.66,.72,.4);box(group,material,0,1.57,0,.6,.48,.48);box(group,materials.dark,0,1.59,-.25,.44,.17,.035);box(group,materials.white,-.12,1.6,-.275,.07,.07,.02);box(group,materials.white,.12,1.6,-.275,.07,.07,.02);const left=box(group,material,-.45,.94,0,.19,.65,.21),right=box(group,material,.45,.94,0,.19,.65,.21),leg1=box(group,material,-.19,.34,0,.23,.67,.28),leg2=box(group,material,.19,.34,0,.23,.67,.28);if(armed){const b=ROBOT_BARREL;box(group,materials.dark,b.x,b.y,b.z,b.width,b.height,b.length);}group.userData.limbs=[left,right,leg1,leg2];return group;}
 let carLook=project.carAppearance,carMesh=makeCarModel(carLook);carMesh.visible=false;scene.add(carMesh);
-const driverViews=carTemplate?[makeDriverView(),makeDriverView(true)]:[];
-for(const driver of driverViews){driver.visible=false;camera.add(driver);}
+let driverView=null,driverLook=null;
+const driverTarget=new T.Vector3();
 const startArrow=carTemplate?new T.ArrowHelper(new T.Vector3(0,0,-1),new T.Vector3(),2.9,0x6946ce,.85,.62):null;
 if(startArrow){startArrow.visible=false;scene.add(startArrow);}
 const playerMesh=robot(materials.player,false);scene.add(playerMesh);const gun=new T.Group(),carriedGun=new T.Group();carriedGun.position.set(TPS_GUN_MOUNT.x,TPS_GUN_MOUNT.y,TPS_GUN_MOUNT.z);carriedGun.scale.setScalar(TPS_GUN_MOUNT.scale);playerMesh.add(carriedGun);camera.add(gun);scene.add(camera);let gunLookStamp='',gunPoseStamp='';function syncHeldGun(){const tool=project.loadout[mode==='play'?game?.equipped:0],stamp=tool?JSON.stringify(appearanceFor(tool)):'none';if(stamp!==gunLookStamp){gunLookStamp=stamp;gun.clear();carriedGun.clear();if(tool){gun.add(makeGunModel(tool));carriedGun.add(makeGunModel(tool));}}const poseStamp=stamp+':'+camera.aspect+':'+camera.fov;if(tool&&poseStamp!==gunPoseStamp){gunPoseStamp=poseStamp;applyFPSGunPose(gun,tool,camera.aspect,camera.fov);}carriedGun.visible=!!tool;return !!tool;}
@@ -939,7 +939,7 @@ $('#import3').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{if(f
 function positionCarCamera(){
  if(townObserving){
   carMesh.visible=playerMesh.visible=gun.visible=startArrow.visible=false;
-  driverViews.forEach(driver=>driver.visible=false);
+  if(driverView)driverView.visible=false;
   return;
  }
  const car=mode==='play'?game.car:null,position=car?game.player:courseStart(project);
@@ -956,7 +956,7 @@ function positionCarCamera(){
    startArrow.setDirection(new T.Vector3(-Math.sin(position.heading),0,-Math.cos(position.heading)));
   }
  }
- driverViews.forEach((driver,index)=>{driver.visible=firstPerson&&index===Number(bike);});
+ if(driverView)driverView.visible=firstPerson;
  carMesh.position.set(position.x,position.y,position.z);
  carMesh.rotation.order='YXZ';carMesh.rotation.y=car?.heading??position.heading??0;
  const support=car&&game.objects.find(part=>part.id===position.supportId);
@@ -968,11 +968,21 @@ function positionCarCamera(){
  carMesh.rotation.z=bike&&car?-car.steering*Math.min(1,Math.abs(car.speed)/7)*.84:0;
  if(!car)return;
  if(firstPerson){
-  const angle=car.heading+yaw,tilt=clamp(pitch-DEFAULT_PLAY_PITCH,-.65,.65)-carMesh.rotation.x;
-  const eyeHeight=bike?(car.dimensions?.height??1.3)+.28:(car.dimensions?.height??1.35)*.72+.15;
-  camera.position.set(position.x,position.y+eyeHeight,position.z);
-  camera.lookAt(position.x-Math.sin(angle)*Math.cos(tilt),camera.position.y+Math.sin(tilt),position.z-Math.cos(angle)*Math.cos(tilt));
-  driverViews[Number(bike)].userData.wheel.rotation.z=bike?car.steering*.6:car.steering*2;
+  if(!driverView||driverLook!==carLook){
+   if(driverView)scene.remove(driverView);
+   driverView=makeDriverView(carLook);driverLook=carLook;scene.add(driverView);
+  }
+  const {eye,turnLimit}=driverView.userData;
+  driverView.position.copy(eye).applyQuaternion(carMesh.quaternion).add(carMesh.position);
+  driverView.quaternion.copy(carMesh.quaternion);
+  camera.position.copy(driverView.position);
+  yaw=clamp(Math.atan2(Math.sin(yaw),Math.cos(yaw)),-turnLimit,turnLimit);
+  pitch=clamp(pitch,DEFAULT_PLAY_PITCH-.51,DEFAULT_PLAY_PITCH+.43);
+  const tilt=pitch-DEFAULT_PLAY_PITCH;
+  driverTarget.set(-Math.sin(yaw)*Math.cos(tilt),Math.sin(tilt),-Math.cos(yaw)*Math.cos(tilt))
+   .applyQuaternion(driverView.quaternion).add(camera.position);
+  camera.lookAt(driverTarget);
+  updateDriverView(driverView,car);
   return;
  }
  const height=car.dimensions?Math.max(1.4,car.dimensions.height+.3):1.4;
