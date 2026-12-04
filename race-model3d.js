@@ -806,11 +806,11 @@ function cockpitDial(parent,x,y,z,r,hasNeedle){
  return needle;
 }
 
-function enclosedCab(model,center,halfWidth,topY,lowerY,z,rake){
+function enclosedCab(model,center,halfWidth,topY,lowerY,z,rake,pillarWidth){
  const roofFront=z+rake,roofBack=.79;
  for(const side of [-1,1]){
   const x=side*halfWidth;
-  rod(model,cockpitDark,[center+x,lowerY,z],[center+x*.86,topY,roofFront],.076);
+  rod(model,cockpitDark,[center+x,lowerY,z],[center+x*.86,topY,roofFront],pillarWidth);
   rod(model,cockpitDark,[center+x*.86,topY,roofFront],[center+x*.91,topY,roofBack],.089);
   rod(model,cockpitDark,[center+x*.91,topY,roofBack],[center+x,lowerY-.10,roofBack+.17],.10);
   box(model,cockpitTop,center+x,lowerY-.145,(z+roofBack)/2,.099,.23,roofBack-z);
@@ -873,11 +873,20 @@ function formulaNose(model,body){
   faces.push([rings[i-1][j],rings[i-1][k],rings[i][k],rings[i][j]]);
  }
  addPanels(model,body,faces);
+ // A continuous floor and inner walls form the cockpit tub around the driver's feet.
+ box(model,footwellTrim,0,-.659,-.38,.928,.096,2.31);
+ box(model,cockpitDark,0,-.555,-1.28,.76,.225,.13);
+ box(model,cockpitTop,0,-.504,-.76,.47,.096,.09);
+ for(const [x,w] of [[-.075,.085],[.079,.058]]){
+  box(model,cockpitTrim,x,-.555,-1.198,w,.096,.026).rotation.x=-.34;
+ }
  model.userData.frontTires=[];
  for(const side of [-1,1]){
   const edge=side*.37;
   const flank=box(model,body,edge,-.46,-.89,.18,.223,1.39);
   flank.rotation.y=side*.10;
+  box(model,cockpitDark,side*.397,-.494,-.352,.135,.36,1.94);
+  box(model,cockpitTop,side*.369,-.320,-.373,.125,.052,1.82);
   const front=new T.Group(),tread=new T.Mesh(wheelShape,tire);
   front.position.set(side*.81,-.477,-2.17);
   tread.scale.set(.84,1.18,.84);tread.rotation.z=-Math.PI/2;
@@ -919,7 +928,7 @@ export function makeDriverView(appearance=DEFAULT_CAR_APPEARANCE){
  if(!paints.has(paint))paints.set(paint,body);
  model.add(wheel);
  Object.assign(model.userData,{eye,wheel,bike,steeringScale:dozer||tank?0:formula?1:1.85,
-  turnLimit:formula?.83:tank?.60:1.05,lookDownLimit:bike||formula||tank||dozer?.51:.66});
+  turnLimit:formula?.83:tank?.60:1.05,lookDownLimit:bike||tank||dozer?.51:.66});
  if(bike){
   wheel.position.set(0,-.39,-.83);
   rod(wheel,cockpitTrim,[-.31,-.025,.02],[-.10,0,-.05],.031);
@@ -949,9 +958,11 @@ export function makeDriverView(appearance=DEFAULT_CAR_APPEARANCE){
   trackedDriverCab(model,body,center,style==='tiger2');
  }else{
   const half=dozer?.68:truck?1.03:pickup?.93:.84;
-  const dashY=truck?-.40:dozer?-.45:sport?-.41:pickup?-.42:-.44;
+  const dashY=truck?-.40:dozer?-.45:sport?-.29:pickup?-.32:-.30;
   const z=truck?-1.02:-1.15;
-  enclosedCab(model,center,half,truck?.43:sport?.31:pickup?.41:dozer?.42:.37,dashY,z,truck||dozer?.20:.39);
+  const headerY=truck?.43:dozer?.42:sport?.25:pickup?.32:.29;
+  const rake=truck||dozer?.20:sport?.43:pickup?.29:.36;
+  enclosedCab(model,center,half,headerY,dashY,z,rake,truck||dozer?.076:sport?.13:.113);
   box(model,cockpitDark,center,dashY-.11,-.89,half*2,.22,.54);
   box(model,cockpitTop,center,dashY+.025,-1.015,half*2,.078,.345);
   box(model,cockpitDark,0,dashY+.046,-.90,.39,.114,.153);
