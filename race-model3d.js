@@ -819,6 +819,51 @@ function enclosedCab(model,center,halfWidth,topY,lowerY,z,rake){
  box(model,cockpitDark,center,topY,roofFront,halfWidth*1.79,.075,.095);
 }
 
+const footwellTrim=material(0x333740),seatTrim=material(0x39424d);
+function roadCabInterior(model,{center,half,dashY,truck,sport}){
+ const floorY=truck?-1.20:-.98;
+ const sillY=dashY-.18;
+ const consoleX=center-.025;
+ // Cover the front and bottom of the footwell. Door cards meet the floor and the dash ends.
+ box(model,footwellTrim,center,floorY,-.12,half*2,.11,2.09);
+ box(model,cockpitDark,center,(dashY+floorY)/2,-1.01,half*2,dashY-floorY,.22);
+ const lowerDash=box(model,cockpitTop,center,dashY-.17,-.79,half*1.95,.19,.25);
+ lowerDash.rotation.x=-.11;
+ box(model,cockpitDark,center,dashY-.084,-.685,half*1.90,.027,.025);
+ for(const side of [-1,1]){
+  const edge=center+side*half;
+  const lowerTop=sillY+.10;
+  box(model,footwellTrim,edge,(floorY+lowerTop)/2,-.09,.12,lowerTop-floorY,1.94);
+  box(model,cockpitTop,edge-side*.042,sillY-.014,-.29,.145,.185,1.42);
+  box(model,cockpitDark,edge-side*.089,sillY-.057,-.305,.135,.052,.96);
+  box(model,cockpitTrim,edge-side*.12,sillY+.082,-.47,.073,.032,.19);
+  box(model,gaugeInk,edge-side*.12,sillY-.167,-.51,.033,.112,.336);
+ }
+ // A low console separates the two seats and sits below the forward view.
+ const consoleY=truck?-.85:sport?-.66:-.73;
+ box(model,cockpitDark,consoleX,(consoleY+floorY)/2,-.19,.284,consoleY-floorY,1.20);
+ box(model,cockpitTop,consoleX,consoleY,-.32,.30,.047,.86);
+ rod(model,cockpitTrim,[consoleX,consoleY,-.43],[consoleX,consoleY+.116,-.43],.027);
+ oval(model,cockpitDark,consoleX,consoleY+.124,-.43,.074,.052,.063);
+ const seatX=center-half*.53;
+ box(model,seatTrim,seatX,floorY+.285,.33,.457,.24,.78);
+ box(model,cockpitTop,seatX,floorY+.405,.287,.403,.055,.68);
+ const back=box(model,seatTrim,seatX,floorY+.635,.68,.455,.57,.17);
+ back.rotation.x=.12;
+ box(model,cockpitDark,seatX,floorY+.994,.728,.235,.177,.155);
+ if(!truck)box(model,footwellTrim,center,floorY+.21,.883,half*1.98,.42,.19);
+ const columnY=truck?-.37:-.38;
+ rod(model,cockpitDark,[0,columnY,-.62],[0,columnY-.13,-.95],.09);
+ for(const [x,w] of [[-.075,.073],[.08,.05]]){
+  const pedal=box(model,cockpitTrim,x,floorY+.19,-.835,w,.101,.027);
+  pedal.rotation.x=-.44;
+ }
+ const displayY=dashY-.012;
+ box(model,cockpitDark,consoleX,displayY,-.788,.279,.154,.054);
+ box(model,gaugeInk,consoleX,displayY+.003,-.756,.203,.102,.017);
+ for(const offset of [-.055,0,.055])box(model,cockpitTrim,consoleX+offset,displayY-.067,-.754,.029,.012,.012);
+}
+
 function formulaNose(model,body){
  const rings=[[-2.48,.096,-.53,-.48],[-1.86,.19,-.53,-.444],[-1.19,.265,-.516,-.355],[-.60,.32,-.52,-.46]]
   .map(([z,x,base,top])=>[[-x,base,z],[x,base,z],[x*.86,top,z],[-x*.86,top,z]]);
@@ -874,7 +919,7 @@ export function makeDriverView(appearance=DEFAULT_CAR_APPEARANCE){
  if(!paints.has(paint))paints.set(paint,body);
  model.add(wheel);
  Object.assign(model.userData,{eye,wheel,bike,steeringScale:dozer||tank?0:formula?1:1.85,
-  turnLimit:formula?.83:tank?.60:1.05});
+  turnLimit:formula?.83:tank?.60:1.05,lookDownLimit:bike||formula||tank||dozer?.51:.66});
  if(bike){
   wheel.position.set(0,-.39,-.83);
   rod(wheel,cockpitTrim,[-.31,-.025,.02],[-.10,0,-.05],.031);
@@ -917,6 +962,7 @@ export function makeDriverView(appearance=DEFAULT_CAR_APPEARANCE){
    box(model,body,0,-1.06,-2.62,1.45,.20,.13);
    for(const side of [-1,1])rod(model,cockpitDark,[side*.37,-.86,-.49],[side*.37,-.46,-.49],.06);
   }else{
+   roadCabInterior(model,{center,half,dashY,truck,sport});
    if(pickup){
     box(model,body,center,-.61,-1.74,1.53,.16,1.03);
     for(const side of [-1,1])oval(model,body,center+side*.57,-.555,-1.71,.31,.18,1.02);
@@ -929,8 +975,6 @@ export function makeDriverView(appearance=DEFAULT_CAR_APPEARANCE){
    rim.scale.setScalar(truck?.198:sport?.153:.162);wheel.add(rim);
    box(wheel,cockpitTrim,0,-.025,0,truck?.328:.27,.047,.044);
    box(wheel,cockpitDark,0,0,.023,.125,.09,.046);
-   box(model,gaugeInk,-.43,dashY-.036,-.806,.24,.138,.024);
-   box(model,cockpitTrim,-.43,dashY+.079,-.826,.20,.027,.034);
   }
  }
  return model;
