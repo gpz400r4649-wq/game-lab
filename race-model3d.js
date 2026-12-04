@@ -451,10 +451,12 @@ function makeFormulaCar(model,body,{width,height,length,wheelbase},fullSize){
  shell([[-.960,0,.103,.144,.221],[-.911,0,.116,.157,.258],[-.81,0,.116,.186,.332],
   [-.67,0,.121,.222,.402],[-.52,0,.132,.243,.465],[-.40,0,.175,.255,.520],
   [-.26,0,.225,.244,.568],[-.115,0,.277,.218,.565]]);
- // The cover starts high behind the seat, then drops and draws in around the rear axle.
- shell([[.308,0,.182,.31,.71],[.365,0,.232,.283,.934],[.435,0,.239,.249,1],
-  [.51,0,.218,.231,.916],[.65,0,.176,.218,.731],[.78,0,.115,.203,.506],[.934,0,.097,.184,.336]]);
- shell([[.309,0,.117,.76,.845],[.353,0,.132,.798,.934],[.387,0,.111,.817,.946]],0,roadCarGrille);
+ // Blend the seat shoulders into the cover, then taper it toward the gearbox.
+ shell([[.238,0,.218,.208,.53],[.282,0,.226,.211,.655],[.329,0,.221,.219,.831],
+  [.357,0,.192,.226,.946],[.403,0,.202,.235,1],[.477,0,.213,.23,.967],
+  [.592,0,.193,.217,.813],[.723,0,.143,.198,.594],[.833,0,.101,.186,.423],[.934,0,.089,.184,.336]]);
+ shell([[.302,0,.105,.745,.894],[.352,0,.117,.763,.955],[.410,0,.094,.78,.952]]);
+ oval(model,roadCarGrille,0,.817*h,.301*z,.174*x,.114*h,.023*z);
  for(const side of [-1,1]){
   shell([[-.145,.352,.084,.295,.494],[-.107,.421,.192,.299,.599],[-.022,.447,.239,.332,.672],
    [.115,.445,.267,.285,.653],[.265,.411,.242,.208,.55],[.415,.335,.211,.161,.438],
@@ -474,16 +476,17 @@ function makeFormulaCar(model,body,{width,height,length,wheelbase},fullSize){
  panel(roadCarRoof,0,.158,.155,1.51,.076,1.16);
  panel(footwellTrim,0,.236,-.055,.68,.069,.55);
  panel(roadCarGrille,0,.331,-.123,.47,.212,.06);
- panel(cockpitTop,0,.372,.294,.56,.355,.112);
+ panel(cockpitTop,0,.365,.248,.53,.318,.086);
  for(const side of [-1,1]){
   panel(roadCarRoof,side*.32,.393,-.022,.087,.34,.58);
   panel(cockpitTrim,side*.32,.559,-.023,.083,.024,.56);
-  const halo=[[side*.32,.56,.315],[side*.34,.886,.193],[side*.31,.920,-.016],[side*.205,.913,-.181],[0,.903,-.238]];
+  const halo=[[side*.313,.548,.265],[side*.326,.852,.172],[side*.302,.892,.048],
+   [side*.205,.895,-.088],[0,.889,-.151]];
   for(let i=1;i<halo.length;i++){
-   rod(model,roadCarRoof,worldPoint(halo[i-1]),worldPoint(halo[i]),.050);
+   rod(model,roadCarRoof,worldPoint(halo[i-1]),worldPoint(halo[i]),.047);
   }
  }
- rod(model,roadCarRoof,[0,.903*h,-.238*z],[0,.564*h,-.276*z],.042);
+ rod(model,roadCarRoof,[0,.889*h,-.151*z],[0,.566*h,-.192*z],.040);
 
  function wingElement(mat,span,y,at,chord,sweep,lift){
   const sections=[-1,-.86,-.53,-.25,0,.25,.53,.86,1].map(v=>{
