@@ -426,68 +426,100 @@ function makeShermanBody(model,body,dimensions){
 const SHARED_FORMULA={width:1.94,height:.84,length:2.54,wheelbase:CAR_WHEELBASE};
 function makeFormulaCar(model,body,{width,height,length,wheelbase},fullSize){
  const x=width/2,z=length/2,h=height;
+ const axleOffset=.041*z;
  const panel=(mat,cx,cy,cz,w,dy,d)=>box(model,mat,cx*x,cy*h,cz*z,w*x,dy*h,d*z);
  const worldPoint=([a,b,c])=>[a*x,b*h,c*z];
- // Each station gives the position, half width and lower/upper edges of the body.
- function shell(sections,side=0){
-  const rings=sections.map(([at,center,w,base,top])=>[
-   [-.74,0],[.74,0],[1,.36],[.86,.84],[.55,1],[-.55,1],[-.86,.84],[-1,.36]
-  ].map(([u,v])=>[(side*center+w*u)*x,T.MathUtils.lerp(base,top,v)*h,at*z]));
-  const faces=[];
-  for(const ring of [[...rings[0]].reverse(),rings.at(-1)]){
-   for(let i=2;i<ring.length;i++)faces.push([ring[0],ring[i-1],ring[i]]);
+ // Longitudinal sections define the silhouette seen from above and from the side.
+ function shell(sections,side=0,mat=body){
+  const profile=[[-.65,0],[.65,0],[.93,.18],[1,.45],[.89,.73],[.65,.94],
+   [0,1],[-.65,.94],[-.89,.73],[-1,.45],[-.93,.18]];
+  const n=profile.length,indices=[];
+  const positions=sections.flatMap(([at,center,w,base,top])=>profile.flatMap(([u,v])=>
+   worldPoint([(side*center+w*u),T.MathUtils.lerp(base,top,v),at])));
+  for(let i=1;i<sections.length;i++)for(let j=0;j<n;j++){
+   const a=(i-1)*n+j,b=(i-1)*n+(j+1)%n;
+   indices.push(a,b,b+n,a,b+n,a+n);
   }
-  for(let i=1;i<rings.length;i++)for(let j=0;j<rings[i].length;j++){
-   const k=(j+1)%rings[i].length;
-   faces.push([rings[i-1][j],rings[i-1][k],rings[i][k],rings[i][j]]);
-  }
-  addPanels(model,body,faces);
+  const last=(sections.length-1)*n;
+  for(let j=2;j<n;j++)indices.push(0,j,j-1,last,last+j-1,last+j);
+  const geometry=new T.BufferGeometry();
+  geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+  geometry.setIndex(indices);geometry.computeVertexNormals();
+  (model.userData.bodyGeometries??=[]).push(geometry);
+  model.add(new T.Mesh(geometry,mat));
  }
- shell([[-.94,0,.095,.20,.30],[-.79,0,.133,.22,.38],[-.55,0,.19,.27,.49],
-  [-.27,0,.29,.23,.60],[-.20,0,.35,.23,.55]]);
- shell([[.30,0,.23,.22,.68],[.42,0,.32,.21,.86],[.62,0,.29,.20,.70],[.91,0,.18,.22,.40]]);
+ shell([[-.960,0,.103,.144,.221],[-.911,0,.116,.157,.258],[-.81,0,.116,.186,.332],
+  [-.67,0,.121,.222,.402],[-.52,0,.132,.243,.465],[-.40,0,.175,.255,.520],
+  [-.26,0,.225,.244,.568],[-.115,0,.277,.218,.565]]);
+ // The cover starts high behind the seat, then drops and draws in around the rear axle.
+ shell([[.308,0,.182,.31,.71],[.365,0,.232,.283,.934],[.435,0,.239,.249,1],
+  [.51,0,.218,.231,.916],[.65,0,.176,.218,.731],[.78,0,.115,.203,.506],[.934,0,.097,.184,.336]]);
+ shell([[.309,0,.117,.76,.845],[.353,0,.132,.798,.934],[.387,0,.111,.817,.946]],0,roadCarGrille);
  for(const side of [-1,1]){
-  shell([[-.36,.30,.105,.19,.47],[-.20,.39,.14,.18,.57],[.12,.43,.169,.15,.54],
-   [.41,.39,.155,.16,.44],[.67,.30,.108,.18,.36],[.78,.25,.067,.20,.31]],side);
-  panel(roadCarGrille,side*.43,.409,-.205,.239,.103,.071);
-  for(const axle of [-wheelbase/2,wheelbase/2]){
-   rod(model,roadCarGrille,[side*.16*x,.39*h,axle+.13*z],[side*.80*x,.34*h,axle],.036);
-   rod(model,roadCarGrille,[side*.18*x,.24*h,axle-.09*z],[side*.80*x,.30*h,axle],.032);
+  shell([[-.145,.352,.084,.295,.494],[-.107,.421,.192,.299,.599],[-.022,.447,.239,.332,.672],
+   [.115,.445,.267,.285,.653],[.265,.411,.242,.208,.55],[.415,.335,.211,.161,.438],
+   [.59,.248,.150,.147,.336],[.72,.178,.076,.164,.283]],side);
+  shell([[-.259,.138,.092,.192,.403],[-.141,.232,.13,.17,.499],
+   [.038,.275,.164,.183,.53],[.245,.263,.145,.16,.45],[.476,.19,.117,.15,.334]],side);
+  const inlet=oval(model,roadCarGrille,side*.458*x,.553*h,-.123*z,.388*x,.101*h,.045*z);
+  inlet.rotation.y=side*.26;
+  shell([[-.27,.563,.092,.104,.161],[-.08,.626,.145,.100,.173],[.17,.649,.151,.103,.158],
+   [.43,.599,.154,.105,.162],[.64,.444,.125,.117,.147]],side,roadCarRoof);
+  for(const axle of [axleOffset-wheelbase/2,axleOffset+wheelbase/2]){
+   rod(model,roadCarGrille,[side*.16*x,.39*h,axle+.13*z],[side*.80*x,.34*h,axle],.030);
+   rod(model,roadCarGrille,[side*.18*x,.24*h,axle-.09*z],[side*.80*x,.30*h,axle],.027);
   }
  }
  // The floor, cockpit lining, and steering display are part of the same exterior model.
  panel(roadCarRoof,0,.158,.155,1.51,.076,1.16);
  panel(footwellTrim,0,.236,-.055,.68,.069,.55);
- panel(roadCarGrille,0,.354,-.235,.64,.26,.06);
+ panel(roadCarGrille,0,.331,-.123,.47,.212,.06);
  panel(cockpitTop,0,.372,.294,.56,.355,.112);
  for(const side of [-1,1]){
   panel(roadCarRoof,side*.32,.393,-.022,.087,.34,.58);
   panel(cockpitTrim,side*.32,.559,-.023,.083,.024,.56);
-  const halo=[[side*.32,.56,.275],[side*.34,.90,.13],[side*.30,.947,-.11],[side*.188,.954,-.29],[0,.951,-.329]];
+  const halo=[[side*.32,.56,.315],[side*.34,.886,.193],[side*.31,.920,-.016],[side*.205,.913,-.181],[0,.903,-.238]];
   for(let i=1;i<halo.length;i++){
    rod(model,roadCarRoof,worldPoint(halo[i-1]),worldPoint(halo[i]),.050);
   }
  }
- rod(model,roadCarRoof,[0,.951*h,-.329*z],[0,.57*h,-.385*z],.042);
+ rod(model,roadCarRoof,[0,.903*h,-.238*z],[0,.564*h,-.276*z],.042);
 
- panel(roadCarRoof,0,.171,-.922,2,.071,.156);
- panel(body,0,.249,-.896,1.92,.048,.12).rotation.x=-.095;
- for(const side of [-1,1]){
-  panel(body,side*.965,.243,-.914,.064,.169,.163);
-  panel(body,side*.895,.76,.87,.08,.399,.24);
-  panel(roadCarRoof,side*.46,.575,.85,.067,.42,.087);
+ function wingElement(mat,span,y,at,chord,sweep,lift){
+  const sections=[-1,-.86,-.53,-.25,0,.25,.53,.86,1].map(v=>{
+   const wingZ=at+Math.abs(v)*sweep,wingY=y+v*v*lift;
+   const d=chord*(.83+.17*(1-Math.abs(v)));
+   return [worldPoint([v*span,wingY,wingZ]),worldPoint([v*span,wingY+.022,wingZ+d*.38]),
+    worldPoint([v*span,wingY+.047,wingZ+d]),worldPoint([v*span,wingY+.026,wingZ+d]),
+    worldPoint([v*span,wingY-.012,wingZ])];
+  });
+  const faces=[];
+  for(let i=1;i<sections.length;i++)for(let j=0;j<sections[i].length;j++){
+   const k=(j+1)%sections[i].length;
+   faces.push([sections[i-1][j],sections[i-1][k],sections[i][k],sections[i][j]]);
+  }
+  addPanels(model,mat,faces);
  }
- panel(body,0,.96,.859,1.80,.080,.20);
- panel(roadCarRoof,0,.819,.817,1.75,.052,.15).rotation.x=.15;
- panel(hub,0,.547,-.377,.055,.015,.13).rotation.x=.12;
+ wingElement(roadCarRoof,.98,.113,-1,.170,.027,.034);
+ for(const row of [[.138,-.929,.115],[.177,-.890,.105],[.22,-.851,.093]]){
+  wingElement(cockpitDark,.96,...row,.07,.067);
+ }
+ for(const side of [-1,1]){
+  panel(roadCarRoof,side*.976,.204,-.89,.048,.193,.145).rotation.x=-.27;
+  panel(roadCarRoof,side*.559,.699,.866,.042,.397,.237).rotation.x=-.20;
+  panel(roadCarRoof,side*.459,.442,.818,.044,.39,.108).rotation.x=-.29;
+ }
+ wingElement(roadCarRoof,.566,.802,.782,.160,.008,.046);
+ wingElement(body,.569,.863,.840,.108,.009,.045);
+ wingElement(roadCarRoof,.514,.354,.842,.122,.014,.034);
  model.userData.brakeLights.push(panel(tail,0,.378,.979,.151,.101,.042));
  const wheel=new T.Group();
- wheel.position.set(0,(fullSize?.515:.565)*h,-(fullSize?.129:.155)*z);
+ wheel.position.set(0,(fullSize?.548:.576)*h,-(fullSize?.063:.114)*z);
  model.add(wheel);
- model.userData.cockpit={eye:new T.Vector3(0,.82*h,(fullSize?.104:.185)*z),wheel,leds:addFormulaWheel(wheel,fullSize?1:.81)};
- const wheelDepth=fullSize?.25:.20;
+ model.userData.cockpit={eye:new T.Vector3(0,.81*h,(fullSize?.157:.205)*z),wheel,leds:addFormulaWheel(wheel,fullSize?1:.81)};
  for(const side of [-1,1])for(const end of [-1,1]){
-  addCarWheel(model,side,x-wheelDepth/2-.038,end*wheelbase/2,end<0,fullSize?.34:.32,wheelDepth);
+  const front=end<0,wheelDepth=fullSize?(front?.305:.405):(front?.215:.285);
+  addCarWheel(model,side,x-wheelDepth/2-.024,axleOffset+end*wheelbase/2,front,fullSize?.36:.31,wheelDepth);
  }
 }
 
