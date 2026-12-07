@@ -353,7 +353,9 @@ export function updateRaceGates(game,before,notify,time=game.time){
  if(!car.gates.length||car.nextGate>=car.gates.length)return;
  const gate=car.gates[car.nextGate];
  const wasIn=inGate(before,gate),isIn=inGate(game.player,gate);
- if(isIn&&!wasIn||!isIn&&wasIn&&car.nextGate===0&&car.startsInFirst){
+ const passed=game.race?crossedLapGate(before,game.player,gate):
+  isIn&&!wasIn||!isIn&&wasIn&&car.nextGate===0&&car.startsInFirst;
+ if(passed){
   car.nextGate++;
   if(car.nextGate===car.gates.length)game.state='won';
   else notify(`ゲート ${car.nextGate} をとおったよ！`);

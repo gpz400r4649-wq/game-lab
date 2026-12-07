@@ -666,6 +666,7 @@ test('周回の最初のゲート上から走り出すと計測を開始し、�
  p.roads=[{id:'straight',width:8,closed:false,points:[{x:0,z:0},{x:0,z:-20}]}];
  p.objects=[0,-10].map((z,index)=>({...fitRaceGate(part('raceGate'),p.roads,{x:0,y:0,z}),gateOrder:index+1}));
  const game=create3D(p);
+ tick(game,p,3,{z:-1});
  tick(game,p,.5,{z:-1});
  assert.notEqual(game.car.laps.startedAt,null);
  assert.equal(game.car.nextGate,1);
@@ -686,7 +687,7 @@ test('周回レースは手動のゲートがなければ、車の初期位置�
  assert.equal(raceGateWidth(gate),16);
  assert.equal(raceGateHeading(gate),run.car.heading);
  assert.equal(run.car.laps.markers.length,3);
- tick(run,p,.5,{z:-1});
+ tick(run,p,3.5,{z:-1});
  assert.notEqual(run.car.laps.startedAt,null);
  assert.equal(run.car.laps.completed,0);
  assert.equal(JSON.stringify(p),before);

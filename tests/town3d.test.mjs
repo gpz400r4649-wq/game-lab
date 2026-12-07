@@ -8,7 +8,7 @@ import {makeTownModel} from '../town-model3d.js';
 import {alignRoadEndpoints,createRoadFootprintQuery,reverseOpenRoad,roadArcPlacement,roadConnection,roadStartConnection,roadDemolitionSection,roadPiecePlacement,roadStrokeAim,roadStrokePlacement,sampleRoad,roadSections,roadVertex,splitRoadAt,splitRoadSection,traceRoadPoints,validRoads} from '../road3d.js';
 import {fitRaceGate,SIGNAL_GREEN_TIMES,trafficSignalPhase} from '../race3d.js';
 import {DEFAULT_FLEET,configureTownPart,fitTownPart,houseGarage,refitTownParts,townLocal,townPlacementReason,townSolids,visitorParking} from '../town3d.js';
-import {advanceTownPreview,createTownTraffic,reachableTownDestinations,refreshTownPreview,resolveTownTrip,stepTownTraffic,townConnectionPreview,townRaceRank,townRoute} from '../town-traffic3d.js';
+import {advanceTownPreview,createTownTraffic,raceStandings,reachableTownDestinations,refreshTownPreview,resolveTownTrip,stepTownTraffic,townConnectionPreview,townRaceRank,townRoute} from '../town-traffic3d.js';
 import {createTownTrafficMap} from '../town-traffic-map3d.js';
 import {addTownStroke,townLots} from '../town-lots3d.js';
 
@@ -576,11 +576,48 @@ test('レースのあいてがゲート間を走り、先着するとプレイ�
  p.objects=[fitRaceGate(part('raceGate'),p.roads,{x:-30,y:0,z:0}),fitRaceGate(part('raceGate'),p.roads,{x:15,y:0,z:0})];
  p.objects[1].gateOrder=2;p.rivals=[{speed:.9,corner:1}];
  const game=create3D(validate3D(p));
+ const distance=game.town.rivals[0].distance;
  advance(game,p,1,{z:-.1,coast:true});
- assert.equal(game.town.rivals[0].distance,0);
+ assert.equal(game.town.rivals[0].distance,distance);
  advance(game,p,30,{z:-.1,coast:true});
  assert.equal(game.state,'won');assert.ok(game.town.rivals[0].finishedAt>0);
  assert.deepEqual(townRaceRank(game),{rank:2,total:2});
+});
+
+test('スタートに全車が並び、カウントダウン中は進まず、一斉に出発する',()=>{
+ const stage=fresh3D('car');
+ stage.roads=[main];
+ stage.objects=[-28,30].map((x,i)=>({...fitRaceGate(part('raceGate'),stage.roads,{x,y:0,z:0}),gateOrder:i+1}));
+ stage.rivals=Array.from({length:4},()=>({speed:.75,corner:1}));
+ const game=create3D(validate3D(stage));
+ const racers=[game.player,...game.town.rivals];
+ assert.equal(new Set(racers.map(({x,z})=>x+','+z)).size,5);
+ const starting=racers.map(({x,z})=>[x,z]);
+ advance(game,stage,2.9,{z:-1,coast:true});
+ assert.equal(game.race.startedAt,null);
+ assert.deepEqual(racers.map(({x,z})=>[x,z]),starting);
+ advance(game,stage,.3,{z:-1,coast:true});
+ assert.ok(Math.abs(game.race.startedAt-3)<.001);
+ assert.ok(racers.every((racer,i)=>racer.x>starting[i][0]));
+ assert.equal(create3D(stage,{testSpawn:{x:4,y:0,z:0,heading:0}}).race,undefined);
+});
+
+test('走行中の位置で順位が入れ替わり、先にゴールした後も全車の着順とタイムがそろう',()=>{
+ const p=fresh3D('car');
+ p.roads=[main];p.rivals=[{speed:.75,corner:1}];
+ p.objects=[-30,35].map((x,i)=>({...fitRaceGate(part('raceGate'),p.roads,{x,y:0,z:0}),gateOrder:i+1}));
+ const game=create3D(validate3D(p));
+ advance(game,p,3.6,{coast:true});
+ assert.deepEqual(townRaceRank(game),{rank:2,total:2});
+ const rival=game.town.rivals[0];
+ game.player.x+=10;
+ assert.deepEqual(townRaceRank(game),{rank:1,total:2});
+ for(let i=0;i<600&&game.state==='playing';i++)step3D(game,p,{z:-1,coast:true},.025);
+ assert.equal(game.state,'won');
+ assert.equal(rival.finishedAt,null);
+ advance(game,p,5,{coast:true});
+ assert.deepEqual(raceStandings(game).map(row=>row.index),[0,1]);
+ assert.ok(raceStandings(game).every(row=>row.finishedAt>=game.race.startedAt));
 });
 
 test('家に付いたガレージから車が出て、駐車場で待って家に帰る',()=>{

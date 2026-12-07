@@ -214,8 +214,10 @@ test('直線をつないだ少ない点の周回コースを開けて、最初�
  const start={x:-20,y:0,z:-12,heading:-Math.PI/2};
  assert.deepEqual(courseStart(saved),start);
  const game=create3D(saved);
- assert.equal(game.player.x,start.x);assert.equal(game.player.z,start.z);
- assert.equal(game.car.heading,start.heading);
+ assert.ok(Math.hypot(game.player.x-start.x,game.player.z-start.z)<2);
+ assert.ok(Math.hypot(game.player.x-game.town.rivals[0].x,game.player.z-game.town.rivals[0].z)>1.8);
+ assert.equal(game.race.startedAt,null);
+ assert.ok(Math.abs(game.car.heading-start.heading)<.02);
  assert.ok(game.car.laps);assert.equal(game.town.rivals.length,1);
 });
 

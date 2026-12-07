@@ -1,9 +1,9 @@
 import {createRoadNetwork} from './road-network3d.js?v=20261207m';
 import {terrainHasWater,terrainHeight,validTerrain,WATER_LEVEL} from './terrain3d.js?v=20261201f';
 import {courseStart,createRoadBarrierQuery,createRoadSurfaceQuery,ROAD_DECK_DEPTH,validRoads} from './road3d.js?v=20261207m';
-import {carDimensions,carMotion,createCarRun,DEFAULT_SIGNAL_GREEN,RACE_LAP_OPTIONS,SIGNAL_GREEN_TIMES,updateRaceGates,upgradeCarTuning,validCarAppearance,validCarTuning,validGateFit} from './race3d.js?v=20261207m';
+import {carDimensions,carMotion,createCarRun,DEFAULT_SIGNAL_GREEN,RACE_LAP_OPTIONS,SIGNAL_GREEN_TIMES,updateRaceGates,upgradeCarTuning,validCarAppearance,validCarTuning,validGateFit} from './race3d.js?v=20261207p';
 import {configureTownPart,upgradeTownDriveway,validTownPart,townSolids,townRoadEntrances,validRivals} from './town3d.js?v=20261207m';
-import {createTownTraffic,stepTownTraffic} from './town-traffic3d.js?v=20261207m';
+import {createRaceGrid,createTownTraffic,launchRace,stepRaceRivals,stepTownTraffic} from './town-traffic3d.js?v=20261207p';
 import {validAssemblies} from './assembly3d.js?v=20261127o';
 import {validSupplyFlight,createSupplyFlight,updateSupplyFlight} from './supply3d.js?v=20261119d';
 import {isFurniture,validFurniture,furnitureSolids} from './furniture3d.js?v=20261119d';
@@ -338,7 +338,7 @@ function carGroundSlope(player,objects,landHeight){
 // Convert the former shooting behavior without changing saved movement or range.
 export function upgradeEnemy(o){if(o.type!=='enemy')return o;if(o.moveRange)o.moveRange=worldMoveRange(o.moveRange,o);const shot=o.program.find(b=>b.action==='shoot');o.attackEnabled??=!!shot;o.attackSpeed??=shot?.speed??3;o.program=o.program.filter(b=>b.action!=='shoot');return o;}
 export function enemyWeapon(o,catalog=[]){return catalog.find(t=>t.id===o.enemyWeaponId&&t.effect==='shoot')||null;}
-export function create3D(p,{testSpawn}={}){synchronizeCharacterDefaults(p);const start=testSpawn||courseStart(p);const inventory=(p.loadout||[]).filter(t=>!t.pickupOnly).map(t=>t.id);const game={playerHitsAlly:p.playerHitsAlly===true,inventoryCounts:Object.fromEntries(inventory.map(id=>[id,1])),buildSelection:{},worldSize:worldSize(p),inventory,toolCatalog:structuredClone(p.loadout||[]),drops:[],blockInventory:[],blockEquipped:null,supply:createSupplyFlight(p),player:{...start,vy:0,grounded:true,hp:p.playerRules?.hp??5,maxHp:p.playerRules?.hp??5,walkSpeed:p.playerRules?.speed??5,jumpSpeed:p.playerRules?Math.sqrt(38*p.playerRules.jumpHeight):7,invincible:0},objects:structuredClone(p.objects).map(upgradeEnemy).map(o=>({...o,heading:(o.facing||0)*Math.PI/180,routeTravel:false,patrolNext:0,waypointIndex:0,waypointFrom:0,waypointDirection:1,waypointFinished:false,lootDropped:false,foundPlayer:false,vy:0,grounded:false,supportId:null,chaseGraceRemaining:0,navigation:null,roamTarget:null,previousRoamCell:null,roamStep:0,maxHp:o.hp,settings:o.settings||settingsFor(o.type),origin:{x:o.x,y:o.y,z:o.z},hidden:o.type==='enemy'&&o.startsHidden===true})),bullets:[],effects:[],hitInfo:null,buildings:[],recoilPitch:0,equipped:p.loadout?p.loadout.findIndex(t=>inventory.includes(t.id)):0,time:0,cooldown:0,score:0,stars:0,keys:0,checkpoint:null,message:'',messageId:0,state:'playing'};game.allies=game.objects.filter(o=>o.type==='ally');for(const ally of game.allies){ally.recruited=false;ally.following=false;ally.nextShot=0;}game.actors=game.objects.filter(o=>o.type==='actor');game.plates=game.objects.filter(o=>o.type==='plate');const controlled=new Set(game.plates.map(o=>o.doorId));game.plateDoors=game.objects.filter(o=>o.type==='door'&&controlled.has(o.id));for(const door of game.plateDoors)door.plateControlled=true;game.formation='line';
+export function create3D(p,{testSpawn,observe=false}={}){synchronizeCharacterDefaults(p);const start=testSpawn||courseStart(p);const inventory=(p.loadout||[]).filter(t=>!t.pickupOnly).map(t=>t.id);const game={playerHitsAlly:p.playerHitsAlly===true,inventoryCounts:Object.fromEntries(inventory.map(id=>[id,1])),buildSelection:{},worldSize:worldSize(p),inventory,toolCatalog:structuredClone(p.loadout||[]),drops:[],blockInventory:[],blockEquipped:null,supply:createSupplyFlight(p),player:{...start,vy:0,grounded:true,hp:p.playerRules?.hp??5,maxHp:p.playerRules?.hp??5,walkSpeed:p.playerRules?.speed??5,jumpSpeed:p.playerRules?Math.sqrt(38*p.playerRules.jumpHeight):7,invincible:0},objects:structuredClone(p.objects).map(upgradeEnemy).map(o=>({...o,heading:(o.facing||0)*Math.PI/180,routeTravel:false,patrolNext:0,waypointIndex:0,waypointFrom:0,waypointDirection:1,waypointFinished:false,lootDropped:false,foundPlayer:false,vy:0,grounded:false,supportId:null,chaseGraceRemaining:0,navigation:null,roamTarget:null,previousRoamCell:null,roamStep:0,maxHp:o.hp,settings:o.settings||settingsFor(o.type),origin:{x:o.x,y:o.y,z:o.z},hidden:o.type==='enemy'&&o.startsHidden===true})),bullets:[],effects:[],hitInfo:null,buildings:[],recoilPitch:0,equipped:p.loadout?p.loadout.findIndex(t=>inventory.includes(t.id)):0,time:0,cooldown:0,score:0,stars:0,keys:0,checkpoint:null,message:'',messageId:0,state:'playing'};game.allies=game.objects.filter(o=>o.type==='ally');for(const ally of game.allies){ally.recruited=false;ally.following=false;ally.nextShot=0;}game.actors=game.objects.filter(o=>o.type==='actor');game.plates=game.objects.filter(o=>o.type==='plate');const controlled=new Set(game.plates.map(o=>o.doorId));game.plateDoors=game.objects.filter(o=>o.type==='door'&&controlled.has(o.id));for(const door of game.plateDoors)door.plateControlled=true;game.formation='line';
  if(p.template==='car'){
   game.signalGreen=p.signalGreen??DEFAULT_SIGNAL_GREEN;
   game.car=createCarRun(game.objects,start.heading,start,p.carTuning,p.raceLaps,p.roads);
@@ -354,6 +354,14 @@ export function create3D(p,{testSpawn}={}){synchronizeCharacterDefaults(p);const
   const entrances=[...townRoadEntrances(p.objects,p.roads),...network.barrierEntrances];
   game.roadBarrierContact=createRoadBarrierQuery(p.roads,p,entrances,dimensions);
   game.town=createTownTraffic(p,network);
+  if(!testSpawn&&!observe){
+   game.race=createRaceGrid(p,network,game.car);
+   if(game.race){
+    Object.assign(game.player,game.race.player);
+    game.town.rivals=game.race.rivals;game.car.heading=game.race.player.heading;
+    if(dimensions)game.player.collisionExtents=carCollisionExtents(dimensions,game.car.heading);
+   }
+  }
  }
  return game;
 }
@@ -361,7 +369,23 @@ export function conditionMet(o,g){const s=o.settings||settingsFor(o.type);return
 export function conditionHint(o,g){const s=o.settings||settingsFor(o.type);if(s.condition==='allies')return 'なかま '+companionsAt(o,g)+' / '+s.required;if(s.condition==='unset')return 'クリア条件が未設定';if(s.condition==='touch')return o.type==='door'?'いつでも':'ふれるだけ';if(s.condition==='enemies')return `のこりの敵 ${g.objects.filter(x=>x.type==='enemy'&&x.hp>0).length} 体`;return `${s.condition==='stars'?'星':'カギ'} ${s.condition==='stars'?g.stars:g.keys} / ${s.required}`;}
 function inside(b,o,r=0){return Math.abs(b.x-o.x)<o.w/2+r&&Math.abs(b.z-o.z)<o.d/2+r&&b.y>o.y-r&&b.y<topAt(o,b.x,b.z)+r;}
 export function step3D(g,p,input,dt){
-  if(g.state!=='playing')return;const limit=coordinateLimit(g);dt=clamp(dt,0,.033);g.time+=dt;g.cooldown-=dt;g.recoilPitch=Math.max(0,(g.recoilPitch||0)-8*Math.PI/180*dt);const player=g.player,tell=s=>{g.message=s;g.messageId++;};player.invincible=Math.max(0,player.invincible-dt);
+  dt=clamp(dt,0,.033);
+  if(g.state!=='playing'){
+   if(g.state==='won'&&g.race?.playerFinishedAt!=null){
+    for(let i=0;i<3&&g.town.rivals.some(rival=>rival.finishedAt===null);i++){
+     g.time+=dt;stepRaceRivals(g,dt);
+    }
+   }
+   return;
+  }
+  if(g.race?.startedAt===null){
+   const waiting=Math.min(dt,Math.max(0,g.race.startsAt-g.time));
+   g.time+=waiting;dt-=waiting;stepTownTraffic(g,waiting);
+   if(g.time<g.race.startsAt)return;
+   launchRace(g);
+   if(!dt)return;
+  }
+  const limit=coordinateLimit(g);g.time+=dt;g.cooldown-=dt;g.recoilPitch=Math.max(0,(g.recoilPitch||0)-8*Math.PI/180*dt);const player=g.player,tell=s=>{g.message=s;g.messageId++;};player.invincible=Math.max(0,player.invincible-dt);
   for(const o of g.objects){if(o.type==='moving'){
     const s=o.settings,before={x:o.x,y:o.y,z:o.z},axis=s.axis;o[axis]=clamp(o.origin[axis]+Math.sin(g.time*s.speed/s.distance)*s.distance,axis==='y'?0:-limit,axis==='y'?MAX_BUILD_Y:limit);
     if(player.grounded&&player.supportId===o.id){player.x+=o.x-before.x;player.y+=o.y-before.y;player.z+=o.z-before.z;}}}
@@ -394,6 +418,7 @@ export function step3D(g,p,input,dt){
       moveCarWithRoad(g,terrain,movement.x/steps,movement.z/steps,stepTime);
       elapsed+=stepTime;
       updateRaceGates(g,previous,tell,g.time-dt+elapsed);
+      if(g.state==='won'&&g.race)g.race.playerFinishedAt=g.time-dt+elapsed;
       if(g.state!=='playing')break;
       previous={x:player.x,y:player.y,z:player.z};
     }
@@ -402,6 +427,7 @@ export function step3D(g,p,input,dt){
     g.car.actualSpeed=elapsed>0?travelled/elapsed:0;
     g.car.peakSpeed=Math.max(g.car.peakSpeed,g.car.actualSpeed);
     stepTownTraffic(g,elapsed);
+    stepRaceRivals(g,elapsed,g.time-dt+elapsed);
   }else{
     updateChair(g,input.useSeat,yaw,tell);
     if(!player.seated){

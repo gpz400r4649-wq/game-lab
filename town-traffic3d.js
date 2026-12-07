@@ -1,6 +1,6 @@
 import {createRoadNetwork} from './road-network3d.js?v=20261207m';
-import {courseStart,savedRoadPath} from './road3d.js?v=20261207m';
-import {orderedRaceGates,trafficSignalPhase} from './race3d.js?v=20261207m';
+import {courseStart,nearestRoad,savedRoadPath} from './road3d.js?v=20261207m';
+import {orderedRaceGates,raceGateHeading,raceGateWidth,trafficSignalPhase} from './race3d.js?v=20261207p';
 import {AUTO_TOWN_DESTINATION,MAX_TOWN_CARS,TOWN_PARTS,townDrivewayProfile,townFleetSettings,townLocal,townParkingCapacity,visitorParking} from './town3d.js?v=20261207m';
 
 const gap=(a,b)=>Math.hypot(b.x-a.x,b.z-a.z);
@@ -96,13 +96,16 @@ export function resolveTownTrip(network,source,places){
 
 export function raceRoute(project,network=createRoadNetwork(project.roads)){
  const roads=project.roads||[],gates=orderedRaceGates(project.objects);
- if(project.raceLaps&&gates.length<2){
-  const loop=gates[0]?roads.find(road=>road.id===gates[0].gateRoadId&&road.closed):roads[0]?.closed&&roads[0];
-  if(!loop)return null;
-  const start=gates[0]||courseStart(project),points=savedRoadPath(loop).slice(0,-1);
-  const i=points.reduce((best,point,i)=>gap(point,start)<gap(points[best],start)?i:best,0);
-  const ordered=[...points.slice(i+1),...points.slice(0,i+1)].map(point=>({...point,y:point.y||0}));
-  return [start,...ordered,start].filter((point,i,path)=>!i||!near(point,path[i-1]));
+ const loop=project.raceLaps&&(gates[0]?roads.find(road=>road.closed&&gates.every(gate=>gate.gateRoadId===road.id)):
+  roads[0]?.closed&&roads[0]);
+ if(loop){
+  const start=gates[0]||courseStart({...project,carStart:undefined}),points=savedRoadPath(loop).slice(0,-1);
+  const centerline=pathInfo([...points,points[0]]);
+  const distance=projectRaceDistance(centerline,start),point=sample(centerline,distance);
+  const forward=Math.cos(point.heading-(gates[0]?raceGateHeading(start):start.heading))>=0;
+  const index=Math.max(0,centerline.cumulative.findIndex(at=>at>=distance)-1);
+  const ordered=Array.from({length:points.length},(_,i)=>points[(index+(forward?i+1:-i)+points.length)%points.length]);
+  return [point,...ordered,point].filter((item,i,path)=>!i||!near(item,path[i-1]));
  }
  if(gates.length<2)return null;
  const path=[],stops=project.raceLaps?[...gates,gates[0]]:gates;
@@ -126,7 +129,7 @@ function sample(path,distance){
  let low=1,high=points.length-1;
  while(low<high){const mid=(low+high)>>1;if(cumulative[mid]<distance)low=mid+1;else high=mid;}
  const a=points[low-1],b=points[low],span=cumulative[low]-cumulative[low-1];
- const t=Math.max(0,Math.min(1,(distance-cumulative[low-1])/span));
+ const t=Math.min(1,(distance-cumulative[low-1])/span);
  return {...mix(a,b,t),heading:direction(a,b),pitch:Math.atan2((b.y||0)-(a.y||0),span)};
 }
 
@@ -158,7 +161,7 @@ function vehicle(path,fields){
 export function createTownTraffic(project,networkOverride){
  const cars=[],rivals=[],roads=project.roads||[],places=project.objects.filter(part=>part.type==='town'&&townParkingCapacity(part));
  const sources=places.filter(part=>TOWN_PARTS[part.townKind].capacity&&townFleetSettings(part).count&&part.townRoadId);
- if(!project.rivals?.length&&!sources.length)return {cars,rivals};
+ if(!sources.length)return {cars,rivals};
  const network=networkOverride??createRoadNetwork(roads);
  const signals=[...network.signals,...(network.priorityJunctions??[]).flatMap((junction,index)=>
   junction.approaches.map(approach=>({...approach,junction:index,crossing:junction.width+3})))];
@@ -182,12 +185,67 @@ export function createTownTraffic(project,networkOverride){
   }
   if(fleet.arrival==='park')targetSlots.set(target.id,taken+fleet.count);
  }
- const race=project.rivals?.length&&raceRoute(project,network);
- if(race?.length>1)for(const [index,rival] of (project.rivals||[]).entries()){
-  const lane=(index%2?1:-1)*(1+Math.floor(index/2)*.24),path=pathInfo(setLane(race,lane));
-  rivals.push(vehicle(path,{speedFactor:rival.speed,corner:rival.corner,rival:true,startAt:.18+index*.7,laps:0,finishedAt:null}));
- }
  return {cars,rivals};
+}
+
+function projectRaceDistance(path,point,from=0,to=path.length){
+ let best=Infinity,distance=from;
+ for(let i=1;i<path.points.length;i++){
+  const start=path.cumulative[i-1],end=path.cumulative[i];
+  if(end<from)continue;
+  if(start>to)break;
+  const a=path.points[i-1],b=path.points[i],dx=b.x-a.x,dz=b.z-a.z,span=end-start;
+  const dot=((point.x-a.x)*dx+(point.z-a.z)*dz)/(span*span);
+  const t=Math.max(0,(from-start)/span,Math.min(1,(to-start)/span,dot));
+  const fit=mix(a,b,t),score=(fit.x-point.x)**2+(fit.z-point.z)**2+4*(fit.y-(point.y||0))**2;
+  if(score<best){best=score;distance=start+span*t;}
+ }
+ return distance;
+}
+
+export function createRaceGrid(project,network,car){
+ if(!car.gates[0]||!car.laps&&car.gates.length<2)return null;
+ const path=pathInfo(raceRoute(project,network));
+ if(!path||path.length<1)return null;
+ const first=car.gates[0],entrants=project.rivals??[];
+ const splitGates=car.laps?.markers.length?car.laps.markers:car.gates.slice(1);
+ let last=0;
+ const checkpoints=[0,...splitGates.map(gate=>last=projectRaceDistance(path,gate,Math.min(path.length,last+.001)))];
+ if(car.laps)checkpoints.push(path.length);
+ const width=nearestRoad(project.roads,first,1.25)?.width??raceGateWidth(first);
+ const twoWide=entrants.length>0&&width>=(car.dimensions?.width??1.9)+2.45,columns=twoWide?2:1;
+ const spacing=Math.max(3.25,((car.dimensions?.length??2.54)+2.54)/2+.75);
+ const rows=Math.ceil((entrants.length+1)/columns);
+ const heading=sample(path,Math.min(1,path.length)).heading,gateHeading=raceGateHeading(first);
+ const approach=project.roads?.filter(road=>!first.gateRoadId||road.id===first.gateRoadId);
+ const canStartBehind=Array.from({length:rows},(_,row)=>{
+  const point=sample(path,-.85-row*spacing),fit=nearestRoad(approach,point,.85,0);
+  return fit&&gap(point,fit)<.42;
+ }).every(Boolean);
+ const gridEnd=Math.max(0,Math.min((rows-1)*spacing+.35,(checkpoints[1]??path.length)-1));
+ const rowDistance=row=>canStartBehind?-.85-row*spacing:gridEnd-row*(rows>1?gridEnd/(rows-1):0);
+ const lane=index=>twoWide?(index%2===0?-1:1)*Math.min(width*.25,Math.max(1.12,(car.dimensions?.width??1.9)*.55)):0;
+ const playerDistance=entrants.length?rowDistance(0):0;
+ const player=entrants.length?sample(pathInfo(setLane(path.points,lane(0))),playerDistance):
+  {x:first.x,y:first.y,z:first.z,heading:first.gateYaw??heading};
+ const rivals=entrants.map((rival,i)=>{
+  const index=i+1,line=pathInfo(setLane(path.points,lane(index)));
+  const distance=rowDistance(Math.floor(index/columns));
+  return {...vehicle(line,{speedFactor:rival.speed,corner:rival.corner,rival:true,laps:0,finishedAt:null,index:i+1}),
+   ...sample(line,distance),distance};
+ });
+ return {path,checkpoints,player,playerDistance,rivals,startsAt:3,startedAt:null,playerFinishedAt:null,
+  direction:Math.cos(heading-gateHeading)>=0?-1:1};
+}
+
+export function launchRace(game){
+ const {race,car}=game;
+ race.startedAt=game.time;
+ car.nextGate=car.gates.length>1?1:0;
+ if(car.laps){
+  car.laps.startedAt=car.laps.lapStartedAt=race.startedAt;
+  car.laps.direction=race.direction;
+ }
 }
 
 function equalPath(a,b){
@@ -265,7 +323,7 @@ function townStops(car,cars,player,time,signalGreen){
 }
 
 export function stepTownTraffic(game,dt,{observe=false}={}){
- const {town,car,player,time}=game;
+ const {town,player,time}=game;
  if(!town)return;
  for(const vehicle of town.cars){
   if(vehicle.phase==='parked')continue;
@@ -289,12 +347,13 @@ export function stepTownTraffic(game,dt,{observe=false}={}){
   if(vehicle.phase==='waiting')vehicle.waitUntil=time+4;
   if(vehicle.phase==='queued')vehicle.startAt=time+4;
  }
- if(observe||!town.rivals.length)return;
- if(car.laps){town.raceStart??=car.laps.startedAt;}
- else if(town.raceStart==null&&car.nextGate>0)town.raceStart=time;
- if(town.raceStart==null)return;
+}
+
+export function stepRaceRivals(game,dt,time=game.time){
+ const {town,car,race}=game;
+ if(!race||race.startedAt===null)return;
  for(const rival of town.rivals){
-  if(time<town.raceStart+rival.startAt||rival.finishedAt!==null)continue;
+  if(rival.finishedAt!==null)continue;
   const now=sample(rival.path,rival.distance),ahead=sample(rival.path,Math.min(rival.path.length,rival.distance+5));
   const bend=Math.abs(angle(ahead.heading-now.heading));
   const limit=car.tuning.maxSpeed*rival.speedFactor/(1+2*bend/rival.corner);
@@ -306,7 +365,36 @@ export function stepTownTraffic(game,dt,{observe=false}={}){
  }
 }
 
+function playerRaceDistance({race,car,player}){
+ if(race.startedAt===null)return race.playerDistance;
+ const {laps}=car,marks=race.checkpoints;
+ const interval=laps?.markers.length?laps.nextMarker:
+  car.nextGate>0?car.nextGate-1:marks.length-2;
+ const from=marks[Math.max(0,interval)]??0,to=marks[interval+1]??race.path.length;
+ const distance=projectRaceDistance(race.path,player,from,to);
+ if(!distance&&!laps?.completed){
+  const start=race.path.points[0],heading=race.player.heading;
+  return Math.min(0,-(player.x-start.x)*Math.sin(heading)-(player.z-start.z)*Math.cos(heading));
+ }
+ return (laps?.completed??0)*race.path.length+distance;
+}
+
+export function raceStandings(game){
+ const {race,town}=game;
+ if(!race)return [];
+ const roster=[{index:0,distance:playerRaceDistance(game),finishedAt:race.playerFinishedAt},
+  ...town.rivals.map(rival=>({index:rival.index,distance:(rival.laps+rival.distance/rival.path.length)*race.path.length,
+   finishedAt:rival.finishedAt}))];
+ return roster.sort((a,b)=>{
+  if(a.finishedAt===null&&b.finishedAt===null)return b.distance-a.distance||a.index-b.index;
+  if(a.finishedAt===null)return 1;
+  if(b.finishedAt===null)return -1;
+  return a.finishedAt-b.finishedAt||a.index-b.index;
+ });
+}
+
 export function townRaceRank(game){
- const rivals=game.town?.rivals||[];
- return rivals.length?{rank:1+rivals.filter(rival=>rival.finishedAt!==null).length,total:rivals.length+1}:null;
+ if(!game.town?.rivals.length)return null;
+ const standings=raceStandings(game);
+ return {rank:standings.findIndex(entry=>entry.index===0)+1,total:standings.length};
 }
