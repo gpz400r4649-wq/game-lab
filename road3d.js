@@ -111,7 +111,8 @@ function remapSegments(road,segments,reverse=false){
 
 export function reverseOpenRoad(road){
  const points=road.points.slice().reverse(),indices=Array.from({length:Math.max(0,points.length-1)},(_,index)=>points.length-2-index);
- return {...road,points,sidewalk:reverseSidewalk(road.sidewalk),...remapSegments(road,indices,true)};
+ const trafficDirection=road.trafficDirection==='forward'?'backward':road.trafficDirection==='backward'?'forward':undefined;
+ return {...road,points,trafficDirection,sidewalk:reverseSidewalk(road.sidewalk),...remapSegments(road,indices,true)};
 }
 
 export function removeRoadPoint(road,index){
@@ -400,6 +401,8 @@ export function validRoads(roads,world){
  for(const road of roads){
   if(!road||typeof road.id!=='string'||!road.id||road.id.length>80||ids.has(road.id)||!ROAD_WIDTHS.includes(road.width)||typeof road.closed!=='boolean'||!Array.isArray(road.points)||road.points.length<2||road.points.length>MAX_ROAD_POINTS)return false;
   if(!validStyle(road))return false;
+  if(road.trafficDirection!==undefined&&!['forward','backward'].includes(road.trafficDirection)||
+   road.trafficPriority!==undefined&&typeof road.trafficPriority!=='boolean')return false;
   const validSegments=(segments,valid)=>segments===undefined||segments&&typeof segments==='object'&&!Array.isArray(segments)&&
    Object.entries(segments).every(([index,value])=>/^\d{1,2}$/.test(index)&&String(Number(index))===index&&
     Number(index)<road.points.length-(road.closed?0:1)&&valid(value));

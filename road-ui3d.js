@@ -1,9 +1,9 @@
 import {setReadingText,kanaText} from './readings3d.js?v=20261201k';
-import {updateRoadGateWidths} from './race3d.js?v=20261127p';
-import {MAX_ROADS,MAX_ROAD_POINTS,MAX_ROAD_HEIGHT,ROAD_HEIGHT_STEP,ROAD_SIDEWALK_WIDTH,ROAD_WIDTHS,alignRoadEndpoints,cutRoadTerrain,roadPoint,roadGridSites,roadConnection,roadStartConnection,nearestRoad,nearestRoadHandle,removeRoadPoint,reverseOpenRoad,roadArcPlacement,roadDemolitionSection,roadPiecePlacement,roadStrokeAim,roadStrokePlacement,roadPointsFit,roadSegmentAt,roadSegmentStyle,splitRoadSection,replaceRoadSegmentStyle,roadTerrainConflicts,validRoads} from './road3d.js?v=20261201u';
+import {updateRoadGateWidths} from './race3d.js?v=20261207m';
+import {MAX_ROADS,MAX_ROAD_POINTS,MAX_ROAD_HEIGHT,ROAD_HEIGHT_STEP,ROAD_SIDEWALK_WIDTH,ROAD_WIDTHS,alignRoadEndpoints,cutRoadTerrain,roadPoint,roadGridSites,roadConnection,roadStartConnection,nearestRoad,nearestRoadHandle,removeRoadPoint,reverseOpenRoad,roadArcPlacement,roadDemolitionSection,roadPiecePlacement,roadStrokeAim,roadStrokePlacement,roadPointsFit,roadSegmentAt,roadSegmentStyle,splitRoadSection,replaceRoadSegmentStyle,roadTerrainConflicts,validRoads} from './road3d.js?v=20261207m';
 import {closeLiveRangeEditor,mountLiveRangeEditor} from './range-panel3d.js?v=20261124a';
 import {setStageRangePainter} from './stage-range3d.js?v=20261201k';
-import {refitTownParts,townPlacementReason} from './town3d.js?v=20261201d';
+import {refitTownParts,townPlacementReason} from './town3d.js?v=20261207m';
 import {terrainHeight} from './terrain3d.js?v=20261201f';
 
 export function createRoadEditor({$,getProject,save,rebuild,view,focusRoad,pickRoad,pickLand,pickPart,erasePart,pickHandle,pickStylePoint,pointerAtHeight,isOnStage,focusHeight,toast}){
@@ -376,9 +376,33 @@ export function createRoadEditor({$,getProject,save,rebuild,view,focusRoad,pickR
   const help=document.createElement('span');help.className='road-editor-hint';help.setAttribute('role','status');
   const flipArc=button('↶ カーブを反対に',()=>{if(!pointer){arcSide=-arcSide;view.showSnap([],null);refresh();}});
   const railSection=button('道路をかえる',()=>{if(!pointer)openStylePalette(draft,selected);});
-  tools.append(...modes.filter(([key])=>!selectionOnly||key==='move').map(([,control])=>control));
+  let showTrafficRules=false;
+  const trafficRules=button('こうつうのルール',()=>{
+   if(pointer)return;
+   showTrafficRules=!showTrafficRules;refresh();
+  });
+  const trafficOptions=document.createElement('div');
+  trafficOptions.id='road-traffic-options3';trafficRules.setAttribute('aria-controls',trafficOptions.id);
+  trafficOptions.className='stage-range-tools road-tool-strip road-tool-options';trafficOptions.setAttribute('role','group');
+  trafficOptions.setAttribute('aria-label','えらんだ道のこうつうルール');
+  function applyTrafficRule(change){
+   if(pointer)return;
+   const project=getProject();
+   draft={...draft,...change};
+   applyRoads(project.roads.map(road=>road.id===draft.id?draft:road),project.objects,false);
+   refresh();
+  }
+  const trafficDirections=[[undefined,'りょうほう'],['forward','いっぽうつうこう →'],['backward','← いっぽうつうこう']].map(([value,label])=>{
+   const control=button(label,()=>applyTrafficRule({trafficDirection:value}));
+   trafficOptions.append(control);return [value,control];
+  });
+  const priorityRoad=button('ゆうせんどうろ',()=>applyTrafficRule({trafficPriority:draft.trafficPriority?undefined:true}));
+  priorityRoad.title=kanaText('まじわる道の車は、この道の車が通るまで待つよ');
+  trafficOptions.append(priorityRoad);
+  tools.append(...modes.filter(([key])=>!selectionOnly||key==='move').map(([,control])=>control),trafficRules);
   heightTools.append(groundHeight);
   controls.append(ends,grades,slopes,startControls,flipArc,heightTools,remove,loop,railSection,cut,help);
+  panel.append(trafficOptions);
   const finish=mountLiveRangeEditor(panel,()=>{
    setStageRangePainter(null);view.showDraft(null);view.showSnap([],null);view.showTerrainConflicts();
    if(selectionOnly)closeSelectedRoad=null;
@@ -418,6 +442,12 @@ export function createRoadEditor({$,getProject,save,rebuild,view,focusRoad,pickR
    remove.disabled=selected<0||draft.points.length<3;remove.hidden=mode!=='move'||waiting;
    loop.hidden=draft.points.length<3;
    railSection.hidden=mode!=='move'||draft.points.length<2;
+   trafficRules.hidden=!selectionOnly||draft.points.length<2;
+   trafficRules.setAttribute('aria-expanded',String(showTrafficRules));
+   trafficOptions.hidden=trafficRules.hidden||!showTrafficRules;
+   controls.hidden=!trafficOptions.hidden;
+   for(const [value,control] of trafficDirections)control.setAttribute('aria-pressed',String(draft.trafficDirection===value));
+   priorityRoad.setAttribute('aria-pressed',String(draft.trafficPriority===true));
    const height=draft.points[selected]?.y||0;
    const base=tipHeight();
    const autoStart=(!draft.points.length&&!heightChosen)||waiting;

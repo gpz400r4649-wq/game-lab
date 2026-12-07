@@ -1,4 +1,4 @@
-import {roadSegmentStyle,savedRoadPath} from './road3d.js?v=20261201a';
+import {roadSegmentStyle,savedRoadPath} from './road3d.js?v=20261207m';
 
 const LEVEL_TOLERANCE=.28,CELL=16;
 const clamp=value=>Math.max(0,Math.min(1,value));
@@ -28,7 +28,7 @@ function heapPop(heap){
  heap[i]=last;return first;
 }
 
-function signalJunctions(links){
+function trafficJunctions(links){
  const groups=new Map();
  for(const [a,b] of links){
   const first=groups.get(a),second=groups.get(b);
@@ -36,26 +36,34 @@ function signalJunctions(links){
   if(first&&second&&first!==second)for(const node of second){group.add(node);groups.set(node,group);}
   group.add(a);group.add(b);groups.set(a,group);groups.set(b,group);
  }
- const junctions=[];
+ const junctions=[],priorityJunctions=[];
  const dot=(a,b)=>a.x*b.x+a.z*b.z;
  for(const group of new Set(groups.values())){
   const arms=[];
-  const center=[...group].reduce((best,node)=>node.edges.length>best.edges.length?node:best);
-  for(const node of group)for(const {to,width} of node.edges){
+  const center=[...group].reduce((best,node)=>node.arms.length>best.arms.length?node:best);
+  for(const node of group)for(const {to,width,incoming,priority} of node.arms){
    if(group.has(to))continue;
    const length=Math.hypot(to.x-node.x,to.z-node.z);
    if(length<.0001)continue;
-   const arm={x:(to.x-node.x)/length,z:(to.z-node.z)/length,slope:(to.y-node.y)/length,width,node};
+   const arm={x:(to.x-node.x)/length,z:(to.z-node.z)/length,slope:(to.y-node.y)/length,width,node,incoming,priority};
    const same=arms.find(other=>dot(other,arm)>.88);
    if(!same)arms.push(arm);
-   else if(width>same.width)Object.assign(same,arm);
+   else{
+    const incoming=same.incoming||arm.incoming,priority=same.priority||arm.priority;
+    if(width>same.width)Object.assign(same,arm);
+    Object.assign(same,{incoming,priority});
+   }
   }
   if(arms.length!==3&&arms.length!==4)continue;
-  // A bend or a fork without a through road has no traffic lights.
   const through=arms.find(arm=>arms.some(other=>dot(arm,other)<-.88));
-  if(!through)continue;
+  const preferred=arms.filter(arm=>arm.priority);
+  const usePriority=preferred.length>0&&preferred.length<arms.length&&
+   preferred.every(arm=>Math.abs(dot(arm,preferred[0]))>.88);
+  // A fork has no automatic signal, but can still have a priority approach.
+  if(!through&&!usePriority)continue;
   const signals=[];
   for(const arm of arms){
+   if(!arm.incoming)continue;
    const {x,z,slope,width,node}=arm;
    const crossWidth=Math.max(...arms.filter(other=>Math.abs(dot(other,arm))<.88).map(other=>other.width),width);
    const back=crossWidth/2+.65,lateral=width/2+.48;
@@ -64,21 +72,29 @@ function signalJunctions(links){
    signals.push({
     x:stop.x-z*lateral,y:stop.y,z:stop.z+x*lateral,stop,
     rotation:Math.atan2(-x,-z)*180/Math.PI,
-    phaseOffset:Math.abs(dot(arm,through))>.88?0:11
+    phaseOffset:through&&Math.abs(dot(arm,through))>.88?0:11,
+    ...(usePriority&&{priority:arm.priority,width})
    });
   }
-  junctions.push({center:coordinate(center),signals});
+  if(usePriority)priorityJunctions.push({center:coordinate(center),approaches:signals,width:Math.max(...arms.map(arm=>arm.width))});
+  else if(signals.length)junctions.push({center:coordinate(center),signals});
  }
- return junctions;
+ return {junctions,priorityJunctions};
 }
 
 export function createRoadNetwork(roads=[]){
  const nodes=[],segments=[],links=[],ends=[],buckets=new Map(),long=[],barrierEntrances=[];
- function node(point){const next={...coordinate(point),edges:[]};nodes.push(next);return next;}
- function edge(a,b,width){
+ function node(point){const next={...coordinate(point),edges:[],arms:[]};nodes.push(next);return next;}
+ function edge(a,b,width,direction,priority=false){
   if(a===b)return;
   const distance=Math.max(.00001,dist(a,b));
-  a.edges.push({to:b,distance,width});b.edges.push({to:a,distance,width});
+  const forward=direction!=='backward',backward=direction!=='forward';
+  if(forward)a.edges.push({to:b,distance});
+  if(backward)b.edges.push({to:a,distance});
+  if(width!==undefined){
+   a.arms.push({to:b,width,incoming:backward,priority});
+   b.arms.push({to:a,width,incoming:forward,priority});
+  }
  }
  function cut(segment,t){
   const old=segment.cuts.find(item=>Math.abs(item.t-t)<.00001);
@@ -144,9 +160,9 @@ export function createRoadNetwork(roads=[]){
  }
  for(const s of segments){
   s.cuts.sort((a,b)=>a.t-b.t);
-  for(let i=1;i<s.cuts.length;i++)edge(s.cuts[i-1].node,s.cuts[i].node,s.width);
+  for(let i=1;i<s.cuts.length;i++)edge(s.cuts[i-1].node,s.cuts[i].node,s.width,s.road.trafficDirection,s.road.trafficPriority===true);
  }
- const junctions=signalJunctions(links),signals=junctions.flatMap(junction=>junction.signals);
+ const {junctions,priorityJunctions}=trafficJunctions(links),signals=junctions.flatMap(junction=>junction.signals);
  for(const [a,b] of links)edge(a,b);
 
  function anchor(point,roadId,range){
@@ -159,15 +175,19 @@ export function createRoadNetwork(roads=[]){
   }
   return best;
  }
- function neighbors({s,t,point}){
+ function neighbors({s,t,point},departing){
   const i=s.cuts.findIndex(cut=>cut.t>=t);
-  return s.cuts.slice(Math.max(0,i-1),i+1).map(({node})=>({node,cost:dist(point,node)}));
+  if(Math.abs(s.cuts[i].t-t)<.000001)return [{node:s.cuts[i].node,cost:0}];
+  const allowed=departing?['forward','backward']:['backward','forward'];
+  return s.cuts.slice(i-1,i+1).flatMap(({node},side)=>s.road.trafficDirection===allowed[side]?[]:[{node,cost:dist(point,node)}]);
  }
+ const direct=(start,end)=>start.s===end.s&&(Math.abs(start.t-end.t)<.000001||
+  start.s.road.trafficDirection!==(start.t<end.t?'backward':'forward'));
  function routeBetween(start,end){
   if(!start||!end)return null;
-  if(start.s===end.s)return [start.point,end.point];
-  const queue=[],costs=new Map(),previous=new Map(),targets=new Map(neighbors(end).map(({node,cost})=>[node,cost]));
-  for(const entry of neighbors(start)){heapPush(queue,entry);costs.set(entry.node,entry.cost);}
+  if(direct(start,end))return [start.point,end.point];
+  const queue=[],costs=new Map(),previous=new Map(),targets=new Map(neighbors(end,false).map(({node,cost})=>[node,cost]));
+  for(const entry of neighbors(start,true)){heapPush(queue,entry);costs.set(entry.node,entry.cost);}
   let best=null,bestCost=Infinity;
   while(queue.length){
    const {node,cost}=heapPop(queue);
@@ -189,21 +209,26 @@ export function createRoadNetwork(roads=[]){
  function connectedFrom(from,{fromRoad,range=10,minGap=0}={}){
    const start=anchor(from,fromRoad,range);
    if(!start)return {connected:false,canReach:()=>false,roadSpans:()=>[]};
-   const pending=[start.s.a],seen=new Set(pending);
+   const pending=neighbors(start,true).map(({node})=>node),seen=new Set(pending);
    for(let i=0;i<pending.length;i++)for(const {to} of pending[i].edges){
     if(!seen.has(to)){seen.add(to);pending.push(to);}
    }
    const canReach=(to,toRoad)=>{
     const end=anchor(to,toRoad,range);
-    if(!end||!seen.has(end.s.a))return false;
+    if(!end||!direct(start,end)&&!neighbors(end,false).some(({node})=>seen.has(node)))return false;
     if(Math.hypot(start.point.x-end.point.x,start.point.z-end.point.z)>=minGap)return true;
     // Nearby entrances can snap to the same point. A direct route needs space to drive.
     return (routeBetween(start,end)?.length||0)>2;
    };
-   return {connected:true,canReach,roadSpans:()=>segments.filter(s=>seen.has(s.a)).map(({a,b,width})=>({a:coordinate(a),b:coordinate(b),width}))};
+   return {connected:true,canReach,roadSpans:()=>segments.flatMap(s=>s.cuts.slice(1).flatMap(({node:b},i)=>{
+    const a=s.cuts[i].node,width=s.width,direction=s.road.trafficDirection;
+    if(direction!=='backward'&&seen.has(a)||direction!=='forward'&&seen.has(b))return [{a:coordinate(a),b:coordinate(b),width}];
+    if(s!==start.s||start.t<s.cuts[i].t||start.t>s.cuts[i+1].t)return [];
+    return [{a:direction==='forward'?start.point:coordinate(a),b:direction==='backward'?start.point:coordinate(b),width}];
+   }))};
  }
  return {
-  signals,junctions,barrierEntrances,connectedFrom,
+  signals,junctions,priorityJunctions,barrierEntrances,connectedFrom,
   route(from,to,{fromRoad,toRoad,range=10}={}){
    return routeBetween(anchor(from,fromRoad,range),anchor(to,toRoad,range));
   },

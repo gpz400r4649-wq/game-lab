@@ -1,7 +1,7 @@
-import {createRoadNetwork} from './road-network3d.js?v=20261202b';
-import {courseStart,savedRoadPath} from './road3d.js?v=20261201a';
-import {orderedRaceGates,trafficSignalPhase} from './race3d.js?v=20261204a';
-import {AUTO_TOWN_DESTINATION,MAX_TOWN_CARS,TOWN_PARTS,townDrivewayProfile,townFleetSettings,townLocal,townParkingCapacity,visitorParking} from './town3d.js?v=20261201a';
+import {createRoadNetwork} from './road-network3d.js?v=20261207m';
+import {courseStart,savedRoadPath} from './road3d.js?v=20261207m';
+import {orderedRaceGates,trafficSignalPhase} from './race3d.js?v=20261207m';
+import {AUTO_TOWN_DESTINATION,MAX_TOWN_CARS,TOWN_PARTS,townDrivewayProfile,townFleetSettings,townLocal,townParkingCapacity,visitorParking} from './town3d.js?v=20261207m';
 
 const gap=(a,b)=>Math.hypot(b.x-a.x,b.z-a.z);
 const near=(a,b)=>gap(a,b)<.01&&Math.abs(a.y-b.y)<.04;
@@ -68,6 +68,9 @@ export function townConnectionPreview(network,source,places){
   else if(fleet.targetId===AUTO_TOWN_DESTINATION)issues.push('車で行けるお店がないよ。道をつなぐか、行き先をえらぼう。');
   else if(!assigned)issues.push('行き先の建物が見つからないよ。もう一度えらぼう。');
   else issues.push('行き先まで道がつながっていないよ。');
+ }
+ if(trip&&fleet.arrival!=='park'&&!townRoute(network,trip.target,source)){
+  issues.push('帰り道がないので、行き先にとまるよ。');
  }
  return {trip,destinations:access.destinations,spans:access.roadSpans(),issues,count:fleet.count};
 }
@@ -140,7 +143,8 @@ function signalStops(path,signals){
    const t=Math.max(0,Math.min(1,along/span));
    const point=mix(a,b,t),laneGap=gap(point,stop);
    if(laneGap>2.1||Math.abs(point.y-stop.y)>.65||laneGap>=(best?.score??Infinity))continue;
-   best={at:Math.max(0,path.cumulative[i-1]+span*t-1.4),rotation:signal.rotation,phaseOffset:signal.phaseOffset,score:laneGap};
+   best={at:Math.max(0,path.cumulative[i-1]+span*t-1.4),rotation:signal.rotation,phaseOffset:signal.phaseOffset,score:laneGap,
+    ...(signal.junction!==undefined&&{junction:signal.junction,priority:signal.priority,crossing:signal.crossing})};
   }
   if(best)stops.push(best);
  }
@@ -156,7 +160,8 @@ export function createTownTraffic(project,networkOverride){
  const sources=places.filter(part=>TOWN_PARTS[part.townKind].capacity&&townFleetSettings(part).count&&part.townRoadId);
  if(!project.rivals?.length&&!sources.length)return {cars,rivals};
  const network=networkOverride??createRoadNetwork(roads);
- const signals=network.signals;
+ const signals=[...network.signals,...(network.priorityJunctions??[]).flatMap((junction,index)=>
+  junction.approaches.map(approach=>({...approach,junction:index,crossing:junction.width+3})))];
  const targetSlots=new Map(),autoDepartures=new Map();
  const autoSource=source=>townFleetSettings(source).targetId===AUTO_TOWN_DESTINATION;
  for(const source of [...sources.filter(source=>!autoSource(source)),...sources.filter(autoSource)]){
@@ -242,7 +247,19 @@ function townStops(car,cars,player,time,signalGreen){
   if(ahead>0&&ahead<12&&cross<1.5)stop=Math.min(stop,car.distance+Math.max(0,ahead-3.3));
  }
  for(const signal of car.phase==='back'?car.backStops:car.outStops){
-  if(signal.at>=car.distance-.1&&trafficSignalPhase(signal.rotation,time,signal.phaseOffset,signalGreen)!==2)stop=Math.min(stop,signal.at);
+  if(signal.at<car.distance-.1)continue;
+  if(signal.junction===undefined){
+   if(trafficSignalPhase(signal.rotation,time,signal.phaseOffset,signalGreen)!==2)stop=Math.min(stop,signal.at);
+  }else if(cars.some(other=>other!==car&&['out','back'].includes(other.phase)&&
+   (other.phase==='back'?other.backStops:other.outStops).some(approach=>{
+    if(approach.junction!==signal.junction)return false;
+    const distance=other.distance-approach.at;
+    if(distance>approach.crossing)return false;
+    if(signal.priority)return !approach.priority&&distance>.15;
+    return distance>(approach.priority?-Math.max(11,other.speed*2):.15);
+   }))){
+   stop=Math.min(stop,signal.at);
+  }
  }
  return stop;
 }

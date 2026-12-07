@@ -1,5 +1,5 @@
-import {fresh3D} from './engine3d.js?v=20261207j';
-import {roadArcPlacement,roadStrokePlacement} from './road3d.js?v=20261201f';
+import {fresh3D} from './engine3d.js?v=20261207m';
+import {roadArcPlacement,roadStrokePlacement} from './road3d.js?v=20261207m';
 import {legacyTerrainWater,riverTerrain,TERRAIN_STEP} from './terrain3d.js?v=20261201f';
 
 export function createCarTemplate(kind){

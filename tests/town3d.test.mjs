@@ -56,6 +56,62 @@ test('こうつう表示は同じ方向で待ち続ける車列だけを示し�
  assert.deepEqual(map.marks,[unconnected,invalid]);
 });
 
+test('一方通行の同じ道でも逆方向には直行できず、別の道を通って戻る',()=>{
+ const oneWay={...main,trafficDirection:'forward'};
+ const west={x:-19,y:0,z:0},east={x:19,y:0,z:0},options={fromRoad:main.id,toRoad:main.id};
+ const single=createRoadNetwork([oneWay]);
+ assert.deepEqual(single.route(west,east,options),[west,east]);
+ assert.equal(single.route(east,west,options),null);
+ assert.equal(single.connectedFrom(east,{fromRoad:main.id}).canReach(west,main.id),false);
+ const loop=[oneWay,road('right',40,0,40,25),road('back',40,25,-40,25),road('left',-40,25,-40,0)];
+ const detour=createRoadNetwork(loop);
+ assert.ok(detour.route(east,west,options).some(point=>point.z===25));
+ assert.equal(detour.connectedFrom(east,{fromRoad:main.id}).canReach(west,main.id),true);
+ assert.deepEqual(createRoadNetwork([reverseOpenRoad(oneWay)]).route(west,east,options),[west,east]);
+ const project=fresh3D('car');
+ assert.equal(validate3D({...project,roads:[oneWay]}).roads[0].trafficDirection,'forward');
+ assert.throws(()=>validate3D({...project,roads:[{...main,trafficDirection:'invalid'}]}),/どうろ/);
+});
+
+test('優先道路を指定すると同じ高さの交差だけ信号から待ち合わせに変わる',()=>{
+ const priority={...main,trafficPriority:true},roads=[priority,branch];
+ const network=createRoadNetwork(roads);
+ assert.equal(network.signals.length,0);
+ assert.equal(network.priorityJunctions.length,1);
+ assert.equal(network.priorityJunctions[0].approaches.filter(a=>a.priority).length,2);
+ const conflicting=createRoadNetwork([priority,{...branch,trafficPriority:true}]);
+ assert.equal(conflicting.signals.length,3);
+ assert.equal(conflicting.priorityJunctions.length,0);
+ assert.equal(createRoadNetwork([priority,road('over',0,0,0,40,5)]).priorityJunctions.length,0);
+ const scene=new Scene(),view=createRoadView(scene);
+ view.sync(roads,60);
+ assert.ok(scene.getObjectByName('priority-road-yield-lines').visible);
+ view.sync([main,branch],60);
+ assert.equal(scene.getObjectByName('priority-road-yield-lines').visible,false);
+});
+
+test('まちの車は優先道路から車が来る間だけ入口で待ち、通りすぎると進む',()=>{
+ const project=fresh3D('car');
+ project.roads=[{...main,trafficPriority:true},branch];
+ const major=places(project.roads,'house',-25,7,main.id);
+ const minor=places(project.roads,'house',-8,20,branch.id);
+ const shop=places(project.roads,'shop',22,8,main.id);
+ for(const home of [major,minor])home.townFleet={...DEFAULT_FLEET,count:1,targetId:shop.id};
+ project.objects=[major,minor,shop];
+ const town=createTownTraffic(project),[lead,waiting]=town.cars;
+ const majorStop=lead.outStops.find(stop=>stop.priority),minorStop=waiting.outStops.find(stop=>stop.priority===false);
+ assert.ok(majorStop&&minorStop);
+ Object.assign(lead,{phase:'out',distance:majorStop.at-5,speed:4});
+ Object.assign(waiting,{phase:'out',distance:minorStop.at-.02,speed:0});
+ const game={town,time:1};
+ for(let i=0;i<5;i++)stepTownTraffic(game,.05,{observe:true});
+ assert.ok(waiting.distance<=minorStop.at+.00001);
+ assert.equal(waiting.speed,0);
+ lead.distance=majorStop.at+majorStop.crossing+1;
+ stepTownTraffic(game,.1,{observe:true});
+ assert.ok(waiting.distance>minorStop.at);
+});
+
 test('なぞった側だけに道路向きの家が並び、建物がある区画は次の操作で空きにならない',()=>{
  const p=fresh3D('car');p.roads=[{...main,sidewalk:'both'},branch];
  const lots=townLots(p,'house');
