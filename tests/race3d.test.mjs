@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {create3D,fresh3D,part,step3D,validate3D} from '../engine3d.js';
-import {CAR_BODY_STYLES,CAR_WHEEL_COLORS,CAR_TUNING,DEFAULT_CAR_TUNING,F1_TOP_SPEED_KMH,carDimensions,carMotion,carSpokeLayout,carTurnRadius,fitRaceGate,isTrackedCarBody,moveRaceGate,raceGateHeading,raceGateWidth,updateRaceGates,updateRoadGateWidths} from '../race3d.js';
+import {CAR_BODY_STYLES,COMPACT_TALL_ROOF_RISE,CAR_WHEEL_COLORS,CAR_TUNING,DEFAULT_CAR_TUNING,F1_TOP_SPEED_KMH,carDimensions,carMotion,carSpokeLayout,carTurnRadius,fitRaceGate,isTrackedCarBody,moveRaceGate,raceGateHeading,raceGateWidth,updateRaceGates,updateRoadGateWidths} from '../race3d.js';
 import {createLapGateView,makeCarModel,makeDriverView,makeRaceGateModel,updateCarModel} from '../race-model3d.js';
 import {Box3,Quaternion,Raycaster,Scene,Vector3} from '../vendor/three.module.min.js';
 
@@ -570,13 +570,21 @@ test('同じ車台で後ろと屋根を別々に組み合わせ、タイヤ設�
    assert.deepEqual(saved,look);
    const model=makeCarModel(saved),high=makeCarModel({...saved,compactRoof:'tall'});
    const dims=carDimensions(saved),bounds=new Box3().setFromObject(model,true),higher=new Box3().setFromObject(high,true);
-   assert.ok(Math.abs(higher.max.y-bounds.max.y-.11)<.001);
+   assert.ok(Math.abs(higher.max.y-bounds.max.y-COMPACT_TALL_ROOF_RISE)<.001);
+   const glassHeight=mesh=>{
+    const glass=mesh.children.find(child=>child.material?.color?.getHexString()==='435d6c');
+    return new Box3().setFromObject(glass,true).getSize(new Vector3()).y;
+   };
+   assert.ok(glassHeight(high)-glassHeight(model)<.025);
+   assert.ok(model.userData.bodyLift>0);
    assert.deepEqual(model.userData.wheels.map(w=>w.radius),high.userData.wheels.map(w=>w.radius));
    const front=model.userData.wheels.find(wheel=>wheel.front),rear=model.userData.wheels.find(wheel=>!wheel.front);
    assert.ok(Math.abs(rear.steering.position.z-front.steering.position.z-(dims?.wheelbase??1.64))<.001);
    assert.ok(rear.wheel.children.some(mesh=>mesh.geometry.type==='RingGeometry'));
    const interior=makeDriverView(saved),tallInterior=makeDriverView({...saved,compactRoof:'tall'});
    assert.deepEqual(interior.userData.eye.toArray(),tallInterior.userData.eye.toArray());
+   const liftedInterior=makeDriverView(saved,{bodyLift:model.userData.bodyLift});
+   assert.equal(liftedInterior.userData.eye.y,interior.userData.eye.y+model.userData.bodyLift);
    silhouettes.push(model.children.filter(mesh=>mesh.isMesh&&mesh.geometry.attributes.position.count>50)
     .map(mesh=>Array.from(mesh.geometry.attributes.position.array)));
   }

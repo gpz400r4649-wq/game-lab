@@ -13,7 +13,7 @@ export const CAR_BODY_REFERENCES=Object.freeze({
 });
 export const COMPACT_REAR_STYLES=Object.freeze({hatchback:'ハッチバック',sedan:'セダン',wagon:'ワゴン'});
 export const COMPACT_ROOF_STYLES=Object.freeze({standard:'ふつう',tall:'たかい'});
-export const COMPACT_TALL_ROOF_RISE=.11;
+export const COMPACT_TALL_ROOF_RISE=.065;
 export const isTankBody=body=>body==='tank'||body==='tiger2';
 export const isTrackedCarBody=body=>body==='bulldozer'||isTankBody(body);
 export const usesTankWheels=appearance=>isTankBody(appearance.body)&&appearance.tankRunningGear==='wheels';
