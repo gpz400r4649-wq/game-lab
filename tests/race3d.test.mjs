@@ -373,6 +373,31 @@ test('キャタピラは選んだ側だけに付き、バイクと8輪キャリ�
  }
 });
 
+test('戦車は同じ車体のまま8輪に変更でき、以前の作品はキャタピラで開く',()=>{
+ const base=fresh3D('car');
+ for(const body of ['tank','tiger2']){
+  for(const size of ['shared','vehicle']){
+   const legacy={body,size,paint:'#7563db'};
+   const tracked=makeCarModel(validate3D({...base,carAppearance:legacy}).carAppearance);
+   assert.equal(tracked.userData.tracked,true);
+   const appearance={...legacy,tankRunningGear:'wheels',frontTireStyle:'track'};
+   const saved=validate3D(JSON.parse(JSON.stringify({...base,carAppearance:appearance})));
+   assert.deepEqual(saved.carAppearance,appearance);
+   const wheeled=makeCarModel(saved.carAppearance);
+   const {wheels,trackRollers,convertedTracks}=wheeled.userData;
+   assert.equal(wheels.length,8);
+   assert.equal(wheels.filter(({front})=>front).length,4);
+   assert.ok(wheels.every(({wheel})=>wheel.visible));
+   assert.equal(trackRollers.length,0);
+   assert.equal(convertedTracks,undefined);
+   assert.equal(new Box3().setFromObject(wheeled,true).max.y,new Box3().setFromObject(tracked,true).max.y);
+   updateCarModel(wheeled,{steering:.24,wheelAngle:1});
+   assert.ok(wheels.every(({front,steering})=>steering.rotation.y===(front?-.24:0)));
+   assert.equal(makeCarModel({...appearance,tankRunningGear:'tracks'}).userData.tracked,true);
+  }
+ }
+});
+
 test('ホイールのスポークの太さは前後別に保存でき、タイヤの径を変えない',()=>{
  const base=fresh3D('car');
  const appearance={body:'sport',paint:'#7563db',size:'vehicle',spokeWidth:'thin',rearSpokeWidth:'wide'};

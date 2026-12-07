@@ -11,7 +11,9 @@ export const CAR_BODY_REFERENCES=Object.freeze({
  pickup:'トヨタ ハイラックス',truck:'いすゞ ギガ',bulldozer:'コマツ D61EX',
  tank:'M4A1 シャーマン',tiger2:'ティーガーⅡ（りょうさんがた）',bike:'ホンダ CB400 SUPER FOUR',
 });
-export const isTrackedCarBody=body=>body==='bulldozer'||body==='tank'||body==='tiger2';
+export const isTankBody=body=>body==='tank'||body==='tiger2';
+export const isTrackedCarBody=body=>body==='bulldozer'||isTankBody(body);
+export const usesTankWheels=appearance=>isTankBody(appearance.body)&&appearance.tankRunningGear==='wheels';
 export const CAR_TIRE_SIZES=Object.freeze({small:'ちいさい',regular:'ふつう',large:'おおきい'});
 export const CAR_TIRE_STYLES=Object.freeze({street:'ノーマル',slick:'レース',trail:'オフロード',track:'キャタピラ'});
 export const CAR_SPOKE_WIDTHS=Object.freeze({wide:'ふとい',regular:'ふつう',thin:'ほそい',fine:'ごくぼそ',wire:'ワイヤー'});
@@ -34,8 +36,9 @@ export function carSpokeLayout(width){
 export const CAR_PAINTS=Object.freeze({'#7563db':'むらさき','#cb3b49':'あか','#3186ca':'あお','#e7ae31':'きいろ','#42976d':'みどり','#e7edf4':'しろ','#404958':'グレー'});
 export const DEFAULT_CAR_APPEARANCE=Object.freeze({body:'compact',paint:'#7563db'});
 export function carTireAppearance(appearance,axle){
+ const style=appearance[axle+'TireStyle']??appearance.tireStyle??'street';
  return {size:appearance[axle+'TireSize']??appearance.tireSize??'regular',
-  style:appearance[axle+'TireStyle']??appearance.tireStyle??'street',
+  style:style==='track'&&usesTankWheels(appearance)?'trail':style,
   spokeWidth:appearance[axle+'SpokeWidth']??appearance.spokeWidth??'regular'};
 }
 const VEHICLE_DIMENSIONS={
@@ -59,6 +62,7 @@ export function carDimensions(appearance){
 export function validCarAppearance(appearance){
  return typeof appearance?.body==='string'&&typeof appearance.paint==='string'&&
   Object.hasOwn(CAR_BODY_STYLES,appearance.body)&&Object.hasOwn(CAR_PAINTS,appearance.paint)&&
+  (appearance.tankRunningGear===undefined||appearance.tankRunningGear==='tracks'||appearance.tankRunningGear==='wheels')&&
   ['tireSize','frontTireSize','rearTireSize'].every(key=>appearance[key]===undefined||
    typeof appearance[key]==='string'&&Object.hasOwn(CAR_TIRE_SIZES,appearance[key]))&&
   ['tireStyle','frontTireStyle','rearTireStyle'].every(key=>appearance[key]===undefined||

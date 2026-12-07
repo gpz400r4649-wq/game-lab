@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {CAR_WHEELBASE,DEFAULT_CAR_APPEARANCE,carDimensions,carSpokeLayout,carTireAppearance,isTrackedCarBody,raceGateWidth,raceGateHeading,trafficSignalPhase} from './race3d.js?v=20261207b';
+import {CAR_WHEELBASE,DEFAULT_CAR_APPEARANCE,carDimensions,carSpokeLayout,carTireAppearance,isTankBody,isTrackedCarBody,usesTankWheels,raceGateWidth,raceGateHeading,trafficSignalPhase} from './race3d.js?v=20261207c';
 
 const material=(color)=>new T.MeshStandardMaterial({color,roughness:.8});
 const paints=new Map(),trim=material(0x443b7d),glass=material(0x86d7de),tire=material(0x27364a),hub=material(0xaabbd2),lamp=material(0xffeeaa),tail=material(0x6c2638);
@@ -329,7 +329,7 @@ function updateTrackCleats(track,distance){
 }
 
 function convertAxlesToTracks(model,appearance){
- if(model.userData.tracked)return;
+ if(isTrackedCarBody(appearance.body))return;
  const frontChoice=carTireAppearance(appearance,'front'),rearChoice=carTireAppearance(appearance,'rear');
  if(frontChoice.style!=='track'&&rearChoice.style!=='track')return;
  const bike=appearance.body==='bike',dimensions=carDimensions(appearance);
@@ -423,6 +423,16 @@ function addFullSizeTracks(model,body,style,{width,wheelbase}){
     }
    }
   }
+ }
+}
+
+function addTankWheels(model,width,wheelbase,radius,tireWidth,hullBottom){
+ const x=(width-tireWidth)/2-.035;
+ box(model,roadCarGrille,0,hullBottom*.77,0,2*x-.10,hullBottom*.52,wheelbase+.20);
+ for(const [axle,fraction] of [-.5,-1/6,1/6,.5].entries()){
+  const z=wheelbase*fraction;
+  box(model,roadCarRoof,0,Math.min(hullBottom,radius),z,2*x,tireWidth*.48,tireWidth*.60);
+  for(const side of [-1,1])addCarWheel(model,side,x,z,axle<2,radius,tireWidth);
  }
 }
 
@@ -524,7 +534,8 @@ function addTigerTurret(model,body,width,height,length,deck){
 
 function makeTigerBody(model,body,dimensions){
  const {width:w,height:h,length,wheelbase}=dimensions,end=length/2,deck=1.62;
- addFullSizeTracks(model,body,'tiger2',dimensions);
+ if(model.userData.tracked)addFullSizeTracks(model,body,'tiger2',dimensions);
+ else addTankWheels(model,w,wheelbase,.56,.54,.76);
  facetedShell(model,body,
   // Keep the lower hull inside the tracks, including where the belts curve back at each end.
   tigerOutline(-end,end,w*.281,w*.292,.76,w*.046),
@@ -560,7 +571,8 @@ function castShermanShell(model,body,sections){
 
 function makeShermanBody(model,body,dimensions){
  const {width,height,length}=dimensions,end=length/2;
- addFullSizeTracks(model,body,'tank',dimensions);
+ if(model.userData.tracked)addFullSizeTracks(model,body,'tank',dimensions);
+ else addTankWheels(model,width,dimensions.wheelbase,.52,.42,.70);
  box(model,body,0,1.04,.08,2.11,.69,length-.61);
  // The cast front shoulders rise in a curve into a short, almost level rear deck.
  castShermanShell(model,body,[
@@ -931,7 +943,7 @@ export function makeCarModel(appearance=DEFAULT_CAR_APPEARANCE,{rider=false}={})
 
 function buildCarModel(appearance,rider){
  const {body:style,paint}=appearance;
- const model=new T.Group(),tracked=isTrackedCarBody(style);
+ const model=new T.Group(),wheeledTank=usesTankWheels(appearance),tracked=isTrackedCarBody(style)&&!wheeledTank;
  Object.assign(model.userData,{tracked,wheels:[],trackRollers:[],brakeLights:[]});
  if(!paints.has(paint))paints.set(paint,material(paint));
  const body=paints.get(paint);
@@ -972,16 +984,19 @@ function buildCarModel(appearance,rider){
   box(model,trim,0,1.05,1.227,1.48,.85,.04);
   box(model,hub,0,1.02,1.254,.025,.8,.025);
   lampHeight=.65;tailHeight=.47;
- }else if(tracked){
+ }else if(tracked||wheeledTank){
   box(model,body,0,.57,0,1.44,.48,2.45);
   for(const side of [-1,1]){
-   box(model,tire,side*.82,.64,0,.29,.12,2.22);
-   box(model,tire,side*.82,.09,0,.29,.12,2.22);
-   box(model,tire,side*.82,.365,-1.05,.29,.46,.28).rotation.x=-.35;
-   box(model,tire,side*.82,.365,1.05,.29,.46,.28).rotation.x=.35;
+   if(tracked){
+    box(model,tire,side*.82,.64,0,.29,.12,2.22);
+    box(model,tire,side*.82,.09,0,.29,.12,2.22);
+    box(model,tire,side*.82,.365,-1.05,.29,.46,.28).rotation.x=-.35;
+    box(model,tire,side*.82,.365,1.05,.29,.46,.28).rotation.x=.35;
+    for(const z of [-.285,-.095,.095,.285])addTrackRoller(model,side,.85,.26,z);
+   }
    box(model,body,side*.84,.72,.04,.31,.12,2.12);
-   for(const z of [-.285,-.095,.095,.285])addTrackRoller(model,side,.85,.26,z);
   }
+  if(wheeledTank)addTankWheels(model,1.94,CAR_WHEELBASE,.22,.24,.33);
   if(style==='bulldozer'){
    box(model,body,0,.82,-.45,1.18,.26,.8);
    box(model,glass,0,1.03,.38,1.08,.58,.8);
@@ -1028,7 +1043,7 @@ function buildCarModel(appearance,rider){
  for(const side of [-1,1]){
   box(model,lamp,side*.52,lampHeight,-1.23,.36,.19,.045);
   model.userData.brakeLights.push(box(model,tail,side*.55,tailHeight,1.23,.26,.16,.05));
-  for(const end of [-1,1])addCarWheel(model,side,.83,end*CAR_WHEELBASE/2,end<0&&!tracked);
+  if(!wheeledTank)for(const end of [-1,1])addCarWheel(model,side,.83,end*CAR_WHEELBASE/2,end<0&&!tracked);
  }
  return model;
 }
@@ -1173,7 +1188,7 @@ function trackedDriverCab(model,body,center,angular){
 export function makeDriverView(appearance=DEFAULT_CAR_APPEARANCE){
  const {body:style,paint}=appearance;
  const dimensions=carDimensions(appearance),bike=style==='bike';
- const truck=style==='truck'||style==='carrier',sport=style==='sport',pickup=style==='pickup',dozer=style==='bulldozer',tank=style==='tank'||style==='tiger2';
+ const truck=style==='truck'||style==='carrier',sport=style==='sport',pickup=style==='pickup',dozer=style==='bulldozer',tank=isTankBody(style);
  const [seatX,heightRatio,seatZ,sharedHeight]=DRIVER_SEATS[style];
  const eye=new T.Vector3(dimensions?seatX:seatX*.85,(dimensions?.height??sharedHeight)*heightRatio,
   seatZ*(dimensions?.length??2.54));
