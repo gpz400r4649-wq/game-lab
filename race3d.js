@@ -17,8 +17,9 @@ export const usesTankWheels=appearance=>isTankBody(appearance.body)&&appearance.
 export const CAR_TIRE_SIZES=Object.freeze({small:'ちいさい',regular:'ふつう',large:'おおきい'});
 export const CAR_TIRE_STYLES=Object.freeze({street:'ノーマル',slick:'レース',trail:'オフロード',whitewall:'ホワイトリボン',track:'キャタピラ'});
 export const DEFAULT_WHEEL_COLOR='#aabbd2';
+export const BLACK_WHEEL_COLOR='#303238';
 export const CAR_WHEEL_COLORS=Object.freeze({
- [DEFAULT_WHEEL_COLOR]:'シルバー','#303238':'くろ','#f3efe6':'しろ','#c9a25d':'ゴールド','#946649':'ブロンズ','#c52f3f':'あか'
+ [DEFAULT_WHEEL_COLOR]:'シルバー',[BLACK_WHEEL_COLOR]:'くろ','#f3efe6':'しろ','#c9a25d':'ゴールド','#946649':'ブロンズ','#c52f3f':'あか'
 });
 export const CAR_SPOKE_WIDTHS=Object.freeze({wide:'ふとい',regular:'ふつう',thin:'ほそい',fine:'ごくぼそ',wire:'ワイヤー'});
 const SPOKE_PROFILES={

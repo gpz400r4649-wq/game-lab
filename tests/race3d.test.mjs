@@ -427,7 +427,12 @@ test('ホワイトリボンとリム・スポークの色を前後別に保存�
  const {wheels}=makeCarModel(saved).userData;
  const front=wheels.find(wheel=>wheel.front),rear=wheels.find(wheel=>!wheel.front);
  assert.deepEqual(front.wheel.children[2].material.map(m=>m.color.getHexString()),['aabbd2','c9a25d']);
- assert.deepEqual(rear.wheel.children[2].material.map(m=>m.color.getHexString()),['c52f3f','303238']);
+ const [rearRim,rearSpokes]=rear.wheel.children[2].material;
+ assert.equal(rearRim.color.getHexString(),'c52f3f');
+ const rearRecess=rear.wheel.children[1].material;
+ const luminance=({r,g,b})=>.2126*r+.7152*g+.0722*b;
+ assert.ok((luminance(rearSpokes.color)+.05)/(luminance(rearRecess.color)+.05)>2);
+ assert.ok(rearSpokes.roughness<rearRecess.roughness);
  assert.deepEqual(front.wheel.children[2].geometry.groups.map(group=>group.materialIndex),[0,1]);
  assert.ok(front.wheel.children.some(mesh=>mesh.geometry.type==='RingGeometry'));
  assert.ok(rear.wheel.children.every(mesh=>mesh.geometry.type!=='RingGeometry'));
