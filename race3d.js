@@ -1,4 +1,4 @@
-import {courseStart,lapRoadMarkers,nearestRoad,ROAD_WIDTHS} from './road3d.js?v=20261207q';
+import {courseStart,lapRoadMarkers,nearestRoad,ROAD_WIDTHS} from './road3d.js?v=20261207r';
 
 export const F1_TOP_SPEED_KMH=360;
 export const CAR_WHEELBASE=1.64;
@@ -176,6 +176,19 @@ export function orderedRaceGates(objects){
  return objects.filter(part=>part.type==='raceGate').sort((a,b)=>(a.gateOrder||1)-(b.gateOrder||1));
 }
 
+export const RACE_ENDPOINT_LABELS=Object.freeze({start:'スタート',finish:'ゴール'});
+
+export function raceEndpoint(objects,role){
+ return objects.find(part=>part.type==='raceGate'&&part.gateRole===role);
+}
+
+export function raceCourseGates(objects,lapCount){
+ const ordered=orderedRaceGates(objects),start=raceEndpoint(ordered,'start'),finish=raceEndpoint(ordered,'finish');
+ if(!start&&!finish)return ordered;
+ if(lapCount)return start?[start,...ordered.filter(gate=>!gate.gateRole)]:ordered.filter(gate=>!gate.gateRole);
+ return start&&finish?[start,finish]:[];
+}
+
 export function moveRaceGate(objects,gate,position){
  const ordered=orderedRaceGates(objects).filter(part=>part.id!==gate.id);
  const index=Math.min(ordered.length,Math.max(0,Math.round(position)-1));
@@ -185,7 +198,9 @@ export function moveRaceGate(objects,gate,position){
 }
 
 export function createCarRun(objects,heading=0,spawn,tuning=DEFAULT_CAR_TUNING,lapCount=0,roads=[]){
- const gates=orderedRaceGates(objects);
+ const gates=raceCourseGates(objects,lapCount);
+ const hasStart=!!raceEndpoint(objects,'start'),hasFinish=!!raceEndpoint(objects,'finish');
+ const pointToPoint=!lapCount&&(hasStart||hasFinish);
  let autoStart=null;
  if(lapCount&&!gates.length&&roads.length){
   const road=roads[0],start=courseStart({template:'car',roads});
@@ -195,7 +210,7 @@ export function createCarRun(objects,heading=0,spawn,tuning=DEFAULT_CAR_TUNING,l
  const first=gates[0],road=lapCount&&gates.length===1&&roads.find(item=>item.closed&&item.id===first.gateRoadId);
  const markers=road?lapRoadMarkers(road,first,raceGateHeading(first)).map(point=>
   ({x:point.x,y:point.y||0,z:point.z,h:first.h,gateWidth:nearestRoad([road],point)?.width??road.width,gateYaw:point.heading})):[];
- return {tuning:{...DEFAULT_CAR_TUNING,...tuning},speed:0,actualSpeed:0,peakSpeed:0,heading,wheelAngle:0,steering:0,brakePressure:0,slip:0,drifting:false,gates,nextGate:0,startsInFirst:!!(spawn&&gates[0]&&inGate(spawn,gates[0])),
+ return {tuning:{...DEFAULT_CAR_TUNING,...tuning},speed:0,actualSpeed:0,peakSpeed:0,heading,wheelAngle:0,steering:0,brakePressure:0,slip:0,drifting:false,gates,nextGate:pointToPoint&&gates.length?1:0,pointToPoint,hasStart,hasFinish,startsInFirst:!!(spawn&&gates[0]&&inGate(spawn,gates[0])),
   laps:lapCount?{count:lapCount,completed:0,startedAt:null,lapStartedAt:null,finishedAt:null,best:null,last:null,autoStart,markers,nextMarker:0,direction:0}:null};
 }
 
@@ -303,7 +318,7 @@ function crossedLapGate(before,after,gate,launch=false,direction=0){
  const angle=raceGateHeading(gate),sin=Math.sin(angle),cos=Math.cos(angle);
  const depth=point=>(point.x-gate.x)*sin+(point.z-gate.z)*cos;
  const a=depth(before),b=depth(after),sign=Math.sign(b-a);
- if(!sign||(gate.gateYaw!==undefined?sign!==-1:direction&&sign!==direction))return 0;
+ if(!sign||gate.gateRole!=='finish'&&(gate.gateYaw!==undefined?sign!==-1:direction&&sign!==direction))return 0;
  const t=a/(a-b);
  if(t>=0&&t<1)return inGate({
   x:before.x+(after.x-before.x)*t,y:before.y+(after.y-before.y)*t,z:before.z+(after.z-before.z)*t
@@ -353,7 +368,7 @@ export function updateRaceGates(game,before,notify,time=game.time){
  if(!car.gates.length||car.nextGate>=car.gates.length)return;
  const gate=car.gates[car.nextGate];
  const wasIn=inGate(before,gate),isIn=inGate(game.player,gate);
- const passed=game.race?crossedLapGate(before,game.player,gate):
+ const passed=game.race||car.pointToPoint?crossedLapGate(before,game.player,gate):
   isIn&&!wasIn||!isIn&&wasIn&&car.nextGate===0&&car.startsInFirst;
  if(passed){
   car.nextGate++;

@@ -1,37 +1,37 @@
 import {paintTerrain,sculptTerrain,legacyTerrainWater,terrainHasWater,terrainHeight} from './terrain3d.js?v=20261201f';
-import {createCarTemplate,riverTownBridgeState} from './car-templates3d.js?v=20261207q';
-import {createTerrainView} from './terrain-view3d.js?v=20261207q';
+import {createCarTemplate,riverTownBridgeState} from './car-templates3d.js?v=20261207r';
+import {createTerrainView} from './terrain-view3d.js?v=20261207r';
 import {createCarAudio} from './car-audio3d.js?v=20261119g';
-import {alignRoadEndpoints,courseStart,nearestRoad,roadTerrainConflicts} from './road3d.js?v=20261207q';
-import {createRoadView} from './road-model3d.js?v=20261207q';
-import {createRoadEditor} from './road-ui3d.js?v=20261207q';
-import {createCarPreview,createLapGateView,disposeCarModel,makeCarModel,makeDriverView,updateCarModel,updateDriverView,makeRaceGateModel,updateRaceGateModel,updateRaceGateNumber,makeTrafficSignal,updateTrafficSignal} from './race-model3d.js?v=20261207q';
-import {CAR_BODY_REFERENCES,CAR_BODY_STYLES,COMPACT_REAR_STYLES,CAR_PAINTS,CAR_WHEEL_COLORS,WHEEL_RECESS_LEVELS,CAR_TIRE_SIZES,CAR_TIRE_STYLES,CAR_SPOKE_WIDTHS,CAR_TUNING,DEFAULT_CAR_APPEARANCE,DEFAULT_CAR_TUNING,carDimensions,carSpokeLayout,carTireAppearance,carTurnRadius,isTrackedCarBody,usesTankWheels,RACE_LAP_OPTIONS,fitRaceGate,orderedRaceGates,turnRaceGate,updateRoadGateWidths} from './race3d.js?v=20261207q';
-import {assemblyCandidate,assemblyCopies,saveAssembly,temporarySpawn} from './assembly3d.js?v=20261207q';
-import {createSupplyUI,createSupplyView} from './supply-ui3d.js?v=20261207q';
+import {alignRoadEndpoints,courseStart,nearestRoad,roadTerrainConflicts} from './road3d.js?v=20261207r';
+import {createRoadView} from './road-model3d.js?v=20261207r';
+import {createRoadEditor} from './road-ui3d.js?v=20261207r';
+import {createCarPreview,createLapGateView,disposeCarModel,makeCarModel,makeDriverView,updateCarModel,updateDriverView,makeRaceGateModel,updateRaceGateModel,updateRaceGateNumber,makeTrafficSignal,updateTrafficSignal} from './race-model3d.js?v=20261207r';
+import {CAR_BODY_REFERENCES,CAR_BODY_STYLES,COMPACT_REAR_STYLES,CAR_PAINTS,CAR_WHEEL_COLORS,WHEEL_RECESS_LEVELS,CAR_TIRE_SIZES,CAR_TIRE_STYLES,CAR_SPOKE_WIDTHS,CAR_TUNING,DEFAULT_CAR_APPEARANCE,DEFAULT_CAR_TUNING,carDimensions,carSpokeLayout,carTireAppearance,carTurnRadius,isTrackedCarBody,usesTankWheels,RACE_LAP_OPTIONS,RACE_ENDPOINT_LABELS,fitRaceGate,orderedRaceGates,raceEndpoint,turnRaceGate,updateRoadGateWidths} from './race3d.js?v=20261207r';
+import {assemblyCandidate,assemblyCopies,saveAssembly,temporarySpawn} from './assembly3d.js?v=20261207r';
+import {createSupplyUI,createSupplyView} from './supply-ui3d.js?v=20261207r';
 import {FURNITURE_PRESETS,configureFurniture,isFurniture} from './furniture3d.js?v=20261119d';
 import {furnitureGeometry,makeFurnitureModel} from './furniture-model3d.js?v=20261119d';
 import {stringifyStoredProject,parseStoredProject} from './project-storage3d.js?v=20261119d';
 import {halfFloorMask,isDiagonal} from './architecture3d.js?v=20261119o';
-import {prepareEnemyDropWeapon} from './enemy-loot3d.js?v=20261207q';
+import {prepareEnemyDropWeapon} from './enemy-loot3d.js?v=20261207r';
 import {createPlayerRulesUI} from './player-rules-ui3d.js?v=20261201k';
 import {fencePresetKey,floorPresetKey,FLOOR_PRESETS,configureBuildingPart,FENCE_PRESETS,RAMP_PRESETS,ROOF_PRESETS} from './architecture3d.js?v=20261119o';
 import {makeHalfFloorGeometries,makeDiagonalWallGeometry,makeCornerRampGeometry,makeFenceModel,fenceGeometry,makeRoofSlopeGeometry,makeGableGeometry} from './architecture-model3d.js?v=20261119d';
 import {createChoiceControl,enhanceChoiceControl} from './choices3d.js?v=20261201k';
-import {groupSteps,groupCandidate,commitGroup,copyGroupNearby} from './group-edit3d.js?v=20261207q';
-import {initializeCharacterDefaults,synchronizeCharacterDefaults,inheritNewCharacter} from './character-defaults3d.js?v=20261207q';
-import {nearbyActor,trade,companionsAt} from './actor3d.js?v=20261207q';
-import {giveAllyGun,giftableGun,recruitTarget,allyAttackDistance} from './ally3d.js?v=20261207q';
+import {groupSteps,groupCandidate,commitGroup,copyGroupNearby} from './group-edit3d.js?v=20261207r';
+import {initializeCharacterDefaults,synchronizeCharacterDefaults,inheritNewCharacter} from './character-defaults3d.js?v=20261207r';
+import {nearbyActor,trade,companionsAt} from './actor3d.js?v=20261207r';
+import {giveAllyGun,giftableGun,recruitTarget,allyAttackDistance} from './ally3d.js?v=20261207r';
 import {createEditHistory} from './history3d.js?v=20261119d';
 import {makeDoorModel,updateDoorModel} from './door-model3d.js?v=20261119d';
 import {enemyEditHeight,createFloorRangeView} from './floor-edit3d.js?v=20261119d';
-import {createPatrolOverlay} from './patrol-ui3d.js?v=20261207q';
-import {stageRangePointer} from './stage-range3d.js?v=20261207q';
-import {createEnemyMessages} from './enemy-messages3d.js?v=20261207q';
-import {createPlayRanges} from './play-ranges3d.js?v=20261207q';
-import {closeLiveRangeEditor,isLiveRangeEditing} from './enemy-range-ui3d.js?v=20261207q';
-import {dragCandidate} from './editor-drag3d.js?v=20261207q';
-import {rangeWorldCells,enemyYaw,defaultEnemyRanges,MOVE_MAX_CELLS} from './enemy-range3d.js?v=20261207q';
+import {createPatrolOverlay} from './patrol-ui3d.js?v=20261207r';
+import {stageRangePointer} from './stage-range3d.js?v=20261207r';
+import {createEnemyMessages} from './enemy-messages3d.js?v=20261207r';
+import {createPlayRanges} from './play-ranges3d.js?v=20261207r';
+import {closeLiveRangeEditor,isLiveRangeEditing} from './enemy-range-ui3d.js?v=20261207r';
+import {dragCandidate} from './editor-drag3d.js?v=20261207r';
+import {rangeWorldCells,enemyYaw,defaultEnemyRanges,MOVE_MAX_CELLS} from './enemy-range3d.js?v=20261207r';
 import {ROBOT_BARREL,TPS_GUN_MOUNT} from './muzzle3d.js?v=20261119d';
 import {DOOR_PRESETS,configureDoor,doorInteraction,isSlidingDoor,nearbyDoor} from './doors3d.js?v=20261119d';
 import {appearanceFor} from './appearance3d.js?v=20261119d';
@@ -40,22 +40,22 @@ import {CITY_TOP_PITCH,CITY_ANGLE_PITCH,DEFAULT_PLAY_PITCH,cityRouteView,cityZoo
 import {createStructureRenderer,isBatchedStructure} from './structure-render3d.js?v=20261119d';
 import {MAX_PARTS,MAX_PROJECT_BYTES,MAX_BUILD_Y,MAX_CAR_ELEVATION} from './limits3d.js?v=20261201f';
 import {worldSize,worldHalf,coordinateLimit} from './world3d.js?v=20261119d';
-import {createWorldUI} from './world-ui3d.js?v=20261207q';
+import {createWorldUI} from './world-ui3d.js?v=20261207r';
 import {configureNumericInput} from './numeric3d.js?v=20261119d';
 import {setReadingText,applyReadings,kanaText} from './readings3d.js?v=20261201k';
 import {installGameTouchGuard,bindHeldButton,bindGameAction,createCarControls,createGamePageMode} from './input3d.js?v=20261120m';
-import {actionsFor} from './events3d.js?v=20261207q';
+import {actionsFor} from './events3d.js?v=20261207r';
 import {LIMITS,DESTRUCTIBLE_TYPES} from './weapons3d.js?v=20261119d';
-import {rotatePiece,BUILD_TYPES,placement,GRID_PARTS,snapEditorPiece,topAt,editorPlacementReason,editorPlacementBlocker,blockPlacement} from './building3d.js?v=20261207q';
-import {createToolsUI} from './tools3d.js?v=20261207q';
+import {rotatePiece,BUILD_TYPES,placement,GRID_PARTS,snapEditorPiece,topAt,editorPlacementReason,editorPlacementBlocker,blockPlacement} from './building3d.js?v=20261207r';
+import {createToolsUI} from './tools3d.js?v=20261207r';
 import * as T from './vendor/three.module.min.js';
-import {enemyWeapon,PARTS,BEHAVIORS,clamp,part,fresh3D,validate3D,create3D,step3D,solids,conditionMet,nearbyChair} from './engine3d.js?v=20261207q';
-import {TOWN_PARTS,addTownStroke,configureTownPart,fitTownPart,isTownLotKind,refitTownParts,townLots,townPlacementReason,townRoadEntrances} from './town3d.js?v=20261207q';
-import {createTownView,makeTownModel} from './town-model3d.js?v=20261207q';
-import {advanceTownPreview,refreshTownPreview,raceStandings,townRaceRank} from './town-traffic3d.js?v=20261207q';
-import {createTownTrafficMap} from './town-traffic-map3d.js?v=20261207q';
-import {installTownUI,renderRivalSettings} from './town-ui3d.js?v=20261207q';
-import {createWorkshop,confirmReplace} from './workshop3d.js?v=20261207q';
+import {enemyWeapon,PARTS,BEHAVIORS,clamp,part,fresh3D,validate3D,create3D,step3D,solids,conditionMet,nearbyChair} from './engine3d.js?v=20261207r';
+import {TOWN_PARTS,addTownStroke,configureTownPart,fitTownPart,isTownLotKind,refitTownParts,townLots,townPlacementReason,townRoadEntrances} from './town3d.js?v=20261207r';
+import {createTownView,makeTownModel} from './town-model3d.js?v=20261207r';
+import {advanceTownPreview,refreshTownPreview,raceStandings,townRaceRank} from './town-traffic3d.js?v=20261207r';
+import {createTownTrafficMap} from './town-traffic-map3d.js?v=20261207r';
+import {installTownUI,renderRivalSettings} from './town-ui3d.js?v=20261207r';
+import {createWorkshop,confirmReplace} from './workshop3d.js?v=20261207r';
 document.querySelectorAll('.setting-choices').forEach(enhanceChoiceControl);
 const $=s=>document.querySelector(s),view=$('#viewport');
 const seatButton=$('#use-seat3');
@@ -72,7 +72,7 @@ if(carTemplate){
 }
 let enemyRangeView='attackRange';
 let terrainTool='hill',terrainStroke=null,terrainRadius=0,terrainStrength=6;
-let project=fresh3D(carTemplate?'car':undefined),selected=null,tool='select',doorPreset='key',piecePresets={box:'box',floor:'floor',wall:'wall',ramp:'ramp',roof:'roof'},weaponPresetId='@random',mode='edit',perspective='tps',game=null,yaw=0,pitch=DEFAULT_PLAY_PITCH,editYaw=.55,editPitch=.7,editDistance=30,editTarget=new T.Vector3(0,0,0),stick={x:0,z:0},keys=new Set(),fireHeld=false,firePressed=false,jumpPressed=false,doorPressed=false,look=null,saveTimer,toastTimer,lastTime=0;
+let project=fresh3D(carTemplate?'car':undefined),selected=null,tool='select',doorPreset='key',raceGateRole='',piecePresets={box:'box',floor:'floor',wall:'wall',ramp:'ramp',roof:'roof'},weaponPresetId='@random',mode='edit',perspective='tps',game=null,yaw=0,pitch=DEFAULT_PLAY_PITCH,editYaw=.55,editPitch=.7,editDistance=30,editTarget=new T.Vector3(0,0,0),stick={x:0,z:0},keys=new Set(),fireHeld=false,firePressed=false,jumpPressed=false,doorPressed=false,look=null,saveTimer,toastTimer,lastTime=0;
 if(checkCarStartup)project.title='動作確認用のくるまコース';
 const carControls=carTemplate?createCarControls({
  stick:$('#car-stick3'),thumb:$('#car-stick3 .edit-stick-thumb'),accelerator:$('#car-accelerator3'),
@@ -305,7 +305,7 @@ if(isBatchedStructure(o))structureRenderer.mark(mesh);return mesh;}
 function rebuild(){lotsDirty=true;synchronizeCharacterDefaults(project);updateWorld();roadView?.sync(project.roads,worldHalf(project),townRoadEntrances(project.objects,project.roads),project.terrain,project.water);if(mode==='edit')roadView?.updateSignals(townPreview?.time??0,project.signalGreen);roadEditor?.refresh();townUI?.refresh();const start=courseStart(project);spawnMark.position.set(start.x,start.y+(project.roads?.length ? .065 : .015),start.z);
  cyclingPickups.clear();objectsGroup.clear();meshes.clear();const objects=mode==='play'?[...game.objects,...game.drops]:commonPreview?[commonPreview]:project.objects;
  for(const o of objects){const mesh=partModel(o);mesh.position.set(o.x,o.y,o.z);mesh.visible=mode!=='play'||(!o.hidden&&!o.collected);mesh.userData.id=o.id;objectsGroup.add(mesh);meshes.set(o.id,mesh);}
- if(carTemplate)orderedRaceGates(objects).forEach((gate,index)=>updateRaceGateNumber(meshes.get(gate.id),index+1));
+ if(carTemplate)orderedRaceGates(objects).forEach((gate,index)=>updateRaceGateNumber(meshes.get(gate.id),RACE_ENDPOINT_LABELS[gate.gateRole]||index+1));
  structureRenderer.sync(objects,meshes);solidMeshes=[...new Set(solids(objects).map(o=>meshes.get(o.sourceDoorId||o.sourceBlockId||o.id)).filter(Boolean))];updateSelection();
  if(carTemplate)syncRiverTownGuide();
 }
@@ -528,7 +528,7 @@ if(carTemplate){
   lapChoices.value=count;
   const guide=count?
    'ゲートをおかなければ、どうろのはじめにスタートとゴールのゲートが出るよ。自分でおくと、１ばんのゲートがスタートとゴール。':
-   'はじめとおわりにゲートをおこう。じゅんばんにとおって、さいごのゲートでゴール。';
+   '「コースのパーツ」から「スタート」と「ゴール」をえらんで、つながったどうろにおこう。';
   $('#race-rules-guide3').textContent=guide;
   renderRivalSettings($('#race-rivals3'),project,save,syncRaceRules);
  }
@@ -538,7 +538,8 @@ if(carTemplate){
   const count=Number(lapChoices.value);
   if(count)project.raceLaps=count;
   else delete project.raceLaps;
-  save();syncRaceRules();
+  if(tool==='raceGate')$('[data-editor-tool][data-part=select]').click();
+  workshop.palette();rebuild();save();syncRaceRules();
  };
 }
 function advancedInspector(){const el=$('#inspector3');el.replaceChildren();const o=editedObject();if(!o){el.innerHTML='<p class="empty">何もない場所から、はじめよう。<br>敵も足場も、自分でついかできるよ。</p>';return;}const title=document.createElement('div');title.className='inspector-heading';setReadingText(title,PARTS[o.type]);el.append(title);const pos=document.createElement('div');pos.className='position-fields';for(const [k,label,min,max] of [['x','横 X',-coordinateLimit(project),coordinateLimit(project)],['y','高さ Y',0,MAX_BUILD_Y],['z','奥行 Z',-coordinateLimit(project),coordinateLimit(project)]])field(pos,label,o[k],min,max,.5,n=>o[k]=n);el.append(pos);if(o.type==='box'||o.type==='platform'){for(const [k,label] of [['w','はば'],['h','たかさ'],['d','おくゆき']])field(el,label,o[k],.5,10,.5,n=>o[k]=n);}
@@ -896,7 +897,10 @@ function refreshEditorPress(finishing=false){
 }
 surface.onpointerdown=e=>{if(editorGesture('start',e))return;if(terrainPointer('start',e)){editorPress.action='terrain';return;}if(mode==='edit'&&stageRangePointer('start',e.pointerId,roadEditorPointer(e))){editorPress.action='range';e.preventDefault();surface.setPointerCapture(e.pointerId);surface.focus({preventScroll:true});return;}if(mode==='edit'&&(!look||look.id===e.pointerId))editorPointer={clientX:e.clientX,clientY:e.clientY};e.preventDefault();if(look)return;surface.setPointerCapture(e.pointerId);look={id:e.pointerId,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,moved:false,placing:usesPlacementDrag()&&!placementLook,viewOnly:usesPlacementDrag()&&placementLook};if(townObserving){look.vehicle=townCarAt(e);return;}if(mode==='edit'&&tool==='town'&&townLotTool()){refreshTownLots();if(paintTownLots(e,true))return;}if(mode==='edit'&&!isLiveRangeEditing()&&multiSelect&&groupMoving){const hit=hits(e,[objectsGroup]).find(visibleHit);if(hit&&groupIds.has(objectId(hit.object)))look.drag={group:[...groupIds],grab:{x:hit.point.x,z:hit.point.z},height:hit.point.y,started:false,candidate:null};}if(mode==='edit'&&!stageExtra&&!isLiveRangeEditing()&&!multiSelect&&tool==='select'&&selected){const hit=hits(e,[objectsGroup]).find(visibleHit);if(hit&&objectId(hit.object)===selected){const original=editedObject();look.drag={original:{...original},grab:{x:hit.point.x,z:hit.point.z},height:hit.point.y,started:false,candidate:null};}}};
 surface.onpointermove=e=>{if(editorGesture('move',e)||terrainPointer('move',e))return;if(mode==='edit'&&stageRangePointer('move',e.pointerId,roadEditorPointer(e)))return;if(mode==='edit'&&(!look||look.id===e.pointerId))editorPointer={clientX:e.clientX,clientY:e.clientY};if(!look||look.id!==e.pointerId)return;if(look.townStroke){paintTownLots(e);return;}const dx=e.clientX-look.x,dy=e.clientY-look.y;look.x=e.clientX;look.y=e.clientY;if(Math.hypot(e.clientX-look.startX,e.clientY-look.startY)>6)look.moved=true;if(look.placing){updateEditorGhost();return;}if(mode==='edit'&&look.drag){if(look.moved)updateEditorDrag(e,look.drag);return;}if(mode==='play'&&!townObserving){yaw-=dx*.005;pitch=clamp(pitch-dy*.004,-1.2,1.15);}else{editYaw-=dx*.006;editPitch=clamp(editPitch+dy*.004,.18,1.4);}};
-surface.onpointerup=e=>{if(editorGesture('end',e)||terrainPointer('end',e))return;if(stageRangePointer('end',e.pointerId,isLiveRangeEditing()?roadEditorPointer(e):null))return;if(!look||look.id!==e.pointerId)return;if(look.townStroke){paintTownLots(e);finishTownStroke(true);look=null;return;}if(look.drag&&look.moved){updateEditorDrag(e,look.drag);finishEditorDrag(true);look=null;return;}const click=!look.viewOnly&&(look.placing||!look.moved)&&withinSurface(e)&&(mode!=='play'||Math.hypot(e.clientX-look.startX,e.clientY-look.startY)<=6);const vehicle=look.vehicle;look=null;if(mode==='play'){if(click){if(townObserving){if(vehicle)followTownCar(vehicle===followedTownCar?null:vehicle);}else showTappedCharacterRange(e);}return;}if(mode!=='edit'||!click||commonPreview)return;if(isLiveRangeEditing()&&!(tool==='select'&&project.template==='car'&&roadEditor?.finishSelection()))return;if(stageExtra&&handleStageExtra(e))return;if(tool==='town'&&townLotTool()){toast(townLotHint());return;}const intersect=hits(e,[objectsGroup]);if(multiSelect){const hit=intersect.find(visibleHit),id=hit&&objectId(hit.object);if(id&&!groupMoving){if(groupIds.has(id))groupIds.delete(id);else groupIds.add(id);updateSelection();}return;}if(tool==='select'||tool==='erase'){if(tool==='select'&&project.template==='car'&&roadEditor?.editAt(e,intersect.find(visibleHit)?.distance))return;const id=intersect.length?objectId(intersect[0].object):null;if(tool==='erase'&&id){project.objects=project.objects.filter(o=>o.id!==id);if(selected===id)selected=null;save();rebuild();}else {selected=id;if(tool==='select'&&project.template==='car')townUI?.showSourceRoute(editedObject());}updateSelection();objectList();inspector();}else{const candidate=editorCandidate(e);if(!candidate){toast('ステージの面をタップしよう');return;}if(candidate.reason){toast(candidate.reason);return;}const o=inheritNewCharacter(project,candidate.piece);prepareEnemyDropWeapon(project,o);project.objects.push(o);selected=o.id;save();rebuild();objectList();inspector();toast((FURNITURE_PRESETS[o.furnitureKind]||DOOR_PRESETS[o.doorVariant]?.name||(o.type==='floor'?FLOOR_PRESETS[floorPresetKey(o)]:null)||ROOF_PRESETS[o.wallGable]||ROOF_PRESETS[o.roofStyle==='slope'?'roofSlope':'']||FENCE_PRESETS[fencePresetKey(o)]||RAMP_PRESETS[o.rampStyle]||(o.type==='town'?TOWN_PARTS[o.townKind].name:PARTS[tool]))+'を追加したよ！');}};
+surface.onpointerup=e=>{if(editorGesture('end',e)||terrainPointer('end',e))return;if(stageRangePointer('end',e.pointerId,isLiveRangeEditing()?roadEditorPointer(e):null))return;if(!look||look.id!==e.pointerId)return;if(look.townStroke){paintTownLots(e);finishTownStroke(true);look=null;return;}if(look.drag&&look.moved){updateEditorDrag(e,look.drag);finishEditorDrag(true);look=null;return;}const click=!look.viewOnly&&(look.placing||!look.moved)&&withinSurface(e)&&(mode!=='play'||Math.hypot(e.clientX-look.startX,e.clientY-look.startY)<=6);const vehicle=look.vehicle;look=null;if(mode==='play'){if(click){if(townObserving){if(vehicle)followTownCar(vehicle===followedTownCar?null:vehicle);}else showTappedCharacterRange(e);}return;}if(mode!=='edit'||!click||commonPreview)return;if(isLiveRangeEditing()&&!(tool==='select'&&project.template==='car'&&roadEditor?.finishSelection()))return;if(stageExtra&&handleStageExtra(e))return;if(tool==='town'&&townLotTool()){toast(townLotHint());return;}const intersect=hits(e,[objectsGroup]);if(multiSelect){const hit=intersect.find(visibleHit),id=hit&&objectId(hit.object);if(id&&!groupMoving){if(groupIds.has(id))groupIds.delete(id);else groupIds.add(id);updateSelection();}return;}if(tool==='select'||tool==='erase'){if(tool==='select'&&project.template==='car'&&roadEditor?.editAt(e,intersect.find(visibleHit)?.distance))return;const id=intersect.length?objectId(intersect[0].object):null;if(tool==='erase'&&id){project.objects=project.objects.filter(o=>o.id!==id);if(selected===id)selected=null;save();rebuild();}else {selected=id;if(tool==='select'&&project.template==='car')townUI?.showSourceRoute(editedObject());}updateSelection();objectList();inspector();}else{const candidate=editorCandidate(e);if(!candidate){toast('ステージの面をタップしよう');return;}if(candidate.reason){toast(candidate.reason);return;}const o=inheritNewCharacter(project,candidate.piece);prepareEnemyDropWeapon(project,o);
+const existing=o.gateRole&&raceEndpoint(project.objects,o.gateRole);
+if(existing)Object.assign(existing,o);else project.objects.push(o);
+selected=o.id;save();rebuild();objectList();inspector();toast(o.gateRole?RACE_ENDPOINT_LABELS[o.gateRole]+(existing?'をうごかしたよ':'をおいたよ'):(FURNITURE_PRESETS[o.furnitureKind]||DOOR_PRESETS[o.doorVariant]?.name||(o.type==='floor'?FLOOR_PRESETS[floorPresetKey(o)]:null)||ROOF_PRESETS[o.wallGable]||ROOF_PRESETS[o.roofStyle==='slope'?'roofSlope':'']||FENCE_PRESETS[fencePresetKey(o)]||RAMP_PRESETS[o.rampStyle]||(o.type==='town'?TOWN_PARTS[o.townKind].name:PARTS[tool]))+'を追加したよ！');}};
 surface.onpointerleave=()=>{if(!look)editorPointer=null;};surface.onpointercancel=surface.onlostpointercapture=e=>{if(editorGesture('cancel',e)||terrainPointer('cancel',e))return;if(stageRangePointer('end',e.pointerId,null,true))return;if(look?.id===e.pointerId){if(look.townStroke)finishTownStroke(false);finishEditorDrag(false);look=null;editorPointer=null;ghost.visible=false;}};surface.onwheel=e=>{if(mode==='edit'||townObserving){e.preventDefault();zoomEditor(e.deltaY*.025);}};surface.addEventListener('wheel',e=>e.preventDefault(),{passive:false});
 
 function zoomEditor(delta){
@@ -1104,7 +1108,32 @@ const effectPool=[],bulletPool=[];function syncGameMeshes(){
  const stamp=game.inventory.join(',')+':'+Object.entries(game.inventoryCounts||{}).map(([id,count])=>id+'='+count).join(',')+':'+game.equipped+':'+game.blockEquipped+':'+game.blockInventory.map(s=>s.id+'='+s.count).join(',');if(buildCount!==game.buildings.length||inventoryStamp!==stamp){buildCount=game.buildings.length;inventoryStamp=stamp;toolsUI.renderHotbar();}
  if(game.messageId!==lastMessageId){lastMessageId=game.messageId;toast(game.message);}
 }
-function editorCandidate(event){if(tool==='select'||tool==='erase')return null;const surfaces=['raceGate','trafficSignal','town'].includes(tool)?roadView?.surfaces()||[]:[];const hit=hits(event,[objectsGroup,...groundMeshes(),...surfaces]).find(visibleHit);if(!hit)return null;const target=project.objects.find(o=>o.id===objectId(hit.object))||null,normal=hit.face?hit.face.normal.clone().transformDirection(hit.object.matrixWorld):null,piece=snapEditorPiece(tool==='town'?configureTownPart(part(tool),townPreset):tool==='box'?configureFurniture(part(tool),piecePresets.box):tool==='door'?configureDoor(part(tool),doorPreset):tool==='weapon'?{...part(tool),weaponId:weaponPresetId}:configureBuildingPart(part(tool),piecePresets[tool]),hit.point,target,normal,project);if(piece.type==='town')fitTownPart(piece,project.roads||[],hit.point);if(piece.type==='enemy')Object.assign(piece,defaultEnemyRanges(piece));if(piece.type==='trafficSignal'&&hit.object.userData.roadSurface)piece.y=Math.max(0,hit.point.y-.025);if(piece.type==='raceGate'){const roadId=hit.object.userData.roadSurface?hit.object.parent.userData.roadId:null;fitRaceGate(piece,roadId?project.roads.filter(road=>road.id===roadId):project.roads,hit.point);piece.gateOrder=Math.min(MAX_PARTS,1+project.objects.reduce((max,part)=>part.type==='raceGate'?Math.max(max,part.gateOrder):max,0));}const reason=editorPlacementReason(piece,project.objects,courseStart(project),project)||(piece.type==='town'?townPlacementReason(piece,project.objects,project):'');return {piece,reason,blocker:reason?editorPlacementBlocker(piece,project.objects):null};}
+function editorCandidate(event){
+ if(tool==='select'||tool==='erase')return null;
+ const surfaces=['raceGate','trafficSignal','town'].includes(tool)?roadView?.surfaces()||[]:[];
+ const hit=hits(event,[objectsGroup,...groundMeshes(),...surfaces]).find(visibleHit);
+ if(!hit)return null;
+ const target=project.objects.find(o=>o.id===objectId(hit.object))||null;
+ const normal=hit.face?hit.face.normal.clone().transformDirection(hit.object.matrixWorld):null;
+ const piece=snapEditorPiece(tool==='town'?configureTownPart(part(tool),townPreset):tool==='box'?configureFurniture(part(tool),piecePresets.box):tool==='door'?configureDoor(part(tool),doorPreset):tool==='weapon'?{...part(tool),weaponId:weaponPresetId}:configureBuildingPart(part(tool),piecePresets[tool]),hit.point,target,normal,project);
+ let objects=project.objects;
+ if(piece.type==='town')fitTownPart(piece,project.roads||[],hit.point);
+ if(piece.type==='enemy')Object.assign(piece,defaultEnemyRanges(piece));
+ const roadId=hit.object.userData.roadSurface?hit.object.parent.userData.roadId:null;
+ if(piece.type==='trafficSignal'&&hit.object.userData.roadSurface)piece.y=Math.max(0,hit.point.y-.025);
+ if(piece.type==='raceGate'){
+  if(raceGateRole){
+   piece.gateRole=raceGateRole;
+   const existing=raceEndpoint(objects,raceGateRole);
+   if(existing){piece.id=existing.id;objects=objects.filter(o=>o.id!==piece.id);}
+  }
+  if(!raceGateRole||roadId)fitRaceGate(piece,roadId?project.roads.filter(road=>road.id===roadId):project.roads,hit.point);
+  piece.gateOrder=raceGateRole==='start'?1:raceGateRole==='finish'?2:
+   Math.min(MAX_PARTS,1+objects.reduce((max,part)=>part.type==='raceGate'?Math.max(max,part.gateOrder):max,0));
+ }
+ const reason=editorPlacementReason(piece,objects,courseStart(project),project)||(piece.type==='town'?townPlacementReason(piece,objects,project):'');
+ return {piece,reason,blocker:reason?editorPlacementBlocker(piece,objects):null};
+}
 function showGhost(o,valid){const shape=[o.type,o.townKind,o.townHeading,o.townDriveway,o.townGrade,o.furnitureKind||'',o.roofStyle||'',o.wallGable||'',o.doorVariant||'',o.wallStyle||'',o.rampStyle||'',o.rotation||0,o.gateYaw??'',o.w,o.h,o.d,o.floorHalf?halfFloorMask(o,mode==='play'?game?.objects||[]:project.objects):3].join(':');if(shape!==ghostShape){ghost.clear();if(o.type==='town')ghost.add(makeTownModel(o,ghostMaterial));else if(o.type==='ladder')ghost.add(ladderModel(o,ghostMaterial));else if(isFurniture(o))ghost.add(makeFurnitureModel(o,ghostMaterial));else if(Object.hasOwn(BUILD_TYPES,o.type))ghost.add(structureModel(o,ghostMaterial));else if(o.type==='trafficSignal')ghost.add(makeTrafficSignal(o,ghostMaterial));else if(o.type==='raceGate'){const gate=makeRaceGateModel(o);gate.traverse(child=>{if(child.isMesh)child.material=ghostMaterial;});ghost.add(gate);}else if(o.type==='door')ghost.add(makeDoorModel(o,{door:ghostMaterial,wall:ghostMaterial,dark:ghostMaterial,star:ghostMaterial,glass:ghostMaterial,white:ghostMaterial}));else box(ghost,ghostMaterial,0,o.h/2,0,o.w,o.h,o.d);ghostShape=shape;}ghost.position.set(o.x,o.y,o.z);ghostMaterial.color.set(valid?0x53d9b4:0xee8592);ghost.visible=true;}
 const placementContact=new T.LineLoop(new T.BufferGeometry().setFromPoints([
  new T.Vector3(-.5,0,-.5),new T.Vector3(.5,0,-.5),new T.Vector3(.5,0,.5),new T.Vector3(-.5,0,.5)
@@ -1205,7 +1234,7 @@ function driveFrame(dt){
  if(peakLabel.textContent!==speedPeak)peakLabel.textContent=speedPeak;
  $('#speed-bar3').style.transform=`scaleX(${finished?0:Math.min(1,speedFraction)})`;
  const {laps}=car,gateScore=$('#score3'),rank=updateRaceHud();
- gateScore.hidden=!laps&&!car.gates.length;
+ gateScore.hidden=!laps&&!car.pointToPoint&&!car.gates.length;
  if(laps){
   $('#car-lap-hud3').hidden=false;
   setReadingText($('#car-lap-progress3'),`${Math.min(laps.completed+1,laps.count)} / ${laps.count} しゅう`);
@@ -1215,12 +1244,13 @@ function driveFrame(dt){
   setReadingText(gateScore,!car.gates.length?'スタートのゲートをおこう':laps.finishedAt!==null?'ゴール！':
    laps.startedAt===null?'スタート：ゲート 1':laps.nextMarker<laps.markers.length?`つぎは ゲート ${laps.nextMarker+2}`:
    car.nextGate===0?'ゲート 1 にもどろう':`つぎは ゲート ${car.nextGate+1}`);
- }else if(car.gates.length)setReadingText(gateScore,`ゲート ${car.nextGate} / ${car.gates.length}`);
+ }else if(car.pointToPoint)setReadingText(gateScore,!car.hasStart?'スタートをおこう':!car.hasFinish?'ゴールをおこう':game.state==='won'?'ゴール！':'ゴールまではしろう');
+ else if(car.gates.length)setReadingText(gateScore,`ゲート ${car.nextGate} / ${car.gates.length}`);
  $('#lost3').hidden=game.state==='playing';
  setReadingText($('#result-title3'),game.state==='won'?(rank?'ゴール！ '+rank.rank+'位 / '+rank.total+'だい':'ゴール！'):'もういちど');
  setReadingText($('#result-note3'),game.state==='won'?(laps?
   `ぜんぶで ${raceTime(laps.finishedAt-laps.startedAt)}　ベスト ${raceTime(laps.best)}`:
-  game.race?.playerFinishedAt!=null?`タイム ${raceTime(game.race.playerFinishedAt-game.race.startedAt)}`:'ゲートをぜんぶとおったよ！'):
+  game.race?.playerFinishedAt!=null?`タイム ${raceTime(game.race.playerFinishedAt-game.race.startedAt)}`:(car.pointToPoint?'ゴールについたよ！':'ゲートをぜんぶとおったよ！')):
   'ブレーキをつかって、もういちどはしってみよう');
 }
 function moveFreeCamera(dt){
@@ -1356,7 +1386,7 @@ const workshop=createWorkshop({
  if(object){editTarget.set(object.x,object.y,object.z);editYaw=0;editPitch=1.4;editDistance=38;}
  else if(commonCamera){editTarget.copy(commonCamera.target);editYaw=commonCamera.yaw;editPitch=commonCamera.pitch;editDistance=commonCamera.distance;commonCamera=null;}
  rebuild();
-},previewPatrol:route=>{const o=editedObject();patrolOverlay.show(route,o?.y||0,enemyRangeView==='waypoints'&&(o?.routeEnd||'loop')==='loop');},lookFromAbove:({facing=false}={})=>{const o=editedObject();if(o){editTarget.set(o.x,enemyEditHeight(o),o.z);editYaw=facing?(o.facing||0)*Math.PI/180:0;editPitch=1.4;editDistance=38;}},getToolSelection:()=>({type:tool,preset:tool==='town'?townPreset:tool==='door'?doorPreset:piecePresets[tool]}),getRangeView:()=>enemyRangeView,showRange:key=>{enemyRangeView=key;updateSelection();},refreshRange:updateSelection,renderLoadout:()=>toolsUI.renderLauncher(),$,getProject:()=>project,getSelected:()=>selected,select:id=>{resetGroupSelection();selected=id;},save,rebuild,field,advancedInspector,advancedWeaponFields,loadProject,toast,objectList,setTool:(id,preset)=>{closeStageExtra();resetGroupSelection();if(preset&&id==='town')townPreset=preset;if(preset&&id==='door')doorPreset=preset;if(preset&&id==='weapon')weaponPresetId=preset;if(preset&&['box','wall','floor','ramp','roof'].includes(id))piecePresets[id]=preset;if(mode==='play')setMode('edit');tool=id;refreshTownLots();if(townLotTool()){townUI?.clear();toast(townLotHint());}document.querySelectorAll('[data-town-kind]').forEach(button=>button.setAttribute('aria-pressed',String(id==='town'&&button.dataset.townKind===townPreset)));placementLook=false;editorPointer=null;syncPlacementUI();document.querySelectorAll('[data-part]').forEach(x=>{const active=x.dataset.part===(['gableLeft','gableRight'].includes(preset)?'roof':id==='door'&&DOOR_PRESETS[doorPreset]?.window?'wall':id);x.classList.toggle('active',active);x.setAttribute('aria-pressed',String(active));});}});
+},previewPatrol:route=>{const o=editedObject();patrolOverlay.show(route,o?.y||0,enemyRangeView==='waypoints'&&(o?.routeEnd||'loop')==='loop');},lookFromAbove:({facing=false}={})=>{const o=editedObject();if(o){editTarget.set(o.x,enemyEditHeight(o),o.z);editYaw=facing?(o.facing||0)*Math.PI/180:0;editPitch=1.4;editDistance=38;}},getToolSelection:()=>({type:tool,preset:tool==='town'?townPreset:tool==='door'?doorPreset:tool==='raceGate'?raceGateRole:piecePresets[tool]}),getRangeView:()=>enemyRangeView,showRange:key=>{enemyRangeView=key;updateSelection();},refreshRange:updateSelection,renderLoadout:()=>toolsUI.renderLauncher(),$,getProject:()=>project,getSelected:()=>selected,select:id=>{resetGroupSelection();selected=id;},save,rebuild,field,advancedInspector,advancedWeaponFields,loadProject,toast,objectList,setTool:(id,preset)=>{closeStageExtra();resetGroupSelection();if(preset&&id==='town')townPreset=preset;if(preset&&id==='door')doorPreset=preset;if(preset&&id==='weapon')weaponPresetId=preset;if(preset&&['box','wall','floor','ramp','roof'].includes(id))piecePresets[id]=preset;if(mode==='play')setMode('edit');tool=id;raceGateRole=id==='raceGate'?preset:'';if(raceGateRole)toast(RACE_ENDPOINT_LABELS[raceGateRole]+'をおくどうろをえらぼう');refreshTownLots();if(townLotTool()){townUI?.clear();toast(townLotHint());}document.querySelectorAll('[data-town-kind]').forEach(button=>button.setAttribute('aria-pressed',String(id==='town'&&button.dataset.townKind===townPreset)));placementLook=false;editorPointer=null;syncPlacementUI();document.querySelectorAll('[data-part]').forEach(x=>{const active=x.dataset.part===(['gableLeft','gableRight'].includes(preset)?'roof':id==='door'&&DOOR_PRESETS[doorPreset]?.window?'wall':id)&&(id!=='raceGate'||(x.dataset.raceEndpoint||'')===raceGateRole);x.classList.toggle('active',active);x.setAttribute('aria-pressed',String(active));});}});
 function inspector({keepLiveEditor=false}={}){if(!keepLiveEditor)closeLiveRangeEditor();workshop.inspect();positionPlacementPanel();}
 $('#common-preview-back3').onclick=()=>workshop.resumeBasic();$('#common-preview-done3').onclick=()=>workshop.finishBasic();
 function renderPlayerRules(){playerRulesUI.render();}

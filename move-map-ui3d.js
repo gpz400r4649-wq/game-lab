@@ -1,9 +1,9 @@
 import {createChoiceControl} from './choices3d.js?v=20261201k';
-import {openStageMoveRange} from './stage-range3d.js?v=20261207q';
+import {openStageMoveRange} from './stage-range3d.js?v=20261207r';
 import {mountLiveRangeEditor} from './range-panel3d.js?v=20261124a';
 import {createMapStick,panMapCenter} from './map-stick3d.js?v=20261119d';
 import {directionFrame,markRobotCell} from './range-direction3d.js?v=20261201k';
-import {MOVE_MAX_CELLS,RANGE_MAX,rangeCell,rangeCells,worldMoveRange,fitRoamingEnemy} from './enemy-range3d.js?v=20261207q';
+import {MOVE_MAX_CELLS,RANGE_MAX,rangeCell,rangeCells,worldMoveRange,fitRoamingEnemy} from './enemy-range3d.js?v=20261207r';
 import {moveGridWindow,moveGridPages} from './world3d.js?v=20261119d';
 import {setReadingText,kanaText} from './readings3d.js?v=20261201k';
 export function openMoveMap(o,{getProject,save,rebuild,lookFromAbove,onClose,key='moveRange',config,renderMode}){

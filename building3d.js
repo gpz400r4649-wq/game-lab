@@ -1,6 +1,6 @@
 import {isFurniture,isDesk,furnitureTopAt} from './furniture3d.js?v=20261119d';
 import {halfFloorMask,ROOF_SHELL_RATIO,isDiagonal,diagonalContains,footprintsIntersect,narrowWall,shortWall} from './architecture3d.js?v=20261119o';
-import {inheritNewCharacter} from './character-defaults3d.js?v=20261207q';
+import {inheritNewCharacter} from './character-defaults3d.js?v=20261207r';
 import {DEFAULT_APPEARANCE,validAppearance} from './appearance3d.js?v=20261119d';
 import {MAX_PARTS,MAX_BUILD_Y,MAX_BUILD_LEVEL,partHeightLimit} from './limits3d.js?v=20261207q';
 import {worldHalf,coordinateLimit} from './world3d.js?v=20261119d';
@@ -183,6 +183,10 @@ export function editorPlacementReason(piece,objects,spawn,world=60){
   if(objects.length>=MAX_PARTS)return `部品は${MAX_PARTS}個まで置けます`;
   const maxHeight=partHeightLimit(piece.type,world);
   if(!Number.isFinite(piece.y)||piece.y<0||piece.y>maxHeight)return `高さは0〜${maxHeight}mの中に置こう`;
+  if(piece.gateRole){
+   if(!piece.gateRoadId)return 'スタートとゴールはどうろにおこう';
+   if(objects.some(o=>o.gateRole&&o.gateRole!==piece.gateRole&&Math.abs(o.y-piece.y)<1&&Math.hypot(o.x-piece.x,o.z-piece.z)<2))return 'スタートとゴールをすこしはなそう';
+  }
   if(piece.type==='raceGate'&&(Math.abs(piece.x)+piece.w/2>worldHalf(world)||Math.abs(piece.z)+piece.d/2>worldHalf(world)))return 'ゲートがマップの中に入る場所をえらぼう';
   if(!GRID_PARTS.has(piece.type))return '';
   if(Math.abs(piece.x)>coordinateLimit(world)||Math.abs(piece.z)>coordinateLimit(world)||Math.abs(piece.x)+piece.w/2>worldHalf(world)||Math.abs(piece.z)+piece.d/2>worldHalf(world))return 'ステージの中に置こう';

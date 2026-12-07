@@ -1,4 +1,4 @@
-import {GRID_PARTS,GRID,editorPlacementReason,topAt} from './building3d.js?v=20261207q';
+import {GRID_PARTS,GRID,editorPlacementReason,topAt} from './building3d.js?v=20261207r';
 import {MAX_PARTS} from './limits3d.js?v=20261119d';
 import {coordinateLimit} from './world3d.js?v=20261119d';
 import {terrainHeight,WATER_LEVEL} from './terrain3d.js?v=20261201a';
@@ -54,6 +54,7 @@ export function assemblyCopies(parts){
  return parts.map(part=>{
   const copy=structuredClone(part);
   copy.id=ids.get(part.id);
+  delete copy.gateRole;
   for(const action of [...(copy.events||[]),...(copy.destroyEvents||[])]){
    if(['openDoor','spawnEnemy'].includes(action.type)&&ids.has(action.target))action.target=ids.get(action.target);
   }

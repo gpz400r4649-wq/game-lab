@@ -1,7 +1,7 @@
-import {createRoadNetwork} from './road-network3d.js?v=20261207q';
-import {courseStart,nearestRoad,savedRoadPath} from './road3d.js?v=20261207q';
-import {orderedRaceGates,raceGateHeading,raceGateWidth,trafficSignalPhase} from './race3d.js?v=20261207q';
-import {AUTO_TOWN_DESTINATION,MAX_TOWN_CARS,TOWN_PARTS,townDrivewayProfile,townFleetSettings,townLocal,townParkingCapacity,visitorParking} from './town3d.js?v=20261207q';
+import {createRoadNetwork} from './road-network3d.js?v=20261207r';
+import {courseStart,nearestRoad,savedRoadPath} from './road3d.js?v=20261207r';
+import {raceCourseGates,raceGateHeading,raceGateWidth,trafficSignalPhase} from './race3d.js?v=20261207r';
+import {AUTO_TOWN_DESTINATION,MAX_TOWN_CARS,TOWN_PARTS,townDrivewayProfile,townFleetSettings,townLocal,townParkingCapacity,visitorParking} from './town3d.js?v=20261207r';
 
 const gap=(a,b)=>Math.hypot(b.x-a.x,b.z-a.z);
 const near=(a,b)=>gap(a,b)<.01&&Math.abs(a.y-b.y)<.04;
@@ -95,7 +95,7 @@ export function resolveTownTrip(network,source,places){
 }
 
 export function raceRoute(project,network=createRoadNetwork(project.roads)){
- const roads=project.roads||[],gates=orderedRaceGates(project.objects);
+ const roads=project.roads||[],gates=raceCourseGates(project.objects,project.raceLaps);
  const loop=project.raceLaps&&(gates[0]?roads.find(road=>road.closed&&gates.every(gate=>gate.gateRoadId===road.id)):
   roads[0]?.closed&&roads[0]);
  if(loop){
@@ -227,7 +227,7 @@ export function createRaceGrid(project,network,car){
  const lane=index=>twoWide?(index%2===0?-1:1)*Math.min(width*.25,Math.max(1.12,(car.dimensions?.width??1.9)*.55)):0;
  const playerDistance=entrants.length?rowDistance(0):0;
  const player=entrants.length?sample(pathInfo(setLane(path.points,lane(0))),playerDistance):
-  {x:first.x,y:first.y,z:first.z,heading:first.gateYaw??heading};
+  {x:first.x,y:first.y,z:first.z,heading:car.pointToPoint?heading:first.gateYaw??heading};
  const rivals=entrants.map((rival,i)=>{
   const index=i+1,line=pathInfo(setLane(path.points,lane(index)));
   const distance=rowDistance(Math.floor(index/columns));

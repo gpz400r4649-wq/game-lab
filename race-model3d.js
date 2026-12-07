@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {CAR_WHEELBASE,COMPACT_TALL_ROOF_RISE,DEFAULT_CAR_APPEARANCE,DEFAULT_WHEEL_COLOR,BLACK_WHEEL_COLOR,carDimensions,carSpokeLayout,carTireAppearance,isTankBody,isTrackedCarBody,usesTankWheels,raceGateWidth,raceGateHeading,trafficSignalPhase} from './race3d.js?v=20261207q';
+import {CAR_WHEELBASE,COMPACT_TALL_ROOF_RISE,DEFAULT_CAR_APPEARANCE,DEFAULT_WHEEL_COLOR,BLACK_WHEEL_COLOR,carDimensions,carSpokeLayout,carTireAppearance,isTankBody,isTrackedCarBody,usesTankWheels,raceGateWidth,raceGateHeading,trafficSignalPhase} from './race3d.js?v=20261207r';
 
 const material=(color)=>new T.MeshStandardMaterial({color,roughness:.8});
 const paints=new Map(),trim=material(0x443b7d),glass=material(0x86d7de),tire=material(0x27364a),hub=material(0xaabbd2),lamp=material(0xffeeaa),tail=material(0x6c2638);
@@ -1447,15 +1447,16 @@ export function updateRaceGateModel(model,active,passed){
 const gateNumbers=new Map();
 export function updateRaceGateNumber(model,number){
  if(!model)return;
+ const endpoint=typeof number==='string';
  let texture=gateNumbers.get(number);
  if(!texture){
   const canvas=document.createElement('canvas');canvas.width=128;canvas.height=64;
-  const ctx=canvas.getContext('2d');ctx.fillStyle='#334160';ctx.beginPath();ctx.roundRect(6,5,116,54,18);ctx.fill();
-  ctx.fillStyle='#fff';ctx.font='bold 42px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(number),64,34);
+  const ctx=canvas.getContext('2d');ctx.fillStyle=number==='スタート'?'#18715b':number==='ゴール'?'#a43445':'#334160';ctx.beginPath();ctx.roundRect(6,5,116,54,18);ctx.fill();
+  ctx.fillStyle='#fff';ctx.font=`bold ${endpoint?30:42}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(number),64,34,108);
   texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;gateNumbers.set(number,texture);
  }
  if(model.userData.number){model.userData.number.material.map=texture;return;}
- const sign=new T.Sprite(new T.SpriteMaterial({map:texture,depthWrite:false}));sign.position.y=3.31;sign.scale.set(1.48,.74,1);
+ const sign=new T.Sprite(new T.SpriteMaterial({map:texture,depthWrite:false}));sign.position.y=endpoint?3.38:3.31;sign.scale.set(endpoint?3:1.48,endpoint?.9:.74,1);
  model.add(sign);model.userData.number=sign;
 }
 

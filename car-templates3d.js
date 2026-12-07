@@ -1,8 +1,8 @@
-import {fresh3D,part} from './engine3d.js?v=20261207q';
-import {roadArcPlacement,roadStrokePlacement} from './road3d.js?v=20261207q';
-import {createRoadNetwork} from './road-network3d.js?v=20261207q';
+import {fresh3D,part} from './engine3d.js?v=20261207r';
+import {roadArcPlacement,roadStrokePlacement} from './road3d.js?v=20261207r';
+import {createRoadNetwork} from './road-network3d.js?v=20261207r';
 import {legacyTerrainWater,riverTerrain,TERRAIN_STEP} from './terrain3d.js?v=20261201f';
-import {configureTownPart,DEFAULT_FLEET,fitTownPart} from './town3d.js?v=20261207q';
+import {configureTownPart,DEFAULT_FLEET,fitTownPart} from './town3d.js?v=20261207r';
 
 const WEST_BANK='river-town-west',EAST_BANK='river-town-east';
 

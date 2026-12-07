@@ -9,6 +9,42 @@ function tick(game,project,seconds,input){
  for(let step=0;step<Math.round(seconds/.02);step++)step3D(game,project,input,.02);
 }
 
+test('一本道は置いた順に関係なくスタートから出発し、ゴールでおわる',()=>{
+ const p=fresh3D('car');
+ p.roads=[{id:'straight',width:8,closed:false,points:[{x:0,z:0},{x:0,z:-50}]}];
+ const gate=(role,z)=>({...fitRaceGate(part('raceGate'),p.roads,{x:0,y:0,z}),gateRole:role});
+ const finish=gate('finish',-10),start=gate('start',-30);
+ const legacy=fitRaceGate(part('raceGate'),p.roads,{x:0,y:0,z:-20});
+ p.objects=[finish,legacy,start];
+ const saved=validate3D(JSON.parse(JSON.stringify(p)));
+ const game=create3D(saved);
+ assert.equal(game.player.z,start.z);
+ assert.ok(Math.cos(game.car.heading)<-.99,'the car faces the finish even when the road was drawn in reverse');
+ assert.deepEqual(game.car.gates.map(g=>g.id),[start.id,finish.id]);
+ tick(game,saved,3.1,{z:-1});
+ assert.equal(game.car.nextGate,1);
+ assert.equal(game.state,'playing');
+ for(let i=0;i<20&&game.state==='playing';i++)tick(game,saved,.25,{z:-1});
+ assert.equal(game.state,'won');
+ assert.ok(game.race.playerFinishedAt>game.race.startedAt);
+ assert.throws(()=>validate3D({...saved,objects:[...saved.objects,{...finish,id:'extra'}]}),/スタートとゴール/);
+});
+
+test('一本道は片方だけ置いてもゴール判定が出ない',()=>{
+ const p=fresh3D('car');
+ p.roads=[{id:'straight',width:8,closed:false,points:[{x:0,z:0},{x:0,z:-40}]}];
+ for(const role of ['start','finish']){
+  const gate={...fitRaceGate(part('raceGate'),p.roads,{x:0,y:0,z:-15}),gateRole:role};
+  p.objects=[gate];
+  const game=create3D(p);
+  if(role==='start')assert.equal(game.player.z,gate.z);
+  assert.equal(game.car.gates.length,0);
+  assert.equal(game.race,null);
+  tick(game,p,5,{z:-1});
+  assert.equal(game.state,'playing');
+ }
+});
+
 test('車やゲートのない従来作と、空の車テンプレートの両方を読み込める',()=>{
  const ordinary=fresh3D(),car=fresh3D('car');
  assert.equal(ordinary.worldSize,60);assert.equal(car.worldSize,240);

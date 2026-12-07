@@ -1,5 +1,5 @@
 import {mountLiveRangeEditor} from './range-panel3d.js?v=20261124a';
-import {worldMoveRange,rangeCell,MOVE_MAX_CELLS,convertRangeSpace,fitRoamingEnemy} from './enemy-range3d.js?v=20261207q';
+import {worldMoveRange,rangeCell,MOVE_MAX_CELLS,convertRangeSpace,fitRoamingEnemy} from './enemy-range3d.js?v=20261207r';
 import {worldSize} from './world3d.js?v=20261119d';
 import {setReadingText} from './readings3d.js?v=20261201k';
 let painter=null;

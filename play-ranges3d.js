@@ -1,7 +1,7 @@
-import {createPatrolOverlay} from './patrol-ui3d.js?v=20261207q';
+import {createPatrolOverlay} from './patrol-ui3d.js?v=20261207r';
 import {usesPatrolRoute,usesWaypoints,activeRoute} from './patrol-route3d.js?v=20261119d';
 import * as T from './vendor/three.module.min.js';
-import {rangeWorldCells,MOVE_MAX_CELLS} from './enemy-range3d.js?v=20261207q';
+import {rangeWorldCells,MOVE_MAX_CELLS} from './enemy-range3d.js?v=20261207r';
 import {setReadingText} from './readings3d.js?v=20261201k';
 export function playRangeCells(enemy,key){
  if(!enemy||enemy.hp<=0||enemy.hidden||!enemy[key])return [];
