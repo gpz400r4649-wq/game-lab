@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {CAR_WHEELBASE,DEFAULT_CAR_APPEARANCE,DEFAULT_WHEEL_COLOR,BLACK_WHEEL_COLOR,DEEP_BLACK_WHEEL_COLOR,carDimensions,carSpokeLayout,carTireAppearance,isTankBody,isTrackedCarBody,usesTankWheels,raceGateWidth,raceGateHeading,trafficSignalPhase} from './race3d.js?v=20261207f';
+import {CAR_WHEELBASE,DEFAULT_CAR_APPEARANCE,DEFAULT_WHEEL_COLOR,BLACK_WHEEL_COLOR,DEEP_BLACK_WHEEL_COLOR,carDimensions,carSpokeLayout,carTireAppearance,isTankBody,isTrackedCarBody,usesTankWheels,raceGateWidth,raceGateHeading,trafficSignalPhase} from './race3d.js?v=20261207g';
 
 const material=(color)=>new T.MeshStandardMaterial({color,roughness:.8});
 const paints=new Map(),trim=material(0x443b7d),glass=material(0x86d7de),tire=material(0x27364a),hub=material(0xaabbd2),lamp=material(0xffeeaa),tail=material(0x6c2638);
@@ -16,6 +16,11 @@ function wheelColor(color){
 const brakeLamp=new T.MeshBasicMaterial({color:0xff3344,toneMapped:false});
 const gateFrame=material(0x7e83ad),gateReady=material(0x50d5bd),gatePassed=material(0x557978),gateAccent=material(0xf2f4fc);
 const unit=new T.BoxGeometry(),wheelShape=new T.CylinderGeometry(.36,.36,.2,16),hubShape=new T.CylinderGeometry(.16,.16,.025,12);
+// The rubber sidewalls leave an opening for the metal face and the recessed disc behind it.
+const openWheelTread=new T.LatheGeometry([
+ [.242,-.1],[.36,-.1],[.36,.1],[.242,.1],[.242,-.1]
+].map(([r,y])=>new T.Vector2(r,y)),32);
+const wheelRecessDisc=new T.CylinderGeometry(.248,.248,.018,32);
 const whitewallBand=new T.RingGeometry(.715,.932,48);
 const trackRollerRadius=.09,trackRollerShape=new T.CylinderGeometry(trackRollerRadius,trackRollerRadius,.14,12);
 const trackRollerHub=new T.CylinderGeometry(.066,.066,.025,10);
@@ -145,7 +150,7 @@ function addCarWheel(model,side,x,z,front,radius=.36,width=.2){
  steering.position.set(side*x,radius,z);
  // The cylinder rolls on its local Y axis, which the axle points along the car’s X axis.
  axle.rotation.z=-Math.PI/2;
- const tread=new T.Mesh(wheelShape,tire);
+ const tread=new T.Mesh(model.userData.tracked?wheelShape:openWheelTread,tire);
  const scale=radius/.36;
  tread.scale.set(scale,width/.2,scale);
  wheel.add(tread);axle.add(wheel);steering.add(axle);model.add(steering);
@@ -160,9 +165,9 @@ function addCarWheel(model,side,x,z,front,radius=.36,width=.2){
   const darkRecess=choice?.wheelFaceColor===BLACK_WHEEL_COLOR||choice?.wheelFaceColor===DEEP_BLACK_WHEEL_COLOR;
   const inset=brighterWheelRecess[choice?.wheelRecess]??(darkRecess?blackWheelRecess:choice?.style==='slick'?trim:roadCarGrille);
   for(const outward of x===0?[-1,1]:[side]){
-   const backing=new T.Mesh(hubShape,inset);
-   backing.scale.set(1.55*scale,.4*scale,1.55*scale);
-   backing.position.y=outward*(width/2+.003*scale);
+   const backing=new T.Mesh(wheelRecessDisc,inset);
+   backing.scale.setScalar(scale);
+   backing.position.y=outward*(width/2-.034*scale);
    const face=new T.Mesh(spokeFace(choice?.spokeWidth??'regular'),rim===center?rim:[rim,center]);
    face.scale.setScalar(radius);
    face.rotation.x=-outward*Math.PI/2;
@@ -1303,6 +1308,7 @@ export function createCarPreview(renderer,canvas,restoreStage){
   if(!model||!context||!source.width||!source.height||!canvas.getClientRects().length)return;
   camera.position.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch));
   camera.position.multiplyScalar(fit*4).add(target);camera.lookAt(target);
+  camera.near=fit;camera.far=fit*8;
   const aspect=canvas.width/canvas.height;
   const height=Math.min(source.height,source.width/aspect),width=height*aspect;
   camera.top=fit*source.height/height;camera.bottom=-camera.top;

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {create3D,fresh3D,part,step3D,validate3D} from '../engine3d.js';
-import {CAR_BODY_STYLES,CAR_TUNING,DEFAULT_CAR_TUNING,F1_TOP_SPEED_KMH,carDimensions,carMotion,carTurnRadius,fitRaceGate,isTrackedCarBody,moveRaceGate,raceGateHeading,raceGateWidth,updateRaceGates,updateRoadGateWidths} from '../race3d.js';
+import {CAR_BODY_STYLES,CAR_TUNING,DEFAULT_CAR_TUNING,F1_TOP_SPEED_KMH,carDimensions,carMotion,carSpokeLayout,carTurnRadius,fitRaceGate,isTrackedCarBody,moveRaceGate,raceGateHeading,raceGateWidth,updateRaceGates,updateRoadGateWidths} from '../race3d.js';
 import {createLapGateView,makeCarModel,makeRaceGateModel,updateCarModel} from '../race-model3d.js';
 import {Box3,Quaternion,Raycaster,Scene,Vector3} from '../vendor/three.module.min.js';
 
@@ -449,6 +449,28 @@ test('スポークのおくのあかるさを前後で変えても、まっく�
  assert.ok(rear.children[1].material.color.r>front.children[1].material.color.r);
  for(const wheel of [front,rear])assert.equal(wheel.children[2].material[1].color.getHexString(),'151619');
  assert.throws(()=>validate3D({...project,carAppearance:{...look,wheelRecess:'invalid'}}),/くるまのみため/);
+});
+
+test('左右のホイールでワイヤーが最前面、すき間には奥の面が見える',()=>{
+ const model=makeCarModel({body:'formula',size:'vehicle',paint:'#7563db',tireStyle:'whitewall',
+  spokeWidth:'wire',wheelFaceColor:'#151619',wheelRecess:'light'});
+ model.updateMatrixWorld(true);
+ const spoke=carSpokeLayout('wire')[0];
+ const mid=spoke.reduce(([x,y],[sx,sy])=>[x+sx/4,y+sy/4],[0,0]);
+ for(const {wheel,radius} of model.userData.wheels){
+  const [ ,recess,face]=wheel.children;
+  const hitsAt=(x,y)=>{
+   const origin=face.localToWorld(new Vector3(x,y,2));
+   const target=face.localToWorld(new Vector3(x,y,0));
+   return new Raycaster(origin,target.sub(origin).normalize()).intersectObjects(wheel.children);
+  };
+  const hits=hitsAt(...mid);
+  assert.equal(hits[0].object,face);
+  const behind=hits.find(hit=>hit.object===recess);
+  assert.ok(behind.distance-hits[0].distance>radius*.09);
+  assert.ok(Array.from({length:32},(_,i)=>i*Math.PI/16).some(angle=>
+   hitsAt(Math.sin(angle)*.56,Math.cos(angle)*.56)[0]?.object===recess));
+ }
 });
 
 test('走っているときにドリフトを押して曲がると横すべりし、はなすとおさまる',()=>{

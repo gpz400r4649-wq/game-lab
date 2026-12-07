@@ -30,7 +30,7 @@ const SPOKE_PROFILES={
  regular:{count:8,root:.069,tip:.044},
  thin:{count:12,root:.035,tip:.025},
  fine:{count:18,root:.019,tip:.014},
- wire:{count:32,root:.010,tip:.008,cross:true},
+ wire:{count:32,root:.014,tip:.012,cross:true},
 };
 export function carSpokeLayout(width){
  const {count,root,tip,cross}=SPOKE_PROFILES[width];
