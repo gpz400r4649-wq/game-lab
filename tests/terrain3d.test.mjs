@@ -5,9 +5,40 @@ import {create3D,fresh3D,step3D,validate3D} from '../engine3d.js';
 import {createRoadView} from '../road-model3d.js';
 import {createTerrainView} from '../terrain-view3d.js';
 import {createRoadSurfaceQuery,cutRoadTerrain,roadArcPlacement,roadStrokePlacement,roadTerrainConflicts,savedRoadPath} from '../road3d.js';
-import {createCarTemplate} from '../car-templates3d.js';
+import {createCarTemplate,riverTownBridgeState} from '../car-templates3d.js';
+import {advanceTownPreview,createTownTraffic,refreshTownPreview} from '../town-traffic3d.js';
+import {townPlacementReason} from '../town3d.js';
 import {editorViewFromPlay} from '../editor-camera3d.js';
 import {bridgeRuns,paintTerrain,riverTerrain,sculptTerrain,terrainHasWater,terrainHeight,validTerrain,WATER_LEVEL,waterRuns} from '../terrain3d.js';
+
+test('かわのあるまちは橋を引くと、家の車が学校と店へ通い始める',()=>{
+ const project=validate3D(createCarTemplate('river-town'));
+ const [west,east]=project.roads,start=west.points.at(-1),end=east.points[0];
+ const draft={id:'first-bridge',width:8,closed:false,points:[]};
+ assert.ok(project.objects.every(building=>!townPlacementReason(building,project.objects,project)));
+ assert.equal(riverTownBridgeState(project.roads),false);
+ assert.equal(createTownTraffic(project).cars.length,0);
+ const stroke=roadStrokePlacement(draft,{x:end.x-start.x,z:0},0,project,{start,connections:project.roads});
+ assert.deepEqual(stroke.end,end);
+ assert.ok(bridgeRuns(project.terrain,start,end,project.water).length>0);
+ project.roads.push({...draft,points:stroke.points});
+ assert.equal(roadTerrainConflicts(project.roads,project).length,0);
+ const saved=validate3D(JSON.parse(JSON.stringify(project)));
+ assert.equal(riverTownBridgeState(saved.roads),true);
+ const preview={time:0};
+ refreshTownPreview(preview,saved);
+ assert.equal(preview.town.cars.length,4);
+ assert.deepEqual(new Set(preview.town.cars.map(car=>saved.objects.find(part=>part.id===car.targetId).townKind)),
+  new Set(['school','shop']));
+ let crossed=false,returned=false;
+ for(let i=0;i<2500;i++){
+  advanceTownPreview(preview,.025,1);
+  crossed||=preview.town.cars.some(car=>car.phase==='out'&&car.x>48);
+  returned||=preview.town.cars.some(car=>car.phase==='queued'&&car.x<0&&preview.time>35);
+ }
+ assert.ok(crossed&&returned);
+ assert.equal(riverTownBridgeState(saved.roads.slice(0,3)),false);
+});
 
 test('平地をなぞって高低差をつくり、保存してから平らにもどせる',()=>{
  const p=fresh3D('car'),terrain={};

@@ -610,6 +610,7 @@ aside>#group-tools3{padding:0;margin:0;border:0;background:transparent;border-ra
 #town-traffic-legend3 i { width:14px; height:5px; border-radius:2px; flex:none; background:#3cbde5; }
 #town-traffic-legend3 .traffic-queue3 { background:#ff9d38; }
 #town-traffic-legend3 .traffic-building3 { background:#9954e0; width:8px; height:8px; margin-inline:3px; transform:rotate(45deg); }
+#river-town-guide3 { max-width:230px; background:#fff8e5ef; color:#69532f; letter-spacing:0; line-height:1.5; }
 #town-signal-dialog3 { padding:0; width:min(440px,calc(100% - 24px)); }
 .town-signal-content3 { padding:12px 16px 10px; }
 #town-signal-options3 { grid-template-columns:repeat(3,minmax(0,1fr)); }
@@ -883,11 +884,20 @@ main.range-editing #city-build3 { display:none; }
  #car-accelerator3 { height:75px; }
 }
 
-.car-land-templates3 { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 16px; }
+.car-land-templates3 { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 16px; }
 .car-land-templates3 button { display:grid;gap:6px;min-width:0;padding:10px;text-align:left;font-size:14px; }
 .car-land-templates3 small { color:#596780;line-height:1.5; }
 .car-land-preview3 { display:block;height:64px;border-radius:7px;background:#bdd5ac;overflow:hidden;position:relative; }
 .car-land-preview3.river::after { content:'';position:absolute;inset:-30% 31%;background:#63adc5;border-radius:45% 20% 45% 25%;transform:rotate(-22deg); }
+.car-land-preview3.river-town {
+ background:
+  linear-gradient(#b36c56,#b36c56) 10% 24%/15% 25% no-repeat,
+  linear-gradient(#ad7058,#ad7058) 17% 78%/15% 22% no-repeat,
+  linear-gradient(#587797,#587797) 88% 23%/17% 30% no-repeat,
+  linear-gradient(#577f86,#577f86) 88% 76%/15% 24% no-repeat,
+  linear-gradient(#586378,#586378) 50% 50%/95% 12% no-repeat,
+  #bdd5ac;
+}
 .car-land-preview3.mountain {
  background:linear-gradient(155deg,#c9ddba 0 25%,#aacc9c 25% 48%,#91b983 48% 76%,#7caa75 76%);
 }

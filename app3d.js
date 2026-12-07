@@ -1,5 +1,5 @@
 import {paintTerrain,sculptTerrain,legacyTerrainWater,terrainHasWater,terrainHeight} from './terrain3d.js?v=20261201f';
-import {createCarTemplate} from './car-templates3d.js?v=20261207m';
+import {createCarTemplate,riverTownBridgeState} from './car-templates3d.js?v=20261207n';
 import {createTerrainView} from './terrain-view3d.js?v=20261207m';
 import {createCarAudio} from './car-audio3d.js?v=20261119g';
 import {alignRoadEndpoints,courseStart,nearestRoad,roadTerrainConflicts} from './road3d.js?v=20261207m';
@@ -307,6 +307,17 @@ function rebuild(){lotsDirty=true;synchronizeCharacterDefaults(project);updateWo
  for(const o of objects){const mesh=partModel(o);mesh.position.set(o.x,o.y,o.z);mesh.visible=mode!=='play'||(!o.hidden&&!o.collected);mesh.userData.id=o.id;objectsGroup.add(mesh);meshes.set(o.id,mesh);}
  if(carTemplate)orderedRaceGates(objects).forEach((gate,index)=>updateRaceGateNumber(meshes.get(gate.id),index+1));
  structureRenderer.sync(objects,meshes);solidMeshes=[...new Set(solids(objects).map(o=>meshes.get(o.sourceDoorId||o.sourceBlockId||o.id)).filter(Boolean))];updateSelection();
+ if(carTemplate)syncRiverTownGuide();
+}
+function syncRiverTownGuide(){
+ const guide=$('#river-town-guide3');
+ const connected=mode==='play'&&!townObserving?null:riverTownBridgeState(project.roads);
+ guide.hidden=connected===null;
+ if(guide.hidden)return;
+ const hint=connected
+  ?townObserving?'くるまが はしをわたるところを みてみよう。':'はしがつながったよ。「まちをみる」で くるまのうごきをみよう。'
+  :townObserving?'「つくる」にもどって、かわのりょうがわの みちをつなごう。':'「道をひく」で、かわのりょうがわの みちのはしを まっすぐつなごう。';
+ if(guide.dataset.text!==hint){guide.dataset.text=hint;setReadingText(guide,hint);}
 }
 const patrolOverlay=createPatrolOverlay(scene);
 const playRanges=createPlayRanges(scene),enemyMessages=createEnemyMessages();
@@ -663,7 +674,7 @@ if(carTemplate){
  for(const button of document.querySelectorAll('[data-car-land]'))button.onclick=async()=>{
   $('#car-land-start3').close();
   if((project.roads?.length||project.objects.length||project.terrain)&&
-   !await confirmReplace('今の作品を新しい地形に置き換えますか？ 必要なら先にファイルに保存してください。'))return;
+   !await confirmReplace('今の作品を新しいステージに置き換えますか？ 必要なら先にファイルに保存してください。'))return;
   const next=createCarTemplate(button.dataset.carLand);
   loadProject(next);
   if(next.roads?.length){
@@ -1052,9 +1063,9 @@ function positionCamera(){
  if(carTemplate){
   positionCarCamera();
   const wide=(mode==='edit'||townObserving)&&editDistance>65?editDistance:0;
-  const far=Math.max(180,wide*2.4);
-  if(camera.far!==far){
-   camera.far=far;camera.updateProjectionMatrix();
+  const far=Math.max(180,wide*2.4),near=Math.max(.05,wide*.012);
+  if(camera.far!==far||camera.near!==near){
+   camera.far=far;camera.near=near;camera.updateProjectionMatrix();
    scene.fog.near=Math.max(45,wide*1.55);scene.fog.far=Math.max(105,wide*2.2);
   }
   if(mode==='edit'||townObserving){
