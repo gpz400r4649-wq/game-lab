@@ -1,4 +1,4 @@
-import {GRID_PARTS,GRID,editorPlacementReason,topAt} from './building3d.js?v=20261127o';
+import {GRID_PARTS,GRID,editorPlacementReason,topAt} from './building3d.js?v=20261207q';
 import {MAX_PARTS} from './limits3d.js?v=20261119d';
 import {coordinateLimit} from './world3d.js?v=20261119d';
 import {terrainHeight,WATER_LEVEL} from './terrain3d.js?v=20261201a';

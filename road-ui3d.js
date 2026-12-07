@@ -1,9 +1,9 @@
 import {setReadingText,kanaText} from './readings3d.js?v=20261201k';
-import {updateRoadGateWidths} from './race3d.js?v=20261207p';
-import {MAX_ROADS,MAX_ROAD_POINTS,MAX_ROAD_HEIGHT,ROAD_HEIGHT_STEP,ROAD_SIDEWALK_WIDTH,ROAD_WIDTHS,alignRoadEndpoints,cutRoadTerrain,roadPoint,roadGridSites,roadConnection,roadStartConnection,nearestRoad,nearestRoadHandle,removeRoadPoint,reverseOpenRoad,roadArcPlacement,roadDemolitionSection,roadPiecePlacement,roadStrokeAim,roadStrokePlacement,roadPointsFit,roadSegmentAt,roadSegmentStyle,splitRoadSection,replaceRoadSegmentStyle,roadTerrainConflicts,validRoads} from './road3d.js?v=20261207m';
+import {updateRoadGateWidths} from './race3d.js?v=20261207q';
+import {MAX_ROADS,MAX_ROAD_POINTS,MAX_ROAD_HEIGHT,ROAD_HEIGHT_STEP,ROAD_SIDEWALK_WIDTH,ROAD_WIDTHS,alignRoadEndpoints,cutRoadTerrain,roadPoint,roadGridSites,roadConnection,roadStartConnection,nearestRoad,nearestRoadHandle,removeRoadPoint,reverseOpenRoad,roadArcPlacement,roadDemolitionSection,roadPiecePlacement,roadStrokeAim,roadStrokePlacement,roadPointsFit,roadSegmentAt,roadSegmentStyle,splitRoadSection,replaceRoadSegmentStyle,roadTerrainConflicts,validRoads} from './road3d.js?v=20261207q';
 import {closeLiveRangeEditor,mountLiveRangeEditor} from './range-panel3d.js?v=20261124a';
-import {setStageRangePainter} from './stage-range3d.js?v=20261201k';
-import {refitTownParts,townPlacementReason} from './town3d.js?v=20261207m';
+import {setStageRangePainter} from './stage-range3d.js?v=20261207q';
+import {refitTownParts,townPlacementReason} from './town3d.js?v=20261207q';
 import {terrainHeight} from './terrain3d.js?v=20261201f';
 
 export function createRoadEditor({$,getProject,save,rebuild,view,focusRoad,pickRoad,pickLand,pickPart,erasePart,pickHandle,pickStylePoint,pointerAtHeight,isOnStage,focusHeight,toast}){
@@ -11,16 +11,19 @@ export function createRoadEditor({$,getProject,save,rebuild,view,focusRoad,pickR
  const categories=[...bar.querySelectorAll('[data-city-panel]')];
  const stage=$('#viewport'),panels=[...bar.querySelectorAll('.city-build-panel')];
  function keepStageControlsVisible(){
-  const height=Math.max(...panels.map(panel=>panel.offsetHeight));
-  const panelTop=bar.getBoundingClientRect().top-height;
-  const overlap=bar.offsetHeight?Math.max(0,stage.getBoundingClientRect().bottom-panelTop):0;
+  const dockTop=Math.min(bar.getBoundingClientRect().top,
+   ...panels.filter(panel=>panel.offsetHeight).map(panel=>panel.getBoundingClientRect().top));
+  const overlap=bar.offsetHeight?Math.max(0,stage.getBoundingClientRect().bottom-dockTop):0;
   stage.style.setProperty('--city-panel-overlap',overlap+'px');
  }
  if(typeof ResizeObserver==='function'){
   const layout=new ResizeObserver(keepStageControlsVisible);
   [stage,bar,...panels].forEach(panel=>layout.observe(panel));
- }else window.addEventListener('resize',keepStageControlsVisible);
- window.addEventListener('scroll',keepStageControlsVisible,{passive:true});
+ }
+ const panelVisibility=new MutationObserver(keepStageControlsVisible);
+ panelVisibility.observe(host,{attributes:true,attributeFilter:['hidden']});
+ window.addEventListener('resize',keepStageControlsVisible);
+ window.addEventListener('scroll',keepStageControlsVisible,{capture:true,passive:true});
  const widthTabs=$('#road-width-tabs3');
  let chooseStyle=null;
  function button(text,onclick,className=''){
@@ -407,6 +410,7 @@ export function createRoadEditor({$,getProject,save,rebuild,view,focusRoad,pickR
    setStageRangePainter(null);view.showDraft(null);view.showSnap([],null);view.showTerrainConflicts();
    if(selectionOnly)closeSelectedRoad=null;
    else restoreDrawing=null;
+   keepStageControlsVisible();
   },{host});
   if(selectionOnly)closeSelectedRoad=finish;
   else restoreDrawing=()=>{
@@ -424,12 +428,12 @@ export function createRoadEditor({$,getProject,save,rebuild,view,focusRoad,pickR
    return true;
   };
   function changeHeight(delta){
-   if(selected<0)return;
+   if(selected<0||Math.abs(delta)<1e-6)return;
    const y=(draft.points[selected].y||0)+delta;
    if(y<0||y>MAX_ROAD_HEIGHT)return;
    const points=draft.points.map((point,index)=>index===selected?{...point,y}:point);
    if(!roadPointsFit(points,draft.closed)){toast('坂がきゅうすぎるよ。てんの間をひろげよう');return;}
-   draft.points=points;commit();focusHeight?.(y);view.showSnap([],null);refresh();
+   draft.points=points;commit();view.showSnap([],null);refresh();
   }
   function refresh(){
    cut.hidden=!pendingCut;
@@ -470,6 +474,7 @@ export function createRoadEditor({$,getProject,save,rebuild,view,focusRoad,pickR
    lower.disabled=selected<0||height<=0;raise.disabled=selected<0||height>=MAX_ROAD_HEIGHT;
    groundHeight.disabled=selected<0||!getProject().terrain;
    showRoadDraft(pendingCut?.road||(waiting?null:draft),selected,!!pendingCut||!!pointer?.before,pendingCut?.bridgeFrom);
+   keepStageControlsVisible();
   }
   function moveHandle(ground){
    if(!ground||pointer.index<0)return;

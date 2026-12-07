@@ -1,15 +1,37 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Matrix4,Raycaster,Scene,Vector3} from '../vendor/three.module.min.js';
-import {create3D,fresh3D,step3D,validate3D} from '../engine3d.js';
+import {create3D,fresh3D,part,step3D,validate3D} from '../engine3d.js';
+import {editorPlacementReason} from '../building3d.js';
+import {MAX_BUILD_Y,MAX_CAR_ELEVATION} from '../limits3d.js';
+import {fitRaceGate} from '../race3d.js';
 import {createRoadView} from '../road-model3d.js';
 import {createTerrainView} from '../terrain-view3d.js';
-import {createRoadSurfaceQuery,cutRoadTerrain,roadArcPlacement,roadStrokePlacement,roadTerrainConflicts,savedRoadPath} from '../road3d.js';
+import {courseStart,createRoadSurfaceQuery,cutRoadTerrain,roadArcPlacement,roadStrokePlacement,roadTerrainConflicts,savedRoadPath} from '../road3d.js';
 import {createCarTemplate,riverTownBridgeState} from '../car-templates3d.js';
 import {advanceTownPreview,createTownTraffic,refreshTownPreview} from '../town-traffic3d.js';
 import {townPlacementReason} from '../town3d.js';
 import {editorViewFromPlay} from '../editor-camera3d.js';
 import {bridgeRuns,paintTerrain,riverTerrain,sculptTerrain,terrainHasWater,terrainHeight,validTerrain,WATER_LEVEL,waterRuns} from '../terrain3d.js';
+
+test('峠道の高い区間にゴールを置いて保存し直せる',()=>{
+ const project=validate3D(createCarTemplate('mountain'));
+ const start=fitRaceGate(part('raceGate'),project.roads,project.roads[0].points[2]);
+ const lookout=project.roads.at(-1);
+ const goal=fitRaceGate(part('raceGate'),project.roads,lookout.points[1]);
+ assert.ok(goal.y>MAX_BUILD_Y);
+ assert.equal(goal.gateRoadId,lookout.id);
+ assert.equal(goal.gateWidth,lookout.width);
+ assert.equal(editorPlacementReason(start,[],courseStart(project),project),'');
+ assert.equal(editorPlacementReason(goal,[start],courseStart(project),project),'');
+ assert.match(editorPlacementReason({...goal,y:MAX_CAR_ELEVATION+.5},[],null,project),/120m/);
+ assert.match(editorPlacementReason(goal,[],null,fresh3D()),/60m/);
+ project.objects.push(start,{...goal,gateOrder:2});
+ const saved=validate3D(JSON.parse(JSON.stringify(project)));
+ assert.equal(saved.objects[1].y,goal.y);
+ assert.equal(saved.objects[1].gateOrder,2);
+ assert.deepEqual(saved.roads,project.roads);
+});
 
 test('かわのあるまちは橋を引くと、家の車が学校と店へ通い始める',()=>{
  const project=validate3D(createCarTemplate('river-town'));

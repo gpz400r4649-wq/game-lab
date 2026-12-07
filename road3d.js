@@ -1,4 +1,4 @@
-import {GRID} from './building3d.js?v=20261119d';
+import {GRID} from './building3d.js?v=20261207q';
 import {worldHalf,coordinateLimit} from './world3d.js?v=20261119d';
 import {MAX_CAR_ELEVATION} from './limits3d.js?v=20261201f';
 import {TERRAIN_STEP,bridgeRuns,terrainHasWater,terrainHeight} from './terrain3d.js?v=20261201f';

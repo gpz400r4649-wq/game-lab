@@ -1,4 +1,4 @@
-import {makeFacingFan,RANGE_MAX} from './enemy-range3d.js?v=20261119d';
+import {makeFacingFan,RANGE_MAX} from './enemy-range3d.js?v=20261207q';
 import {setReadingText} from './readings3d.js?v=20261201k';
 import {configureNumericInput} from './numeric3d.js?v=20261119d';
 export function fanSettings(range,preferred=120){

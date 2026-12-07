@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js';
 import {TERRAIN_STEP,WATER_LEVEL,WATER_MASK_THRESHOLD,bridgeRuns,legacyTerrainWater,terrainHeight} from './terrain3d.js?v=20261201f';
-import {createRoadFootprintQuery,createRoadSectionQuery} from './road3d.js?v=20261207m';
+import {createRoadFootprintQuery,createRoadSectionQuery} from './road3d.js?v=20261207q';
 
 export function createTerrainView(scene){
  const materials={land:new T.MeshStandardMaterial({vertexColors:true,roughness:1}),
