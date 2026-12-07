@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {CAR_WHEELBASE,DEFAULT_CAR_APPEARANCE,DEFAULT_WHEEL_COLOR,BLACK_WHEEL_COLOR,carDimensions,carSpokeLayout,carTireAppearance,isTankBody,isTrackedCarBody,usesTankWheels,raceGateWidth,raceGateHeading,trafficSignalPhase} from './race3d.js?v=20261207g';
+import {CAR_WHEELBASE,COMPACT_TALL_ROOF_RISE,DEFAULT_CAR_APPEARANCE,DEFAULT_WHEEL_COLOR,BLACK_WHEEL_COLOR,carDimensions,carSpokeLayout,carTireAppearance,isTankBody,isTrackedCarBody,usesTankWheels,raceGateWidth,raceGateHeading,trafficSignalPhase} from './race3d.js?v=20261207i';
 
 const material=(color)=>new T.MeshStandardMaterial({color,roughness:.8});
 const paints=new Map(),trim=material(0x443b7d),glass=material(0x86d7de),tire=material(0x27364a),hub=material(0xaabbd2),lamp=material(0xffeeaa),tail=material(0x6c2638);
@@ -492,6 +492,43 @@ const ROAD_CAR_PROFILES={
  },
 };
 
+// Rear body stations and rear window anchors attach to the same front body and wheelbase.
+const COMPACT_REAR_PROFILES={
+ sedan:{
+  stations:[[.69,.99,.94],[.81,1,.927],[.94,.95,.889],[1,.87,.798]],
+  cabinRear:[.767,.622,.871],
+ },
+ wagon:{
+  stations:[[.69,.99,.94],[.84,1,.946],[.965,.97,.918],[1,.90,.824]],
+  cabinRear:[.975,.908,.872],
+ },
+};
+const COMPACT_STOCK=carDimensions({body:'compact',size:'vehicle'});
+const COMPACT_SHARED={width:1.70,height:1.37,length:2.54,wheelbase:CAR_WHEELBASE};
+
+function makeCompactCarBody(model,body,appearance,dimensions){
+ const base=ROAD_CAR_PROFILES.compact,rear=COMPACT_REAR_PROFILES[appearance.compactRear];
+ const tall=appearance.compactRoof==='tall';
+ const size=dimensions??{...COMPACT_SHARED,height:COMPACT_SHARED.height+(tall?COMPACT_TALL_ROOF_RISE:0)};
+ const lengthScale=COMPACT_STOCK.length/size.length;
+ const frontScale=dimensions?1:COMPACT_SHARED.length/COMPACT_STOCK.length;
+ const widthScale=size.width/COMPACT_STOCK.width;
+ const verticalScale=dimensions?1:.90;
+ const fromFront=fraction=>fraction*lengthScale*frontScale;
+ const front=base.stations.slice(0,4).map(([z,x,y])=>[fromFront(z),x,y]);
+ const stations=[...front,...(rear?.stations??base.stations.slice(4))]
+  .map(([z,x,y])=>[z,x,y*verticalScale]);
+ const [frontBase,rearBase,frontY,frontRoof,rearRoof,baseWidth,roofWidth,rearY]=base.cabin;
+ const cabin=[fromFront(frontBase),rear?.cabinRear[0]??rearBase,frontY*verticalScale,
+  fromFront(frontRoof),rear?.cabinRear[1]??rearRoof,baseWidth,roofWidth,(rear?.cabinRear[2]??rearY)*verticalScale];
+ const [frontLampY,rearLampY,...lamps]=base.lights;
+ const profile={...base,stations,cabin,frontOverhang:base.frontOverhang*frontScale,
+  track:base.track.map(width=>width*widthScale),sill:base.sill*verticalScale,
+  tire:dimensions?base.tire:[.266,.20],lights:[frontLampY*verticalScale,rearLampY*verticalScale,...lamps],
+  cargoWindow:appearance.compactRear==='wagon'};
+ makeRoadCarBody(model,body,'compact',size,profile);
+}
+
 function addPanels(model,material,faces){
  const vertices=faces.flatMap(face=>face.length===3?face:[face[0],face[1],face[2],face[0],face[2],face[3]]).flat();
  const geometry=new T.BufferGeometry();
@@ -755,8 +792,8 @@ function makeFormulaCar(model,body,{width,height,length,wheelbase},fullSize){
  }
 }
 
-function makeRoadCarBody(model,body,style,{length,width,height,wheelbase}){
- const {stations,cabin,tire:[radius,tireWidth],track,frontOverhang,sill,lights}=ROAD_CAR_PROFILES[style];
+function makeRoadCarBody(model,body,style,{length,width,height,wheelbase},profile=ROAD_CAR_PROFILES[style]){
+ const {stations,cabin,tire:[radius,tireWidth],track,frontOverhang,sill,lights,cargoWindow}=profile;
  const end=length/2,half=width/2,sport=style==='sport';
  model.userData.tailMaterial=roadCarTaillight;
  const zAt=fraction=>fraction*length-end;
@@ -830,7 +867,13 @@ function makeRoadCarBody(model,body,style,{length,width,height,wheelbase}){
    ?[window(side&&i===2?.34:.10,.13),window(side&&i===0?.66:.90,.13),window(.90,.93),window(.10,.93)]
    :[window(.066,.105),window(.934,.105),window(.934,.94),window(.066,.94)];
   for(let k=0;k<4;k++)(sport&&k!==0&&i!==3?softTop:metal).push([face[k],face[(k+1)%4],pane[(k+1)%4],pane[k]]);
-  if(side&&!sport){
+  if(side&&cargoWindow){
+   const edges=i===0?[.066,.403,.437,.705,.74,.934]:[.066,.26,.295,.563,.597,.934];
+   for(let k=0;k<edges.length-1;k++){
+    const a=edges[k],b=edges[k+1];
+    (k%2===0?windows:metal).push([window(a,.105),window(b,.105),window(b,.94),window(a,.94)]);
+   }
+  }else if(side&&!sport){
    windows.push([pane[0],window(.489,.105),window(.489,.94),pane[3]],[window(.528,.105),pane[1],pane[2],window(.528,.94)]);
    metal.push([window(.489,.105),window(.528,.105),window(.528,.94),window(.489,.94)]);
   }else windows.push(pane);
@@ -999,6 +1042,10 @@ function buildCarModel(appearance,rider){
  }
  if(style==='carrier'){
   makeCarrierBody(model,body,dimensions??SHARED_CARRIER,!!dimensions);
+  return model;
+ }
+ if(style==='compact'&&(appearance.compactRear!==undefined||appearance.compactRoof==='tall')){
+  makeCompactCarBody(model,body,appearance,dimensions);
   return model;
  }
  if(dimensions){
@@ -1222,8 +1269,11 @@ export function makeDriverView(appearance=DEFAULT_CAR_APPEARANCE){
  const dimensions=carDimensions(appearance),bike=style==='bike';
  const truck=style==='truck'||style==='carrier',sport=style==='sport',pickup=style==='pickup',dozer=style==='bulldozer',tank=isTankBody(style);
  const [seatX,heightRatio,seatZ,sharedHeight]=DRIVER_SEATS[style];
- const eye=new T.Vector3(dimensions?seatX:seatX*.85,(dimensions?.height??sharedHeight)*heightRatio,
-  seatZ*(dimensions?.length??2.54));
+ const compact=style==='compact',tallRoof=compact&&appearance.compactRoof==='tall';
+ const seatHeight=compact?(dimensions?COMPACT_STOCK.height:sharedHeight):dimensions?.height??sharedHeight;
+ const seatDepth=compact&&dimensions?seatZ*COMPACT_STOCK.length-(dimensions.length-COMPACT_STOCK.length)/2:
+  seatZ*(dimensions?.length??2.54);
+ const eye=new T.Vector3(dimensions?seatX:seatX*.85,seatHeight*heightRatio,seatDepth);
  const model=new T.Group(),wheel=new T.Group(),center=-eye.x;
  const body=paints.get(paint)??material(paint);
  if(!paints.has(paint))paints.set(paint,body);
@@ -1251,7 +1301,7 @@ export function makeDriverView(appearance=DEFAULT_CAR_APPEARANCE){
   const half=dozer?.68:truck?1.03:pickup?.93:.84;
   const dashY=truck?-.40:dozer?-.45:sport?-.29:pickup?-.32:-.30;
   const z=truck?-1.02:-1.15;
-  const headerY=truck?.43:dozer?.42:sport?.25:pickup?.32:.29;
+  const headerY=truck?.43:dozer?.42:sport?.25:pickup?.32:.29+(tallRoof?COMPACT_TALL_ROOF_RISE:0);
   const rake=truck||dozer?.20:sport?.43:pickup?.29:.36;
   enclosedCab(model,center,half,headerY,dashY,z,rake,truck||dozer?.076:sport?.13:.113);
   box(model,cockpitDark,center,dashY-.11,-.89,half*2,.22,.54);

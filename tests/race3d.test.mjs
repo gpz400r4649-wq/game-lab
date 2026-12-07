@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {create3D,fresh3D,part,step3D,validate3D} from '../engine3d.js';
 import {CAR_BODY_STYLES,CAR_WHEEL_COLORS,CAR_TUNING,DEFAULT_CAR_TUNING,F1_TOP_SPEED_KMH,carDimensions,carMotion,carSpokeLayout,carTurnRadius,fitRaceGate,isTrackedCarBody,moveRaceGate,raceGateHeading,raceGateWidth,updateRaceGates,updateRoadGateWidths} from '../race3d.js';
-import {createLapGateView,makeCarModel,makeRaceGateModel,updateCarModel} from '../race-model3d.js';
+import {createLapGateView,makeCarModel,makeDriverView,makeRaceGateModel,updateCarModel} from '../race-model3d.js';
 import {Box3,Quaternion,Raycaster,Scene,Vector3} from '../vendor/three.module.min.js';
 
 function tick(game,project,seconds,input){
@@ -557,6 +557,32 @@ test('車種のおおきさは見た目と壁・柵の当たり判定に反映�
  assert.equal(sharedRail.roadBarrierContact(at,at,0),null);
  assert.ok(largeRail.roadBarrierContact(at,at,0));
  assert.throws(()=>validate3D({...shared,carAppearance:{...shared.carAppearance,size:'custom'}}),/くるまのみため/);
+});
+
+test('同じ車台で後ろと屋根を別々に組み合わせ、タイヤ設定も引き継ぐ',()=>{
+ const project=fresh3D('car');
+ for(const size of ['shared','vehicle']){
+  const silhouettes=[];
+  for(const compactRear of ['hatchback','sedan','wagon']){
+   const look={body:'compact',paint:'#7563db',size,compactRear,compactRoof:'standard',
+    frontTireSize:'large',rearTireStyle:'whitewall',rearWheelFaceColor:'#c52f3f'};
+   const saved=validate3D(JSON.parse(JSON.stringify({...project,carAppearance:look}))).carAppearance;
+   assert.deepEqual(saved,look);
+   const model=makeCarModel(saved),high=makeCarModel({...saved,compactRoof:'tall'});
+   const dims=carDimensions(saved),bounds=new Box3().setFromObject(model,true),higher=new Box3().setFromObject(high,true);
+   assert.ok(Math.abs(higher.max.y-bounds.max.y-.11)<.001);
+   assert.deepEqual(model.userData.wheels.map(w=>w.radius),high.userData.wheels.map(w=>w.radius));
+   const front=model.userData.wheels.find(wheel=>wheel.front),rear=model.userData.wheels.find(wheel=>!wheel.front);
+   assert.ok(Math.abs(rear.steering.position.z-front.steering.position.z-(dims?.wheelbase??1.64))<.001);
+   assert.ok(rear.wheel.children.some(mesh=>mesh.geometry.type==='RingGeometry'));
+   const interior=makeDriverView(saved),tallInterior=makeDriverView({...saved,compactRoof:'tall'});
+   assert.deepEqual(interior.userData.eye.toArray(),tallInterior.userData.eye.toArray());
+   silhouettes.push(model.children.filter(mesh=>mesh.isMesh&&mesh.geometry.attributes.position.count>50)
+    .map(mesh=>Array.from(mesh.geometry.attributes.position.array)));
+  }
+  assert.notDeepEqual(silhouettes[0],silhouettes[1]);
+  assert.notDeepEqual(silhouettes[1],silhouettes[2]);
+ }
 });
 
 test('最初の道路のはじめを向いて走り出し、ここからためすは選んだ場所を使う',()=>{
