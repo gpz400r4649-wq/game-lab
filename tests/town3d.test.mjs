@@ -9,6 +9,7 @@ import {alignRoadEndpoints,createRoadFootprintQuery,reverseOpenRoad,roadArcPlace
 import {fitRaceGate,SIGNAL_GREEN_TIMES,trafficSignalPhase} from '../race3d.js';
 import {DEFAULT_FLEET,configureTownPart,fitTownPart,houseGarage,refitTownParts,townLocal,townPlacementReason,townSolids,visitorParking} from '../town3d.js';
 import {advanceTownPreview,createTownTraffic,reachableTownDestinations,refreshTownPreview,resolveTownTrip,stepTownTraffic,townConnectionPreview,townRaceRank,townRoute} from '../town-traffic3d.js';
+import {createTownTrafficMap} from '../town-traffic-map3d.js';
 import {addTownStroke,townLots} from '../town-lots3d.js';
 
 const road=(id,x,z,a,b,y=0)=>({id,width:8,closed:false,points:[{x,z,y},{x:a,z:b,y}]});
@@ -17,6 +18,43 @@ const advance=(g,p,seconds,input={coast:true})=>{
  for(let i=0;i<Math.round(seconds/.025);i++)step3D(g,p,input,.025);
 };
 const places=(roads,kind,x,z,roadId)=>fitTownPart(configureTownPart(part('town'),kind),roads.filter(r=>r.id===roadId),{x,y:0,z});
+
+test('こうつう表示は通過を数え、駐車中の車や別の高さの道路を数えない',()=>{
+ const lower=road('ground',0,-40,0,40),upper=road('upper',0,-40,0,40,6);
+ const map=createTownTrafficMap([lower,upper]);
+ const moving={x:1,y:6,z:-6,heading:0,speed:5,phase:'out'};
+ const parked={...moving,y:0,phase:'parked'};
+ map.sample(0,[moving,parked]);
+ map.sample(1,[moving,parked]);
+ assert.equal(map.passages.length,0);
+ map.sample(2,[moving,{...moving,z:-4},parked]);
+ assert.ok(map.passages.length>0);
+ assert.ok(map.passages.every(({a,b,count})=>a.y===6&&b.y===6&&count===2));
+ map.sample(33,[]);
+ assert.equal(map.passages.length,0);
+});
+
+test('こうつう表示は同じ方向で待ち続ける車列だけを示し、孤立した建物に印を付ける',()=>{
+ const map=createTownTrafficMap([main,{...main,id:'high',points:main.points.map(p=>({...p,y:6}))}]);
+ const waiting={x:-13,y:0,z:0,heading:-Math.PI/2,speed:0,phase:'out'};
+ const follower={...waiting,x:-19};
+ const opposite={...waiting,x:-21,heading:Math.PI/2};
+ const elevated={...follower,y:6};
+ map.sample(0,[waiting,follower,opposite,elevated]);
+ map.sample(1,[waiting,follower,opposite,elevated]);
+ assert.equal(map.queues.length,0);
+ map.sample(2.1,[waiting,follower,opposite,elevated]);
+ assert.ok(map.queues.length>0);
+ assert.ok(map.queues.every(({a,b})=>a.y===0&&b.y===0));
+ map.sample(2.5,[waiting,opposite,elevated]);
+ assert.equal(map.queues.length,0);
+ const connected=places([main],'house',-10,6,main.id);
+ const unconnected=configureTownPart(part('town'),'shop');
+ const invalid={...connected,id:'old',townAnchor:{...connected.townAnchor,y:9}};
+ const marking=configureTownPart(part('town'),'crosswalk');
+ map.setPlaces([connected,unconnected,invalid,marking]);
+ assert.deepEqual(map.marks,[unconnected,invalid]);
+});
 
 test('なぞった側だけに道路向きの家が並び、建物がある区画は次の操作で空きにならない',()=>{
  const p=fresh3D('car');p.roads=[{...main,sidewalk:'both'},branch];

@@ -51,8 +51,9 @@ import {createToolsUI} from './tools3d.js?v=20261201k';
 import * as T from './vendor/three.module.min.js';
 import {enemyWeapon,PARTS,BEHAVIORS,clamp,part,fresh3D,validate3D,create3D,step3D,solids,conditionMet,nearbyChair} from './engine3d.js?v=20261207j';
 import {TOWN_PARTS,addTownStroke,configureTownPart,fitTownPart,isTownLotKind,refitTownParts,townLots,townPlacementReason,townRoadEntrances} from './town3d.js?v=20261201d';
-import {createTownView,makeTownModel} from './town-model3d.js?v=20261204a';
+import {createTownView,makeTownModel} from './town-model3d.js?v=20261207l';
 import {advanceTownPreview,refreshTownPreview,townRaceRank} from './town-traffic3d.js?v=20261204b';
+import {createTownTrafficMap} from './town-traffic-map3d.js?v=20261207l';
 import {installTownUI,renderRivalSettings} from './town-ui3d.js?v=20261204b';
 import {createWorkshop,confirmReplace} from './workshop3d.js?v=20261207j';
 document.querySelectorAll('.setting-choices').forEach(enhanceChoiceControl);
@@ -80,6 +81,7 @@ const carControls=carTemplate?createCarControls({
 let carCameraReturning=false;
 let townObserving=false,followedTownCar=null;
 let townPreview=null,townRate=0,townPreviewKey=null,townPreviewDirty=true;
+let townTrafficMapEnabled=true;
 let driftHeld=false;
 const driftButton=$('#car-drift3');
 const resetDrift=carTemplate?bindHeldButton(driftButton,()=>{driftHeld=true;},()=>{driftHeld=false;}):()=>{};
@@ -1197,6 +1199,7 @@ function syncTownWatch(){
  $('#town-watch3').classList.toggle('active',townObserving);
  const controls=$('#town-watch-controls3'),timeTools=$('#town-time3');
  controls.hidden=!townObserving;
+ syncTownTrafficMap();
  $('#town-watch-info3').hidden=!townObserving&&!(mode==='edit'&&townPreview);
  timeTools.hidden=!carTemplate||mode==='play'&&!townObserving;
  if(townObserving){
@@ -1207,6 +1210,13 @@ function syncTownWatch(){
   button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));
  }
  spawnMark.visible=!townObserving;
+}
+function syncTownTrafficMap(){
+ const visible=townObserving&&townTrafficMapEnabled;
+ $('#town-traffic-map3').setAttribute('aria-pressed',String(visible));
+ $('#town-traffic-legend3').hidden=!visible;
+ townView?.setTrafficMapVisible(visible);
+ if(visible&&townPreview?.trafficMap)townView.showTrafficMap(townPreview.trafficMap);
 }
 function startTownPreview(){
  followTownCar(null);
@@ -1240,6 +1250,9 @@ if(carTemplate){
   setMode('play',{observe:true});
  };
  $('#town-signal-open3').onclick=$('#town-watch-signal3').onclick=openSignals;
+ $('#town-traffic-map3').onclick=()=>{
+  townTrafficMapEnabled=!townTrafficMapEnabled;syncTownTrafficMap();
+ };
  bindGameAction($('#town-watch-unfollow3'),()=>followTownCar(null));
  for(const button of document.querySelectorAll('[data-town-rate]'))button.onclick=()=>setTownRate(Number(button.dataset.townRate));
  syncTownWatch();
@@ -1256,6 +1269,7 @@ function townCarAt(event){
 }
 function updateTownPreview(dt){
  if(!townPreview)return;
+ let mapChanged=false;
  if(townPreviewDirty){
   townPreviewDirty=false;
   const parts=project.objects.filter(part=>part.type==='town');
@@ -1263,6 +1277,12 @@ function updateTownPreview(dt){
   if(key!==townPreviewKey){
    refreshTownPreview(townPreview,{...project,objects:parts});
    townPreviewKey=key;
+   const roadsKey=JSON.stringify(project.roads??[]);
+   if(roadsKey!==townPreview.trafficRoadsKey){
+    townPreview.trafficMap=createTownTrafficMap(project.roads);
+    townPreview.trafficRoadsKey=roadsKey;
+   }
+   townPreview.trafficMap.setPlaces(parts);mapChanged=true;
    if(followedTownCar&&!townPreview.town.cars.includes(followedTownCar))followTownCar(null);
   }
   townPreview.signalGreen=project.signalGreen;
@@ -1270,6 +1290,9 @@ function updateTownPreview(dt){
  const {cars}=townPreview.town;
  const before=followedTownCar&&{x:followedTownCar.x,y:followedTownCar.y,z:followedTownCar.z};
  if(!$('#town-signal-dialog3').open)advanceTownPreview(townPreview,dt,townRate);
+ const map=townPreview.trafficMap;
+ const sampled=map.sample(townPreview.time,cars);
+ if(townObserving&&townTrafficMapEnabled&&(mapChanged||sampled))townView.showTrafficMap(map);
  if(before){
   editTarget.x+=followedTownCar.x-before.x;
   editTarget.y+=followedTownCar.y-before.y;

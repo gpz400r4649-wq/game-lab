@@ -604,6 +604,12 @@ aside>#group-tools3{padding:0;margin:0;border:0;background:transparent;border-ra
  #town-time3 button { padding-inline:5px; }
 }
 #town-watch-info3 { display:block; margin-top:5px; letter-spacing:0; }
+#town-traffic-map3[aria-pressed="true"] { color:#5636a0; background:#eee7ff; border-color:#bda5ed; }
+#town-traffic-legend3 { display:grid; gap:4px; padding:8px 10px; background:#f7faffed; border-radius:10px; color:#354760; font-size:11px; line-height:1.4; text-align:left; }
+#town-traffic-legend3 span { display:flex; align-items:center; gap:6px; padding:0; background:none; border-radius:0; letter-spacing:0; }
+#town-traffic-legend3 i { width:14px; height:5px; border-radius:2px; flex:none; background:#3cbde5; }
+#town-traffic-legend3 .traffic-queue3 { background:#ff9d38; }
+#town-traffic-legend3 .traffic-building3 { background:#9954e0; width:8px; height:8px; margin-inline:3px; transform:rotate(45deg); }
 #town-signal-dialog3 { padding:0; width:min(440px,calc(100% - 24px)); }
 .town-signal-content3 { padding:12px 16px 10px; }
 #town-signal-options3 { grid-template-columns:repeat(3,minmax(0,1fr)); }

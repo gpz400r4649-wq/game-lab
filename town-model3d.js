@@ -105,6 +105,16 @@ export function makeTownModel(part,preview){
 
 export function createTownView(scene){
  const cars=new T.Group(),route=new T.Group();
+ const traffic=new T.Group();traffic.name='town-traffic-map';traffic.visible=false;scene.add(traffic);
+ const trafficRoads=[0x3cbde5,0xff9d38].map(color=>{
+  const layer=new T.Mesh(new T.BufferGeometry(),new T.MeshBasicMaterial({
+   color,transparent:true,opacity:.83,depthWrite:false,side:T.DoubleSide
+  }));
+  layer.renderOrder=17;traffic.add(layer);return layer;
+ });
+ const trafficMarkers=new T.InstancedMesh(new T.OctahedronGeometry(1.15),new T.MeshBasicMaterial({color:0x9954e0}),MAX_PARTS);
+ trafficMarkers.count=0;traffic.add(trafficMarkers);
+ let trafficBuildings=null;
  const line=new T.Mesh(new T.BufferGeometry(),routePaint);line.renderOrder=20;route.add(line);scene.add(cars,route);route.visible=false;
  const connectedRoads=new T.Mesh(new T.BufferGeometry(),new T.MeshBasicMaterial({
   color:0x6ab9ff,opacity:.62,transparent:true,depthWrite:false,side:T.DoubleSide
@@ -137,6 +147,30 @@ export function createTownView(scene){
   return models[index];
  }
  return {
+  setTrafficMapVisible(visible){traffic.visible=visible;},
+  showTrafficMap(map){
+   for(const [layer,spans] of [[trafficRoads[0],map.passages],[trafficRoads[1],map.queues]]){
+    const positions=[];
+    for(const {a,b,widthA,widthB,count} of spans){
+     const scale=count===undefined?.77:Math.min(.66,.34+count*.065);
+     const edge=(point,width,side)=>[point.x+point.nx*width*scale*side,point.y+.15,point.z+point.nz*width*scale*side];
+     const p=edge(a,widthA,1),q=edge(a,widthA,-1),r=edge(b,widthB,1),s=edge(b,widthB,-1);
+     positions.push(...p,...q,...r,...q,...s,...r);
+    }
+    layer.visible=positions.length>0;
+    layer.geometry.dispose();layer.geometry=new T.BufferGeometry();
+    layer.geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+   }
+   if(trafficBuildings===map.marks)return;
+   trafficBuildings=map.marks;
+   trafficMarkers.count=trafficBuildings.length;
+   const matrix=new T.Matrix4();
+   for(const [i,part] of trafficBuildings.entries()){
+    trafficMarkers.setMatrixAt(i,matrix.makeScale(1,1.2,1).setPosition(part.x,part.y+part.h+1.6,part.z));
+   }
+   trafficMarkers.instanceMatrix.needsUpdate=true;
+   trafficMarkers.computeBoundingSphere();
+  },
   lotSurface:lots,
   routeCandidateSurface:candidateMarkers,
   routeCandidateId(index){return routeCandidates[index]?.id;},
