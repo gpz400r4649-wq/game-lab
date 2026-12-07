@@ -1,12 +1,12 @@
 import {paintTerrain,sculptTerrain,legacyTerrainWater,terrainHasWater,terrainHeight} from './terrain3d.js?v=20261201f';
-import {createCarTemplate} from './car-templates3d.js?v=20261207c';
+import {createCarTemplate} from './car-templates3d.js?v=20261207d';
 import {createTerrainView} from './terrain-view3d.js?v=20261201f';
 import {createCarAudio} from './car-audio3d.js?v=20261119g';
 import {alignRoadEndpoints,courseStart,nearestRoad,roadTerrainConflicts} from './road3d.js?v=20261202a';
 import {createRoadView} from './road-model3d.js?v=20261204a';
 import {createRoadEditor} from './road-ui3d.js?v=20261203a';
-import {createCarPreview,createLapGateView,disposeCarModel,makeCarModel,makeDriverView,updateCarModel,updateDriverView,makeRaceGateModel,updateRaceGateModel,updateRaceGateNumber,makeTrafficSignal,updateTrafficSignal} from './race-model3d.js?v=20261207c';
-import {CAR_BODY_REFERENCES,CAR_BODY_STYLES,CAR_PAINTS,CAR_TIRE_SIZES,CAR_TIRE_STYLES,CAR_SPOKE_WIDTHS,CAR_TUNING,DEFAULT_CAR_APPEARANCE,DEFAULT_CAR_TUNING,DEFAULT_SIGNAL_GREEN,SIGNAL_GREEN_TIMES,carDimensions,carSpokeLayout,carTireAppearance,carTurnRadius,isTrackedCarBody,usesTankWheels,RACE_LAP_OPTIONS,fitRaceGate,orderedRaceGates,turnRaceGate,updateRoadGateWidths} from './race3d.js?v=20261207c';
+import {createCarPreview,createLapGateView,disposeCarModel,makeCarModel,makeDriverView,updateCarModel,updateDriverView,makeRaceGateModel,updateRaceGateModel,updateRaceGateNumber,makeTrafficSignal,updateTrafficSignal} from './race-model3d.js?v=20261207d';
+import {CAR_BODY_REFERENCES,CAR_BODY_STYLES,CAR_PAINTS,CAR_WHEEL_COLORS,CAR_TIRE_SIZES,CAR_TIRE_STYLES,CAR_SPOKE_WIDTHS,CAR_TUNING,DEFAULT_CAR_APPEARANCE,DEFAULT_CAR_TUNING,DEFAULT_SIGNAL_GREEN,SIGNAL_GREEN_TIMES,carDimensions,carSpokeLayout,carTireAppearance,carTurnRadius,isTrackedCarBody,usesTankWheels,RACE_LAP_OPTIONS,fitRaceGate,orderedRaceGates,turnRaceGate,updateRoadGateWidths} from './race3d.js?v=20261207d';
 import {assemblyCandidate,assemblyCopies,saveAssembly,temporarySpawn} from './assembly3d.js?v=20261201a';
 import {createSupplyUI,createSupplyView} from './supply-ui3d.js?v=20261201k';
 import {FURNITURE_PRESETS,configureFurniture,isFurniture} from './furniture3d.js?v=20261119d';
@@ -18,7 +18,7 @@ import {createPlayerRulesUI} from './player-rules-ui3d.js?v=20261201k';
 import {fencePresetKey,floorPresetKey,FLOOR_PRESETS,configureBuildingPart,FENCE_PRESETS,RAMP_PRESETS,ROOF_PRESETS} from './architecture3d.js?v=20261119o';
 import {makeHalfFloorGeometries,makeDiagonalWallGeometry,makeCornerRampGeometry,makeFenceModel,fenceGeometry,makeRoofSlopeGeometry,makeGableGeometry} from './architecture-model3d.js?v=20261119d';
 import {createChoiceControl,enhanceChoiceControl} from './choices3d.js?v=20261201k';
-import {groupSteps,groupCandidate,commitGroup,copyGroupNearby} from './group-edit3d.js?v=20261207c';
+import {groupSteps,groupCandidate,commitGroup,copyGroupNearby} from './group-edit3d.js?v=20261207d';
 import {initializeCharacterDefaults,synchronizeCharacterDefaults,inheritNewCharacter} from './character-defaults3d.js?v=20261119d';
 import {nearbyActor,trade,companionsAt} from './actor3d.js?v=20261119d';
 import {giveAllyGun,giftableGun,recruitTarget,allyAttackDistance} from './ally3d.js?v=20261119d';
@@ -49,12 +49,12 @@ import {LIMITS,DESTRUCTIBLE_TYPES} from './weapons3d.js?v=20261119d';
 import {rotatePiece,BUILD_TYPES,placement,GRID_PARTS,snapEditorPiece,topAt,editorPlacementReason,editorPlacementBlocker,blockPlacement} from './building3d.js?v=20261127o';
 import {createToolsUI} from './tools3d.js?v=20261201k';
 import * as T from './vendor/three.module.min.js';
-import {enemyWeapon,PARTS,BEHAVIORS,clamp,part,fresh3D,validate3D,create3D,step3D,solids,conditionMet,nearbyChair} from './engine3d.js?v=20261207c';
+import {enemyWeapon,PARTS,BEHAVIORS,clamp,part,fresh3D,validate3D,create3D,step3D,solids,conditionMet,nearbyChair} from './engine3d.js?v=20261207d';
 import {TOWN_PARTS,addTownStroke,configureTownPart,fitTownPart,isTownLotKind,refitTownParts,townLots,townPlacementReason,townRoadEntrances} from './town3d.js?v=20261201d';
 import {createTownView,makeTownModel} from './town-model3d.js?v=20261204a';
 import {advanceTownPreview,refreshTownPreview,townRaceRank} from './town-traffic3d.js?v=20261204b';
 import {installTownUI,renderRivalSettings} from './town-ui3d.js?v=20261204b';
-import {createWorkshop,confirmReplace} from './workshop3d.js?v=20261207c';
+import {createWorkshop,confirmReplace} from './workshop3d.js?v=20261207d';
 document.querySelectorAll('.setting-choices').forEach(enhanceChoiceControl);
 const $=s=>document.querySelector(s),view=$('#viewport');
 const seatButton=$('#use-seat3');
@@ -345,14 +345,20 @@ if(carTemplate){
  tankRunningGear.add(new Option('タイヤ８りん','wheels'));
  tankRunningGear.onchange=()=>updateCarLook('tankRunningGear',tankRunningGear.value);
  const tireAxle=enhanceChoiceControl($('#car-tire-axle3'));
+ const wheelColors=$('#car-wheel-colors3');
  const tireControls={
   size:enhanceChoiceControl($('#car-tire-size3')),
   style:enhanceChoiceControl($('#car-tire-style3')),
-  spokeWidth:enhanceChoiceControl($('#car-spoke-width3'))
+  spokeWidth:enhanceChoiceControl($('#car-spoke-width3')),
+  wheelFaceColor:enhanceChoiceControl($('#car-wheel-face-color3')),
+  wheelRimColor:enhanceChoiceControl($('#car-wheel-rim-color3'))
  };
  for(const [value,label] of [['both','ぜんぶ'],['front','まえ'],['rear','うしろ']])tireAxle.add(new Option(label,value));
  tireAxle.value='both';tireAxle.onchange=syncAppearance;
- for(const [key,setting,options] of [['size','tireSize',CAR_TIRE_SIZES],['style','tireStyle',CAR_TIRE_STYLES],['spokeWidth','spokeWidth',CAR_SPOKE_WIDTHS]]){
+ for(const [key,setting,options] of [
+  ['size','tireSize',CAR_TIRE_SIZES],['style','tireStyle',CAR_TIRE_STYLES],['spokeWidth','spokeWidth',CAR_SPOKE_WIDTHS],
+  ['wheelFaceColor','wheelFaceColor',CAR_WHEEL_COLORS],['wheelRimColor','wheelRimColor',CAR_WHEEL_COLORS]
+ ]){
   const choice=tireControls[key];
   const suffix=setting[0].toUpperCase()+setting.slice(1);
   for(const [value,label] of Object.entries(options))choice.add(new Option(label,value));
@@ -408,10 +414,11 @@ if(carTemplate){
   for(const [key,control] of Object.entries(tireControls)){
    control.value=tireAxle.value==='front'?front[key]:tireAxle.value==='rear'?rear[key]:front[key]===rear[key]?front[key]:'';
   }
-  tireControls.spokeWidth.disabled=tireAxle.value==='front'?front.style==='track':
+  const tracksOnly=tireAxle.value==='front'?front.style==='track':
    tireAxle.value==='rear'?rear.style==='track':front.style==='track'&&rear.style==='track';
+  tireControls.spokeWidth.disabled=tireControls.wheelFaceColor.disabled=tireControls.wheelRimColor.disabled=tracksOnly;
   tireControls.style.options.find(button=>button.value==='track').hidden=isTank;
-  $('#car-tire-options3').hidden=isTrackedCarBody(look.body)&&!wheeledTank;
+  wheelColors.hidden=$('#car-tire-options3').hidden=isTrackedCarBody(look.body)&&!wheeledTank;
   const dimensions=carDimensions(look);
   sizeNote.hidden=!dimensions;
   if(dimensions)sizeNote.textContent=`ながさ ${dimensions.length} m ・ はば ${dimensions.width} m ・ たかさ ${dimensions.height} m`;

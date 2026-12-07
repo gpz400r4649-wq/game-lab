@@ -1,11 +1,18 @@
 import * as T from './vendor/three.module.min.js';
-import {CAR_WHEELBASE,DEFAULT_CAR_APPEARANCE,carDimensions,carSpokeLayout,carTireAppearance,isTankBody,isTrackedCarBody,usesTankWheels,raceGateWidth,raceGateHeading,trafficSignalPhase} from './race3d.js?v=20261207c';
+import {CAR_WHEELBASE,DEFAULT_CAR_APPEARANCE,DEFAULT_WHEEL_COLOR,carDimensions,carSpokeLayout,carTireAppearance,isTankBody,isTrackedCarBody,usesTankWheels,raceGateWidth,raceGateHeading,trafficSignalPhase} from './race3d.js?v=20261207d';
 
 const material=(color)=>new T.MeshStandardMaterial({color,roughness:.8});
 const paints=new Map(),trim=material(0x443b7d),glass=material(0x86d7de),tire=material(0x27364a),hub=material(0xaabbd2),lamp=material(0xffeeaa),tail=material(0x6c2638);
+const whitewallRubber=material(0xede6d4);
+const wheelColors=new Map([[DEFAULT_WHEEL_COLOR,hub]]);
+function wheelColor(color){
+ if(!wheelColors.has(color))wheelColors.set(color,material(color));
+ return wheelColors.get(color);
+}
 const brakeLamp=new T.MeshBasicMaterial({color:0xff3344,toneMapped:false});
 const gateFrame=material(0x7e83ad),gateReady=material(0x50d5bd),gatePassed=material(0x557978),gateAccent=material(0xf2f4fc);
 const unit=new T.BoxGeometry(),wheelShape=new T.CylinderGeometry(.36,.36,.2,16),hubShape=new T.CylinderGeometry(.16,.16,.025,12);
+const whitewallBand=new T.RingGeometry(.715,.932,48);
 const trackRollerRadius=.09,trackRollerShape=new T.CylinderGeometry(trackRollerRadius,trackRollerRadius,.14,12);
 const trackRollerHub=new T.CylinderGeometry(.066,.066,.025,10);
 const trackProfiles=new Map(),spokeFaces=new Map();
@@ -111,6 +118,11 @@ function spokeFace(width){
    for(let j=start;j<start+count;j++)position.setZ(index.getX(j),.009);
   }
  }
+ // Draw the rim separately, then the center cap and all spokes in one pass.
+ const rimIndexCount=geometry.groups[0].count;
+ geometry.clearGroups();
+ geometry.addGroup(0,rimIndexCount,0);
+ geometry.addGroup(rimIndexCount,geometry.index.count-rimIndexCount,1);
  spokeFaces.set(width,geometry);
  return geometry;
 }
@@ -119,8 +131,10 @@ function addCarWheel(model,side,x,z,front,radius=.36,width=.2){
  const options=model.userData.tires;
  const choice=options?.[front?'front':'rear'];
  if(choice){
-  const axleLimit=front?Math.abs(z):Math.max(Math.abs(z),options.lastRearAxle);
-  radius=Math.min(radius*(choice.size==='small'?.78:choice.size==='large'?1.2:1),options.length/2-axleLimit);
+  if(choice.size!=='regular'){
+   const axleLimit=front?Math.abs(z):Math.max(Math.abs(z),options.lastRearAxle);
+   radius=Math.min(radius*(choice.size==='small'?.78:1.2),options.length/2-axleLimit);
+  }
   width*=choice.style==='slick'?1.2:choice.style==='trail'?1.13:1;
  }
  const steering=new T.Group(),axle=new T.Group(),wheel=new T.Group();
@@ -137,15 +151,23 @@ function addCarWheel(model,side,x,z,front,radius=.36,width=.2){
   cap.position.y=side*(width/2+.013*scale);
   wheel.add(cap);
  }else{
+  const rim=wheelColor(choice?.wheelRimColor??DEFAULT_WHEEL_COLOR);
+  const center=wheelColor(choice?.wheelFaceColor??DEFAULT_WHEEL_COLOR);
   for(const outward of x===0?[-1,1]:[side]){
    const backing=new T.Mesh(hubShape,choice?.style==='slick'?trim:roadCarGrille);
    backing.scale.set(1.55*scale,.4*scale,1.55*scale);
    backing.position.y=outward*(width/2+.003*scale);
-   const face=new T.Mesh(spokeFace(choice?.spokeWidth??'regular'),hub);
+   const face=new T.Mesh(spokeFace(choice?.spokeWidth??'regular'),rim===center?rim:[rim,center]);
    face.scale.setScalar(radius);
    face.rotation.x=-outward*Math.PI/2;
    face.position.y=outward*(width/2+.012*scale);
    wheel.add(backing,face);
+   if(choice?.style==='whitewall'){
+    const band=new T.Mesh(whitewallBand,whitewallRubber);
+    band.scale.setScalar(radius);band.rotation.x=face.rotation.x;
+    band.position.y=outward*(width/2+.005*scale);
+    wheel.add(band);
+   }
   }
  }
  if(choice?.style==='trail')for(let i=0;i<10;i++){
@@ -950,7 +972,8 @@ function buildCarModel(appearance,rider){
  const dimensions=carDimensions(appearance);
  if(!tracked){
   const front=carTireAppearance(appearance,'front'),rear=carTireAppearance(appearance,'rear');
-  if([front,rear].some(tire=>tire.size!=='regular'||tire.style!=='street'||tire.spokeWidth!=='regular')){
+  if([front,rear].some(tire=>tire.size!=='regular'||tire.style!=='street'||tire.spokeWidth!=='regular'||
+    tire.wheelFaceColor!==DEFAULT_WHEEL_COLOR||tire.wheelRimColor!==DEFAULT_WHEEL_COLOR)){
    const lastRearAxle=style==='truck'&&dimensions?dimensions.wheelbase/2+.85:0;
    model.userData.tires={front,rear,length:dimensions?.length??2.54,lastRearAxle};
   }

@@ -407,14 +407,31 @@ test('ホイールのスポークの太さは前後別に保存でき、タイ�
  const front=wheels.find(wheel=>wheel.front),rear=wheels.find(wheel=>!wheel.front);
  assert.equal(front.radius,rear.radius);
  const standard=makeCarModel({...appearance,spokeWidth:'regular'}).userData.wheels.find(wheel=>wheel.front);
- // The mesh uses one face group per spoke, plus the rim and the center cap.
- assert.deepEqual([front,standard,rear].map(({wheel})=>wheel.children[2].geometry.groups.length-2),[12,8,5]);
+ const standardCount=standard.wheel.children[2].geometry.index.count;
+ // Each added spoke contributes two triangles to the shared center geometry.
+ assert.deepEqual([front,rear].map(({wheel})=>wheel.children[2].geometry.index.count-standardCount),[4*6,-3*6]);
  const fineAndWire={...appearance,spokeWidth:'fine',rearSpokeWidth:'wire'};
  const {wheels:updatedWheels}=makeCarModel(validate3D(JSON.parse(JSON.stringify({...base,carAppearance:fineAndWire}))).carAppearance).userData;
  const [fine,wire]=[true,false].map(front=>updatedWheels.find(wheel=>wheel.front===front).wheel.children[2].geometry);
- assert.deepEqual([fine.groups.length-2,wire.groups.length-2],[18,32]);
+ assert.deepEqual([fine.index.count-standardCount,wire.index.count-standardCount],[10*6,24*6]);
  assert.ok(wire.attributes.position.array.some((position,i)=>i%3===2&&position>0));
  assert.throws(()=>validate3D({...base,carAppearance:{...appearance,rearSpokeWidth:'invalid'}}),/くるまのみため/);
+});
+
+test('ホワイトリボンとリム・スポークの色を前後別に保存して描画する',()=>{
+ const project=fresh3D('car');
+ const look={body:'sport',size:'vehicle',paint:'#7563db',frontTireStyle:'whitewall',
+  wheelFaceColor:'#c9a25d',wheelRimColor:'#aabbd2',rearWheelFaceColor:'#303238',rearWheelRimColor:'#c52f3f'};
+ const saved=validate3D(JSON.parse(JSON.stringify({...project,carAppearance:look}))).carAppearance;
+ assert.deepEqual(saved,look);
+ const {wheels}=makeCarModel(saved).userData;
+ const front=wheels.find(wheel=>wheel.front),rear=wheels.find(wheel=>!wheel.front);
+ assert.deepEqual(front.wheel.children[2].material.map(m=>m.color.getHexString()),['aabbd2','c9a25d']);
+ assert.deepEqual(rear.wheel.children[2].material.map(m=>m.color.getHexString()),['c52f3f','303238']);
+ assert.deepEqual(front.wheel.children[2].geometry.groups.map(group=>group.materialIndex),[0,1]);
+ assert.ok(front.wheel.children.some(mesh=>mesh.geometry.type==='RingGeometry'));
+ assert.ok(rear.wheel.children.every(mesh=>mesh.geometry.type!=='RingGeometry'));
+ assert.throws(()=>validate3D({...project,carAppearance:{...look,wheelFaceColor:'invalid'}}),/くるまのみため/);
 });
 
 test('走っているときにドリフトを押して曲がると横すべりし、はなすとおさまる',()=>{

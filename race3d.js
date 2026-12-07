@@ -15,7 +15,11 @@ export const isTankBody=body=>body==='tank'||body==='tiger2';
 export const isTrackedCarBody=body=>body==='bulldozer'||isTankBody(body);
 export const usesTankWheels=appearance=>isTankBody(appearance.body)&&appearance.tankRunningGear==='wheels';
 export const CAR_TIRE_SIZES=Object.freeze({small:'ちいさい',regular:'ふつう',large:'おおきい'});
-export const CAR_TIRE_STYLES=Object.freeze({street:'ノーマル',slick:'レース',trail:'オフロード',track:'キャタピラ'});
+export const CAR_TIRE_STYLES=Object.freeze({street:'ノーマル',slick:'レース',trail:'オフロード',whitewall:'ホワイトリボン',track:'キャタピラ'});
+export const DEFAULT_WHEEL_COLOR='#aabbd2';
+export const CAR_WHEEL_COLORS=Object.freeze({
+ [DEFAULT_WHEEL_COLOR]:'シルバー','#303238':'くろ','#f3efe6':'しろ','#c9a25d':'ゴールド','#946649':'ブロンズ','#c52f3f':'あか'
+});
 export const CAR_SPOKE_WIDTHS=Object.freeze({wide:'ふとい',regular:'ふつう',thin:'ほそい',fine:'ごくぼそ',wire:'ワイヤー'});
 const SPOKE_PROFILES={
  wide:{count:5,root:.145,tip:.075},
@@ -39,7 +43,9 @@ export function carTireAppearance(appearance,axle){
  const style=appearance[axle+'TireStyle']??appearance.tireStyle??'street';
  return {size:appearance[axle+'TireSize']??appearance.tireSize??'regular',
   style:style==='track'&&usesTankWheels(appearance)?'trail':style,
-  spokeWidth:appearance[axle+'SpokeWidth']??appearance.spokeWidth??'regular'};
+  spokeWidth:appearance[axle+'SpokeWidth']??appearance.spokeWidth??'regular',
+  wheelFaceColor:appearance[axle+'WheelFaceColor']??appearance.wheelFaceColor??DEFAULT_WHEEL_COLOR,
+  wheelRimColor:appearance[axle+'WheelRimColor']??appearance.wheelRimColor??DEFAULT_WHEEL_COLOR};
 }
 const VEHICLE_DIMENSIONS={
  compact:{width:1.79,height:1.46,length:4.375,wheelbase:2.64},
@@ -69,6 +75,8 @@ export function validCarAppearance(appearance){
    typeof appearance[key]==='string'&&Object.hasOwn(CAR_TIRE_STYLES,appearance[key]))&&
   ['spokeWidth','frontSpokeWidth','rearSpokeWidth'].every(key=>appearance[key]===undefined||
    typeof appearance[key]==='string'&&Object.hasOwn(CAR_SPOKE_WIDTHS,appearance[key]))&&
+  ['wheelFaceColor','frontWheelFaceColor','rearWheelFaceColor','wheelRimColor','frontWheelRimColor','rearWheelRimColor'].every(key=>
+   appearance[key]===undefined||typeof appearance[key]==='string'&&Object.hasOwn(CAR_WHEEL_COLORS,appearance[key]))&&
   (appearance.size===undefined||appearance.size==='shared'||appearance.size==='vehicle');
 }
 export const CAR_TUNING=Object.freeze({
