@@ -653,8 +653,6 @@ aside>#group-tools3{padding:0;margin:0;border:0;background:transparent;border-ra
 .car-appearance-choices3 .setting-choices button { min-height:44px; padding-inline:5px; text-align:center; }
 #car-tank-options3 { margin-top:8px; }
 #car-compact-options3 { margin-top:8px; }
-#car-compact-roof-title3 { margin-top:8px; }
-#car-compact-roof3 { grid-template-columns:repeat(2,minmax(0,1fr)); }
 #car-tank-title3 { margin:0 0 4px; font-size:13px; line-height:1.45; }
 #car-tank-style3, #car-tank-running-gear3 { grid-template-columns:repeat(2,minmax(0,1fr)); }
 #car-tank-running-gear-title3 { margin-top:8px; }

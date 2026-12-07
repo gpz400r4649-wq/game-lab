@@ -6,7 +6,7 @@ import {alignRoadEndpoints,courseStart,nearestRoad,roadTerrainConflicts} from '.
 import {createRoadView} from './road-model3d.js?v=20261204a';
 import {createRoadEditor} from './road-ui3d.js?v=20261203a';
 import {createCarPreview,createLapGateView,disposeCarModel,makeCarModel,makeDriverView,updateCarModel,updateDriverView,makeRaceGateModel,updateRaceGateModel,updateRaceGateNumber,makeTrafficSignal,updateTrafficSignal} from './race-model3d.js?v=20261207j';
-import {CAR_BODY_REFERENCES,CAR_BODY_STYLES,COMPACT_REAR_STYLES,COMPACT_ROOF_STYLES,CAR_PAINTS,CAR_WHEEL_COLORS,WHEEL_RECESS_LEVELS,CAR_TIRE_SIZES,CAR_TIRE_STYLES,CAR_SPOKE_WIDTHS,CAR_TUNING,DEFAULT_CAR_APPEARANCE,DEFAULT_CAR_TUNING,DEFAULT_SIGNAL_GREEN,SIGNAL_GREEN_TIMES,carDimensions,carSpokeLayout,carTireAppearance,carTurnRadius,isTrackedCarBody,usesTankWheels,RACE_LAP_OPTIONS,fitRaceGate,orderedRaceGates,turnRaceGate,updateRoadGateWidths} from './race3d.js?v=20261207j';
+import {CAR_BODY_REFERENCES,CAR_BODY_STYLES,COMPACT_REAR_STYLES,CAR_PAINTS,CAR_WHEEL_COLORS,WHEEL_RECESS_LEVELS,CAR_TIRE_SIZES,CAR_TIRE_STYLES,CAR_SPOKE_WIDTHS,CAR_TUNING,DEFAULT_CAR_APPEARANCE,DEFAULT_CAR_TUNING,DEFAULT_SIGNAL_GREEN,SIGNAL_GREEN_TIMES,carDimensions,carSpokeLayout,carTireAppearance,carTurnRadius,isTrackedCarBody,usesTankWheels,RACE_LAP_OPTIONS,fitRaceGate,orderedRaceGates,turnRaceGate,updateRoadGateWidths} from './race3d.js?v=20261207j';
 import {assemblyCandidate,assemblyCopies,saveAssembly,temporarySpawn} from './assembly3d.js?v=20261201a';
 import {createSupplyUI,createSupplyView} from './supply-ui3d.js?v=20261201k';
 import {FURNITURE_PRESETS,configureFurniture,isFurniture} from './furniture3d.js?v=20261119d';
@@ -336,11 +336,9 @@ if(carTemplate){
  const drawCarPreview=createCarPreview(renderer,preview,()=>renderer.render(scene,camera));
  const lookControls={body:enhanceChoiceControl($('#car-body3')),paint:enhanceChoiceControl($('#car-paint3')),size:enhanceChoiceControl($('#car-size3'))};
  const compactOptions=$('#car-compact-options3');
- const compactRear=enhanceChoiceControl($('#car-compact-rear3')),compactRoof=enhanceChoiceControl($('#car-compact-roof3'));
+ const compactRear=enhanceChoiceControl($('#car-compact-rear3'));
  for(const [id,label] of Object.entries(COMPACT_REAR_STYLES))compactRear.add(new Option(label,id));
- for(const [id,label] of Object.entries(COMPACT_ROOF_STYLES))compactRoof.add(new Option(label,id));
  compactRear.onchange=()=>updateCarLook('compactRear',compactRear.value);
- compactRoof.onchange=()=>updateCarLook('compactRoof',compactRoof.value);
  const tankOptions=$('#car-tank-options3'),tankStyles=enhanceChoiceControl($('#car-tank-style3'));
  const tankLabels={tank:'シャーマン',tiger2:CAR_BODY_STYLES.tiger2};
  for(const [id,label] of Object.entries(tankLabels))tankStyles.add(new Option(label,id));
@@ -411,7 +409,7 @@ if(carTemplate){
   const look=project.carAppearance??DEFAULT_CAR_APPEARANCE;
   const compact=look.body==='compact';
   compactOptions.hidden=!compact;
-  compactRear.value=look.compactRear??'hatchback';compactRoof.value=look.compactRoof??'standard';
+  compactRear.value=look.compactRear??'hatchback';
   const isTank=Object.hasOwn(tankLabels,look.body);
   const wheeledTank=usesTankWheels(look);
   tankOptions.hidden=!isTank;
@@ -434,7 +432,7 @@ if(carTemplate){
   const dimensions=carDimensions(look);
   sizeNote.hidden=!dimensions;
   if(dimensions)sizeNote.textContent=`ながさ ${dimensions.length} m ・ はば ${dimensions.width} m ・ たかさ ${dimensions.height} m`;
-  const customCompact=compact&&(compactRear.value!=='hatchback'||compactRoof.value!=='standard');
+  const customCompact=compact&&(compactRear.value!=='hatchback'||look.compactRoof==='tall');
   const reference=customCompact?null:CAR_BODY_REFERENCES[look.body];
   referenceNote.hidden=look.size!=='vehicle'||!reference;
   referenceNote.textContent=reference?'モデルのさんこう　'+reference:'';
