@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {create3D,fresh3D,part,step3D,validate3D} from '../engine3d.js';
 import {CAR_BODY_STYLES,CAR_TUNING,DEFAULT_CAR_TUNING,F1_TOP_SPEED_KMH,carDimensions,carMotion,carTurnRadius,fitRaceGate,isTrackedCarBody,moveRaceGate,raceGateHeading,raceGateWidth,updateRaceGates,updateRoadGateWidths} from '../race3d.js';
 import {createLapGateView,makeCarModel,makeRaceGateModel,updateCarModel} from '../race-model3d.js';
-import {Box3,Quaternion,Scene,Vector3} from '../vendor/three.module.min.js';
+import {Box3,Quaternion,Raycaster,Scene,Vector3} from '../vendor/three.module.min.js';
 
 function tick(game,project,seconds,input){
  for(let step=0;step<Math.round(seconds/.02);step++)step3D(game,project,input,.02);
@@ -384,6 +384,19 @@ test('走っているときにドリフトを押して曲がると横すべり�
  assert.ok(Math.abs(drift.heading)>Math.abs(ordinary.heading));
  for(let i=0;i<16;i++)carMotion(drift,{x:1,coast:true},true,.02);
  assert.equal(drift.drifting,false);assert.equal(drift.slip,0);
+});
+
+test('ティーガーⅡの履帯は前後の曲がりと横から見える上側が車体に隠れない',()=>{
+ const model=makeCarModel({body:'tiger2',paint:'#7563db',size:'vehicle'});
+ model.updateMatrixWorld(true);
+ for(const side of [-1,1]){
+  for(const end of [-1,1]){
+   const ray=new Raycaster(new Vector3(side*1.58,.83,end*5),new Vector3(0,0,-end));
+   assert.equal(ray.intersectObject(model,true)[0]?.object.geometry.type,'ExtrudeGeometry');
+  }
+  const ray=new Raycaster(new Vector3(side*3,1.214,0),new Vector3(-side,0,0));
+  assert.equal(ray.intersectObject(model,true)[0]?.object.geometry.type,'ExtrudeGeometry');
+ }
 });
 
 test('車種のおおきさは見た目と壁・柵の当たり判定に反映される',()=>{

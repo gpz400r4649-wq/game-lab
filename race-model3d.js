@@ -319,7 +319,7 @@ function addFullSizeTracks(model,body,style,{width,wheelbase}){
   }
   const frameX=side*(x-.08);
   box(model,roadCarGrille,frameX,outerRadius+.027,0,trackWidth*.75,outerRadius*1.56,2*axle+.27);
-  box(model,body,side*x,deckY+.02,0,trackWidth+.05,dozer?.20:.18,2*(axle+outerRadius)+.06);
+  if(!tiger)box(model,body,side*x,deckY+.02,0,trackWidth+.05,dozer?.20:.18,2*(axle+outerRadius)+.06);
   if(dozer){
    // The long track frame covers the upper part of the roller row.
    box(model,roadCarRoof,side*(x+.06),.55,0,trackWidth*.62,.24,2*axle+.15);
@@ -421,12 +421,13 @@ function makeTigerBody(model,body,dimensions){
  const {width:w,height:h,length,wheelbase}=dimensions,end=length/2,deck=1.62;
  addFullSizeTracks(model,body,'tiger2',dimensions);
  facetedShell(model,body,
-  tigerOutline(-end,end,w*.425,w*.478,.74,w*.046),
+  // Keep the lower hull inside the tracks, including where the belts curve back at each end.
+  tigerOutline(-end,end,w*.281,w*.292,.76,w*.046),
   tigerOutline(-end*.69,end*.955,w*.458,w*.459,deck,w*.047));
- // Broad side ledges join the angled hull to the tracks.
+ // Short fenders sit above the upper runs so the front and rear curves stay exposed.
  for(const side of [-1,1]){
-  box(model,body,side*(w/2-.19),1.34,0,.38,.19,wheelbase+1.23);
-  box(model,roadCarRoof,side*(w/2-.12),1.24,-end+.56,.17,.18,.51);
+  box(model,body,side*(w/2-.19),1.425,0,.38,.11,wheelbase+.38);
+  box(model,roadCarRoof,side*(w/2-.21),1.524,-wheelbase/2-.048,.16,.09,.235);
   model.userData.brakeLights.push(box(model,tail,side*w*.32,1.06,end-.035,.16,.089,.07));
  }
  addTigerTurret(model,body,w,h,length,deck);
