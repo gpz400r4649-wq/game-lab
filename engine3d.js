@@ -1,32 +1,32 @@
-import {createRoadNetwork} from './road-network3d.js?v=20261207r';
+import {createRoadNetwork} from './road-network3d.js?v=20261207s';
 import {terrainHasWater,terrainHeight,validTerrain,WATER_LEVEL} from './terrain3d.js?v=20261201f';
-import {courseStart,createRoadBarrierQuery,createRoadSurfaceQuery,ROAD_DECK_DEPTH,validRoads} from './road3d.js?v=20261207r';
-import {carDimensions,carMotion,createCarRun,raceEndpoint,raceGateHeading,RACE_ENDPOINT_LABELS,DEFAULT_SIGNAL_GREEN,RACE_LAP_OPTIONS,SIGNAL_GREEN_TIMES,updateRaceGates,upgradeCarTuning,validCarAppearance,validCarTuning,validGateFit} from './race3d.js?v=20261207r';
-import {configureTownPart,upgradeTownDriveway,validTownPart,townSolids,townRoadEntrances,validRivals} from './town3d.js?v=20261207r';
-import {createRaceGrid,createTownTraffic,launchRace,stepRaceRivals,stepTownTraffic} from './town-traffic3d.js?v=20261207r';
-import {validAssemblies} from './assembly3d.js?v=20261207r';
-import {validSupplyFlight,createSupplyFlight,updateSupplyFlight} from './supply3d.js?v=20261207r';
+import {courseStart,createRoadBarrierQuery,createRoadSurfaceQuery,ROAD_DECK_DEPTH,validRoads} from './road3d.js?v=20261207s';
+import {carDimensions,carMotion,createCarRun,raceEndpoint,raceGateHeading,RACE_ENDPOINT_LABELS,DEFAULT_SIGNAL_GREEN,RACE_LAP_OPTIONS,SIGNAL_GREEN_TIMES,updateRaceGates,upgradeCarTuning,validCarAppearance,validCarTuning,validGateFit} from './race3d.js?v=20261207s';
+import {configureTownPart,upgradeTownDriveway,validTownPart,townSolids,townRoadEntrances,validRivals} from './town3d.js?v=20261207s';
+import {createRaceGrid,createTownTraffic,launchRace,stepRaceRivals,stepTownTraffic} from './town-traffic3d.js?v=20261207s';
+import {validAssemblies} from './assembly3d.js?v=20261207s';
+import {validSupplyFlight,createSupplyFlight,updateSupplyFlight} from './supply3d.js?v=20261207s';
 import {isFurniture,validFurniture,furnitureSolids} from './furniture3d.js?v=20261119d';
 import {FALL_DEFAULTS,validFallDamage,updatePlayerFall,resetPlayerFall} from './fall-damage3d.js?v=20261119d';
 import {validArchitecture,fenceSolids,isDiagonal,diagonalContains,diagonalInterval} from './architecture3d.js?v=20261119o';
-import {initializeCharacterDefaults,synchronizeCharacterDefaults,sharedKeys} from './character-defaults3d.js?v=20261207r';
-import {companionsAt,updatePlates,validCharacterSettings} from './actor3d.js?v=20261207r';
-import {stepAllies} from './ally3d.js?v=20261207r';
-import {validEnemyLoot} from './enemy-loot3d.js?v=20261207r';
+import {initializeCharacterDefaults,synchronizeCharacterDefaults,sharedKeys} from './character-defaults3d.js?v=20261207s';
+import {companionsAt,updatePlates,validCharacterSettings} from './actor3d.js?v=20261207s';
+import {stepAllies} from './ally3d.js?v=20261207s';
+import {validEnemyLoot} from './enemy-loot3d.js?v=20261207s';
 import {validPatrolRoute,validWaypoints} from './patrol-route3d.js?v=20261119d';
-import {validLibrary} from './assets3d.js?v=20261207r';
-import {moveEnemy,canEnemyEnter,validEnemyMovement} from './enemy-ai3d.js?v=20261207r';
-import {worldMoveRange,validMoveRange,validAttackRange,inAttackRange,enemyYaw,defaultEnemyRanges} from './enemy-range3d.js?v=20261207r';
+import {validLibrary} from './assets3d.js?v=20261207s';
+import {moveEnemy,canEnemyEnter,validEnemyMovement} from './enemy-ai3d.js?v=20261207s';
+import {worldMoveRange,validMoveRange,validAttackRange,inAttackRange,enemyYaw,defaultEnemyRanges} from './enemy-range3d.js?v=20261207s';
 import {enemyGunMuzzle,playerGunMuzzle,finitePoint} from './muzzle3d.js?v=20261119d';
 import {doorSolids,doorCanOpen,doorInteraction,prepareDoorPanels,setDoorPanelOpen,doorFrameSolids,validDoor,nearbyDoor,doorwayOccupied,animateDoors} from './doors3d.js?v=20261119d';
 import {nearbyObjects} from './spatial3d.js?v=20261119d';
 import {MAX_PARTS,MAX_BUILD_Y,MAX_CAR_ELEVATION,partHeightLimit} from './limits3d.js?v=20261207q';
 import {worldSize,worldHalf,coordinateLimit,WORLD_SIZES} from './world3d.js?v=20261119d';
-import {settleLoot} from './loot3d.js?v=20261207r';
-import {validEvents,actionsFor,fireEvents} from './events3d.js?v=20261207r';
+import {settleLoot} from './loot3d.js?v=20261207s';
+import {validEvents,actionsFor,fireEvents} from './events3d.js?v=20261207s';
 import {upgradeTool,safeShot,DESTRUCTIBLE_TYPES,LIMITS} from './weapons3d.js?v=20261119d';
-import {shootVolley,updateCombat,resolveShotOrigin} from './combat3d.js?v=20261207r';
-import {BUILD_TYPES,constructionPart,topAt,bottomAt,defaultLoadout,validTool,placeStructure,giveBlock,placeBlock} from './building3d.js?v=20261207r';
+import {shootVolley,updateCombat,resolveShotOrigin} from './combat3d.js?v=20261207s';
+import {BUILD_TYPES,constructionPart,topAt,bottomAt,defaultLoadout,validTool,placeStructure,giveBlock,placeBlock} from './building3d.js?v=20261207s';
 export const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 export const ENEMY_SCALES=Array.from({length:19},(_,i)=>1+i/2);
 export const PARTS={town:'まちのパーツ',trafficSignal:'しんごうき',raceGate:'ゲート',actor:'役者キャラクター',plate:'床スイッチ',ally:'味方ロボット',weapon:'銃アイテム',ramp:'スロープ',wall:'壁',floor:'床',roof:'屋根',box:'ブロック',platform:'足場',ladder:'はしご',moving:'動く足場',bounce:'ジャンプ台',enemy:'敵ロボット',star:'星',key:'カギ',door:'ドア',heal:'回復',checkpoint:'セーブポイント',hazard:'ダメージ床',goal:'ゴール'};
@@ -342,10 +342,11 @@ function carGroundSlope(player,objects,landHeight){
 // Convert the former shooting behavior without changing saved movement or range.
 export function upgradeEnemy(o){if(o.type!=='enemy')return o;if(o.moveRange)o.moveRange=worldMoveRange(o.moveRange,o);const shot=o.program.find(b=>b.action==='shoot');o.attackEnabled??=!!shot;o.attackSpeed??=shot?.speed??3;o.program=o.program.filter(b=>b.action!=='shoot');return o;}
 export function enemyWeapon(o,catalog=[]){return catalog.find(t=>t.id===o.enemyWeaponId&&t.effect==='shoot')||null;}
-export function create3D(p,{testSpawn,observe=false}={}){synchronizeCharacterDefaults(p);const gate=!observe&&!testSpawn&&p.template==='car'&&raceEndpoint(p.objects,'start');const start=testSpawn||(gate?{x:gate.x,y:gate.y,z:gate.z,heading:raceGateHeading(gate)}:courseStart(p));const inventory=(p.loadout||[]).filter(t=>!t.pickupOnly).map(t=>t.id);const game={playerHitsAlly:p.playerHitsAlly===true,inventoryCounts:Object.fromEntries(inventory.map(id=>[id,1])),buildSelection:{},worldSize:worldSize(p),inventory,toolCatalog:structuredClone(p.loadout||[]),drops:[],blockInventory:[],blockEquipped:null,supply:createSupplyFlight(p),player:{...start,vy:0,grounded:true,hp:p.playerRules?.hp??5,maxHp:p.playerRules?.hp??5,walkSpeed:p.playerRules?.speed??5,jumpSpeed:p.playerRules?Math.sqrt(38*p.playerRules.jumpHeight):7,invincible:0},objects:structuredClone(p.objects).map(upgradeEnemy).map(o=>({...o,heading:(o.facing||0)*Math.PI/180,routeTravel:false,patrolNext:0,waypointIndex:0,waypointFrom:0,waypointDirection:1,waypointFinished:false,lootDropped:false,foundPlayer:false,vy:0,grounded:false,supportId:null,chaseGraceRemaining:0,navigation:null,roamTarget:null,previousRoamCell:null,roamStep:0,maxHp:o.hp,settings:o.settings||settingsFor(o.type),origin:{x:o.x,y:o.y,z:o.z},hidden:o.type==='enemy'&&o.startsHidden===true})),bullets:[],effects:[],hitInfo:null,buildings:[],recoilPitch:0,equipped:p.loadout?p.loadout.findIndex(t=>inventory.includes(t.id)):0,time:0,cooldown:0,score:0,stars:0,keys:0,checkpoint:null,message:'',messageId:0,state:'playing'};game.allies=game.objects.filter(o=>o.type==='ally');for(const ally of game.allies){ally.recruited=false;ally.following=false;ally.nextShot=0;}game.actors=game.objects.filter(o=>o.type==='actor');game.plates=game.objects.filter(o=>o.type==='plate');const controlled=new Set(game.plates.map(o=>o.doorId));game.plateDoors=game.objects.filter(o=>o.type==='door'&&controlled.has(o.id));for(const door of game.plateDoors)door.plateControlled=true;game.formation='line';
+export function create3D(p,{testSpawn,observe=false}={}){synchronizeCharacterDefaults(p);const gate=!observe&&!testSpawn&&p.template==='car'&&raceEndpoint(p.objects,p.raceLaps?'lap':'start');const start=testSpawn||(gate?{x:gate.x,y:gate.y,z:gate.z,heading:raceGateHeading(gate)}:courseStart(p));const inventory=(p.loadout||[]).filter(t=>!t.pickupOnly).map(t=>t.id);const game={playerHitsAlly:p.playerHitsAlly===true,inventoryCounts:Object.fromEntries(inventory.map(id=>[id,1])),buildSelection:{},worldSize:worldSize(p),inventory,toolCatalog:structuredClone(p.loadout||[]),drops:[],blockInventory:[],blockEquipped:null,supply:createSupplyFlight(p),player:{...start,vy:0,grounded:true,hp:p.playerRules?.hp??5,maxHp:p.playerRules?.hp??5,walkSpeed:p.playerRules?.speed??5,jumpSpeed:p.playerRules?Math.sqrt(38*p.playerRules.jumpHeight):7,invincible:0},objects:structuredClone(p.objects).map(upgradeEnemy).map(o=>({...o,heading:(o.facing||0)*Math.PI/180,routeTravel:false,patrolNext:0,waypointIndex:0,waypointFrom:0,waypointDirection:1,waypointFinished:false,lootDropped:false,foundPlayer:false,vy:0,grounded:false,supportId:null,chaseGraceRemaining:0,navigation:null,roamTarget:null,previousRoamCell:null,roamStep:0,maxHp:o.hp,settings:o.settings||settingsFor(o.type),origin:{x:o.x,y:o.y,z:o.z},hidden:o.type==='enemy'&&o.startsHidden===true})),bullets:[],effects:[],hitInfo:null,buildings:[],recoilPitch:0,equipped:p.loadout?p.loadout.findIndex(t=>inventory.includes(t.id)):0,time:0,cooldown:0,score:0,stars:0,keys:0,checkpoint:null,message:'',messageId:0,state:'playing'};game.allies=game.objects.filter(o=>o.type==='ally');for(const ally of game.allies){ally.recruited=false;ally.following=false;ally.nextShot=0;}game.actors=game.objects.filter(o=>o.type==='actor');game.plates=game.objects.filter(o=>o.type==='plate');const controlled=new Set(game.plates.map(o=>o.doorId));game.plateDoors=game.objects.filter(o=>o.type==='door'&&controlled.has(o.id));for(const door of game.plateDoors)door.plateControlled=true;game.formation='line';
  if(p.template==='car'){
   game.signalGreen=p.signalGreen??DEFAULT_SIGNAL_GREEN;
-  game.car=createCarRun(game.objects,start.heading,start,p.carTuning,p.raceLaps,p.roads);
+  const network=createRoadNetwork(p.roads);
+  game.car=createCarRun(game.objects,start.heading,start,p.carTuning,p.raceLaps,p.roads,network);
   const dimensions=game.car.dimensions=carDimensions(p.carAppearance);
   game.player.collisionRadius=dimensions?dimensions.width/2:.9;
   if(dimensions)game.player.collisionExtents=carCollisionExtents(dimensions,start.heading);
@@ -354,7 +355,6 @@ export function create3D(p,{testSpawn,observe=false}={}){synchronizeCharacterDef
    game.isWater=(x,z)=>terrainHasWater(p.terrain,p.water,x,z);
   }
   game.roadSurfaces=createRoadSurfaceQuery(p.roads,p);
-  const network=createRoadNetwork(p.roads);
   const entrances=[...townRoadEntrances(p.objects,p.roads),...network.barrierEntrances];
   game.roadBarrierContact=createRoadBarrierQuery(p.roads,p,entrances,dimensions);
   game.town=createTownTraffic(p,network);

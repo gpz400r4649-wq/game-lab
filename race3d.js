@@ -1,4 +1,4 @@
-import {courseStart,lapRoadMarkers,nearestRoad,ROAD_WIDTHS} from './road3d.js?v=20261207r';
+import {courseStart,lapRoadMarkers,nearestRoad,ROAD_WIDTHS} from './road3d.js?v=20261207s';
 
 export const F1_TOP_SPEED_KMH=360;
 export const CAR_WHEELBASE=1.64;
@@ -176,14 +176,17 @@ export function orderedRaceGates(objects){
  return objects.filter(part=>part.type==='raceGate').sort((a,b)=>(a.gateOrder||1)-(b.gateOrder||1));
 }
 
-export const RACE_ENDPOINT_LABELS=Object.freeze({start:'スタート',finish:'ゴール'});
+export const RACE_ENDPOINT_LABELS=Object.freeze({start:'スタート',finish:'ゴール',lap:'スタート／ゴール'});
 
 export function raceEndpoint(objects,role){
  return objects.find(part=>part.type==='raceGate'&&part.gateRole===role);
 }
 
 export function raceCourseGates(objects,lapCount){
- const ordered=orderedRaceGates(objects),start=raceEndpoint(ordered,'start'),finish=raceEndpoint(ordered,'finish');
+ const ordered=orderedRaceGates(objects).filter(gate=>gate.gateRole!=='lap');
+ const lap=lapCount&&raceEndpoint(objects,'lap');
+ if(lap)return [lap];
+ const start=raceEndpoint(ordered,'start'),finish=raceEndpoint(ordered,'finish');
  if(!start&&!finish)return ordered;
  if(lapCount)return start?[start,...ordered.filter(gate=>!gate.gateRole)]:ordered.filter(gate=>!gate.gateRole);
  return start&&finish?[start,finish]:[];
@@ -197,7 +200,7 @@ export function moveRaceGate(objects,gate,position){
  return index+1;
 }
 
-export function createCarRun(objects,heading=0,spawn,tuning=DEFAULT_CAR_TUNING,lapCount=0,roads=[]){
+export function createCarRun(objects,heading=0,spawn,tuning=DEFAULT_CAR_TUNING,lapCount=0,roads=[],network){
  const gates=raceCourseGates(objects,lapCount);
  const hasStart=!!raceEndpoint(objects,'start'),hasFinish=!!raceEndpoint(objects,'finish');
  const pointToPoint=!lapCount&&(hasStart||hasFinish);
@@ -207,11 +210,29 @@ export function createCarRun(objects,heading=0,spawn,tuning=DEFAULT_CAR_TUNING,l
   autoStart=orientWideGate({x:start.x,y:start.y,z:start.z,h:3,gateRoadId:road.id},nearestRoad([road],start)?.width??road.width,start.heading);
   gates.push(autoStart);
  }
- const first=gates[0],road=lapCount&&gates.length===1&&roads.find(item=>item.closed&&item.id===first.gateRoadId);
- const markers=road?lapRoadMarkers(road,first,raceGateHeading(first)).map(point=>
-  ({x:point.x,y:point.y||0,z:point.z,h:first.h,gateWidth:nearestRoad([road],point)?.width??road.width,gateYaw:point.heading})):[];
+ const first=gates[0],explicit=first?.gateRole==='lap';
+ const road=lapCount&&gates.length===1&&roads.find(item=>item.closed&&item.id===first.gateRoadId);
+ const circuitPath=explicit?lapCircuit(first,network).path:null;
+ const markers=circuitPath?circuitMarkers(circuitPath,roads,first):
+  !explicit&&road?lapRoadMarkers(road,first,raceGateHeading(first)).map(point=>
+   ({x:point.x,y:point.y||0,z:point.z,h:first.h,gateWidth:nearestRoad([road],point)?.width??road.width,gateYaw:point.heading})):[];
  return {tuning:{...DEFAULT_CAR_TUNING,...tuning},speed:0,actualSpeed:0,peakSpeed:0,heading,wheelAngle:0,steering:0,brakePressure:0,slip:0,drifting:false,gates,nextGate:pointToPoint&&gates.length?1:0,pointToPoint,hasStart,hasFinish,startsInFirst:!!(spawn&&gates[0]&&inGate(spawn,gates[0])),
-  laps:lapCount?{count:lapCount,completed:0,startedAt:null,lapStartedAt:null,finishedAt:null,best:null,last:null,autoStart,markers,nextMarker:0,direction:0}:null};
+  laps:lapCount?{count:lapCount,completed:0,startedAt:null,lapStartedAt:null,finishedAt:null,best:null,last:null,autoStart,markers,nextMarker:0,direction:0,explicit,circuitPath}:null};
+}
+
+export function lapCircuit(gate,network){
+ return gate?.gateRoadId&&network?network.circuit(gate,gate.gateRoadId,raceGateHeading(gate)):{path:null,openEnd:null};
+}
+
+function circuitMarkers(path,roads,gate){
+ const lengths=[0];
+ for(let i=1;i<path.length;i++)lengths.push(lengths[i-1]+Math.hypot(path[i].x-path[i-1].x,path[i].z-path[i-1].z));
+ return [.25,.5,.75].map(portion=>{
+  const at=lengths.at(-1)*portion,index=lengths.findIndex(length=>length>at);
+  const a=path[index-1],b=path[index],t=(at-lengths[index-1])/(lengths[index]-lengths[index-1]);
+  const point={x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t};
+  return {...point,h:gate.h,gateWidth:nearestRoad(roads,point,1.25)?.width??raceGateWidth(gate),gateYaw:Math.atan2(a.x-b.x,a.z-b.z)};
+ });
 }
 
 export function carMotion(car,input,grounded,dt,roadSurface=null){
@@ -266,6 +287,7 @@ function orientWideGate(gate,width,heading){
  return Object.assign(gate,{gateWidth:width,gateYaw:heading,rotation:0,w:width*cosine+GATE_DEPTH*sine,d:width*sine+GATE_DEPTH*cosine});
 }
 export function validGateFit(gate){
+ if(gate.lapReverse!==undefined&&(gate.gateRole!=='lap'||typeof gate.lapReverse!=='boolean'))return false;
  if(gate.gateRoadId!==undefined&&(typeof gate.gateRoadId!=='string'||!gate.gateRoadId||gate.gateRoadId.length>80||gate.gateWidth===undefined))return false;
  if(gate.gateWidth===undefined&&gate.gateYaw===undefined)return true;
  if(!ROAD_WIDTHS.includes(gate.gateWidth)||!Number.isFinite(gate.gateYaw)||Math.abs(gate.gateYaw)>Math.PI)return false;
@@ -277,7 +299,12 @@ export function fitRaceGate(gate,roads,point){
  const fit=nearestRoad(roads,{...point,y:point.y??gate.y},1.25);
  if(!fit){delete gate.gateRoadId;return gate;}
  Object.assign(gate,{x:fit.x,y:fit.y,z:fit.z,gateRoadId:fit.roadId});
- return orientWideGate(gate,fit.width,fit.heading);
+ return orientWideGate(gate,fit.width,gate.lapReverse?oppositeHeading(fit.heading):fit.heading);
+}
+const oppositeHeading=heading=>heading+(heading>0?-Math.PI:Math.PI);
+export function reverseLapGate(gate){
+ gate.lapReverse=!gate.lapReverse;
+ gate.gateYaw=oppositeHeading(raceGateHeading(gate));
 }
 export function updateRoadGateWidths(objects,previousRoads,nextRoads){
  const next=new Map(nextRoads.map(road=>[road.id,road]));
@@ -328,6 +355,7 @@ function crossedLapGate(before,after,gate,launch=false,direction=0){
 
 function updateLaps(game,before,notify,time){
  const {car}=game,laps=car.laps;
+ if(laps.explicit&&!laps.circuitPath)return;
  if(!car.gates.length)return;
  const marker=laps.markers[laps.nextMarker];
  if(laps.startedAt!==null&&marker){

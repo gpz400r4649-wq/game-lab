@@ -1,13 +1,54 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {create3D,fresh3D,part,step3D,validate3D} from '../engine3d.js';
-import {CAR_BODY_STYLES,COMPACT_TALL_ROOF_RISE,CAR_WHEEL_COLORS,CAR_TUNING,DEFAULT_CAR_TUNING,F1_TOP_SPEED_KMH,carDimensions,carMotion,carSpokeLayout,carTurnRadius,fitRaceGate,isTrackedCarBody,moveRaceGate,raceGateHeading,raceGateWidth,updateRaceGates,updateRoadGateWidths} from '../race3d.js';
+import {CAR_BODY_STYLES,COMPACT_TALL_ROOF_RISE,CAR_WHEEL_COLORS,CAR_TUNING,DEFAULT_CAR_TUNING,F1_TOP_SPEED_KMH,carDimensions,carMotion,carSpokeLayout,carTurnRadius,fitRaceGate,isTrackedCarBody,lapCircuit,moveRaceGate,raceGateHeading,raceGateWidth,reverseLapGate,updateRaceGates,updateRoadGateWidths} from '../race3d.js';
+import {createRoadNetwork} from '../road-network3d.js';
 import {createLapGateView,makeCarModel,makeDriverView,makeRaceGateModel,updateCarModel} from '../race-model3d.js';
 import {Box3,Quaternion,Raycaster,Scene,Vector3} from '../vendor/three.module.min.js';
 
 function tick(game,project,seconds,input){
  for(let step=0;step<Math.round(seconds/.02);step++)step3D(game,project,input,.02);
 }
+
+test('１つの周回ラインから別々につないだ道を一周でき、向きも変えられる',()=>{
+ const p=fresh3D('car');
+ p.raceLaps=2;
+ const corners=[{x:-20,z:20},{x:-20,z:-20},{x:20,z:-20},{x:20,z:20}];
+ p.roads=corners.map((a,i)=>({id:'side-'+i,width:8,closed:false,points:[a,corners[(i+1)%4]]}));
+ const gate=fitRaceGate({...part('raceGate'),gateRole:'lap'},p.roads,{x:-20,y:0,z:0});
+ p.objects=[gate];
+ const network=createRoadNetwork(p.roads);
+ const forward=lapCircuit(gate,network).path;
+ assert.ok(forward[1].z<0);
+ reverseLapGate(gate);
+ const reverse=lapCircuit(gate,network).path;
+ assert.ok(reverse[1].z>0);
+ const saved=validate3D(JSON.parse(JSON.stringify(p)));
+ const game=create3D(saved);
+ assert.equal(game.car.laps.markers.length,3);
+ assert.deepEqual(game.car.gates.map(g=>g.id),[gate.id]);
+ tick(game,saved,3.1,{});
+ assert.ok(game.race.startedAt!==null);
+ const cross=line=>{
+  const yaw=raceGateHeading(line),dx=2*Math.sin(yaw),dz=2*Math.cos(yaw);
+  Object.assign(game.player,{x:line.x-dx,y:line.y,z:line.z-dz});
+  updateRaceGates(game,{x:line.x+dx,y:line.y,z:line.z+dz},()=>{});
+ };
+ cross(gate);
+ assert.equal(game.car.laps.completed,0);
+ for(let i=1;i<=2;i++){
+  game.car.laps.markers.forEach(cross);cross(gate);
+  assert.equal(game.car.laps.completed,i);
+ }
+ assert.equal(game.state,'won');
+ p.roads.pop();
+ const incomplete=lapCircuit(gate,createRoadNetwork(p.roads));
+ assert.equal(incomplete.path,null);
+ assert.deepEqual(incomplete.openEnd,{x:-20,y:0,z:20});
+ const broken=create3D(p);
+ assert.equal(broken.race,null);
+ assert.equal(broken.car.laps.circuitPath,null);
+});
 
 test('一本道は置いた順に関係なくスタートから出発し、ゴールでおわる',()=>{
  const p=fresh3D('car');

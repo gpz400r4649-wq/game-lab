@@ -1,32 +1,32 @@
-import {moveRaceGate,orderedRaceGates,RACE_ENDPOINT_LABELS} from './race3d.js?v=20261207r';
+import {moveRaceGate,orderedRaceGates,RACE_ENDPOINT_LABELS} from './race3d.js?v=20261207s';
 import {FURNITURE_PRESETS,isFurniture,furnitureIcon} from './furniture3d.js?v=20261119d';
-import {prepareEnemyDropWeapon} from './enemy-loot3d.js?v=20261207r';
+import {prepareEnemyDropWeapon} from './enemy-loot3d.js?v=20261207s';
 import {fencePresetKey,floorPresetKey,FLOOR_PRESETS,RAMP_PRESETS,FENCE_PRESETS,ROOF_PRESETS,architectureIcon} from './architecture3d.js?v=20261119o';
-import {renderAllyRangePreview} from './ally-range-preview3d.js?v=20261207r';
+import {renderAllyRangePreview} from './ally-range-preview3d.js?v=20261207s';
 import {createChoiceControl} from './choices3d.js?v=20261201k';
-import {sharedDefaultsType,applyBlockDefaults,sharedKeys,synchronizeCharacterDefaults,useCharacterDefaults,inheritNewCharacter,writeCharacterDefaults} from './character-defaults3d.js?v=20261207r';
-import {copyEnemySettings,ENEMY_COPY_GROUPS} from './enemy-batch3d.js?v=20261207r';
-import {ACTOR_HATS} from './actor3d.js?v=20261207r';
-import {makeTool} from './building3d.js?v=20261207r';
-import {findDuplicatePosition} from './editor-drag3d.js?v=20261207r';
-import {chaseGraceSeconds} from './enemy-ai3d.js?v=20261207r';
-import {openWaypointEditor} from './waypoint-ui3d.js?v=20261207r';
-import {openPatrolEditor} from './patrol-ui3d.js?v=20261207r';
-import {enemyRoutineChoices,setEnemyRoutineChoice,lostChoiceLabels,routineFlow} from './enemy-behavior-presets3d.js?v=20261207r';
-import {renderBehaviorExamples} from './enemy-behavior-ui3d.js?v=20261207r';
-import {inGridRange,fitRoamingEnemy} from './enemy-range3d.js?v=20261207r';
-import {closeLiveRangeEditor,renderEnemyRange as renderEnemyRangeBase} from './enemy-range-ui3d.js?v=20261207r';
+import {sharedDefaultsType,applyBlockDefaults,sharedKeys,synchronizeCharacterDefaults,useCharacterDefaults,inheritNewCharacter,writeCharacterDefaults} from './character-defaults3d.js?v=20261207s';
+import {copyEnemySettings,ENEMY_COPY_GROUPS} from './enemy-batch3d.js?v=20261207s';
+import {ACTOR_HATS} from './actor3d.js?v=20261207s';
+import {makeTool} from './building3d.js?v=20261207s';
+import {findDuplicatePosition} from './editor-drag3d.js?v=20261207s';
+import {chaseGraceSeconds} from './enemy-ai3d.js?v=20261207s';
+import {openWaypointEditor} from './waypoint-ui3d.js?v=20261207s';
+import {openPatrolEditor} from './patrol-ui3d.js?v=20261207s';
+import {enemyRoutineChoices,setEnemyRoutineChoice,lostChoiceLabels,routineFlow} from './enemy-behavior-presets3d.js?v=20261207s';
+import {renderBehaviorExamples} from './enemy-behavior-ui3d.js?v=20261207s';
+import {inGridRange,fitRoamingEnemy} from './enemy-range3d.js?v=20261207s';
+import {closeLiveRangeEditor,renderEnemyRange as renderEnemyRangeBase} from './enemy-range-ui3d.js?v=20261207s';
 import {gunPreviewSVG} from './appearance3d.js?v=20261119d';
 import {DOOR_PRESETS,doorUsesGlass,doorCanOpen,isSlidingDoor,doorDimensions} from './doors3d.js?v=20261119d';
 import {MAX_PARTS,MAX_BUILD_Y} from './limits3d.js?v=20261119d';
 import {coordinateLimit} from './world3d.js?v=20261119d';
 import {setReadingText,applyReadings,kanaText} from './readings3d.js?v=20261201k';
-import {actionsFor} from './events3d.js?v=20261207r';
-import {renderEventEditor} from './event-editor3d.js?v=20261207r';
+import {actionsFor} from './events3d.js?v=20261207s';
+import {renderEventEditor} from './event-editor3d.js?v=20261207s';
 import {DESTRUCTIBLE_TYPES,LIMITS} from './weapons3d.js?v=20261119d';
-import {alignPiece,gridStep,editorPlacementReason} from './building3d.js?v=20261207r';
-import {part,ENEMY_SCALES,PARTS,WEAPON_PRESETS,CONDITION_NAMES,clamp} from './engine3d.js?v=20261207r';
-import {TOWN_PARTS} from './town3d.js?v=20261207r';
+import {alignPiece,gridStep,editorPlacementReason} from './building3d.js?v=20261207s';
+import {part,ENEMY_SCALES,PARTS,WEAPON_PRESETS,CONDITION_NAMES,clamp} from './engine3d.js?v=20261207s';
+import {TOWN_PARTS} from './town3d.js?v=20261207s';
 
 const ICONS={trafficSignal:'🚦',raceGate:'🏁',actor:'💬',plate:'▣',ally:'🛡',weapon:'🔫',select:'↖',ramp:'◩',wall:'▥',floor:'▱',roof:'⌂',box:'▧',platform:'▰',ladder:'🪜',moving:'↔',bounce:'⇧',enemy:'🤖',star:'✦',key:'⚿',door:'▣',heal:'♥',checkpoint:'⚑',hazard:'⚠',goal:'🏁',erase:'⌫'};
 const DESCRIPTIONS={trafficSignal:'90°まわして道に向けよう。たしかめると、あお・きいろ・あかに切りかわるよ。',raceGate:'数字が小さいゲートからじゅんばんにとおるよ。ぜんぶとおるとゴール！',actor:'名前とせりふを書こう。交換する品を置くとお店になるよ。',plate:'踏んでいる間、えらんだドアが開くよ。',ally:'近くで「ついてきて」と呼ぶと、一緒に戦うよ。',weapon:'地面に置いて、ふれると拾える銃。持ちもの・銃づくりで用意した銃をえらぼう。',ramp:'低いほうから歩くと、そのまま登れるスロープ。回して好きな向きにつなげよう。',wall:'家を囲う壁。向きを変えてつなげよう。',floor:'家の床と天井に使える板。壁の内側にぴったり合うよ。',roof:'壁の上にのせる三角屋根。向きを変えて家を仕上げよう。',
@@ -207,7 +207,7 @@ export function createWorkshop(api){
     const p=getProject(),o=p.objects.find(o=>o.id===getSelected());
     if(!o){sharedObject=null;return;}
     const title=document.createElement('h2');title.className='inspector-heading';setReadingText(title,`${ICONS[o.type]} ${FURNITURE_PRESETS[o.furnitureKind]||DOOR_PRESETS[o.doorVariant]?.name||(o.type==='floor'?FLOOR_PRESETS[floorPresetKey(o)]:null)||ROOF_PRESETS[o.wallGable]||ROOF_PRESETS[o.roofStyle==='slope'?'roofSlope':'']||FENCE_PRESETS[fencePresetKey(o)]||RAMP_PRESETS[o.rampStyle]||RACE_ENDPOINT_LABELS[o.gateRole]||PARTS[o.type]}`);
-    const description=document.createElement('p');description.className='component-description';setReadingText(description,isFurniture(o)?(o.furnitureKind==='chair'?'机のうしろに置くいす。90度ずつ回して向きを変えられるよ。':o.furnitureKind==='longTable'?'いすを３つ並べられる長い机。机の端を押すと、半マスずつそろってつながるよ。':'１人用の学習机。半マスずつそろい、横にも前後にもぴったりつながるよ。'):o.doorVariant==='frame'?'ドアの枠だけのパーツ。中央をそのまま通れるよ。':o.doorVariant==='windowFrame'?'窓の枠だけのパーツ。窓のあいた部分にはガラスがないよ。':o.doorVariant==='windowGlass'?'ガラスの入った窓。開け閉めしない窓だよ。':o.doorVariant==='windowSwing'?'左右に開く窓。近づいて「あける」を押そう。':doorUsesGlass(o)?'木のわくに大きなガラスを入れた戸。向こうの部屋が見えるよ。近づいて「あける」を押そう。':isSlidingDoor(o)?'近くの扉が、隣の扉に重なって開くよ。半マス分が通り道になるよ。１枚ずつ開け閉めできるよ。':o.type==='door'&&doorDimensions(o).single?'扉は半マスの幅。残りの半分は壁だよ。扉を左右どちらに置くかもえらべるよ。':o.floorHalf?'半マスの床。２枚を並べると１マスになるよ。90度回して向きを変えられるよ。':o.roofStyle==='slope'?'左右のななめ屋根を頂点で合わせよう。斜面の端を押すと、隣につながるよ。下は空いているので部屋に使えるよ。':o.wallGable?'ななめ屋根の端をふさぐ三角のかべ。左がひくい形と右がひくい形を合わせよう。':o.rampStyle?'角に合わせて回すスロープ。低いほうから登れるよ。':o.wallHalf==='halfVertical'&&o.wallStyle?'はばが半分のさく。２枚で１マスになり、90度回してL字にもつなげられるよ。':o.wallHalf==='halfVertical'?'幅が半分の壁。２枚を横に並べると壁１枚分になるよ。':o.wallHalf==='halfHorizontal'?'高さが半分の壁。２枚を上下に積むと壁１枚分になるよ。':o.wallStyle==='diagonal'?'１マスの角から反対の角へつながる、ななめの壁。90度回すと逆向きになるよ。':o.wallStyle?'柵のパーツ。半分の高さと、壁と同じ高さを選べるよ。':o.gateRole==='start'?'ここからレースがはじまるよ。':o.gateRole==='finish'?'ここをとおるとゴールだよ。':DESCRIPTIONS[o.type]);el.append(title,description);
+    const description=document.createElement('p');description.className='component-description';setReadingText(description,isFurniture(o)?(o.furnitureKind==='chair'?'机のうしろに置くいす。90度ずつ回して向きを変えられるよ。':o.furnitureKind==='longTable'?'いすを３つ並べられる長い机。机の端を押すと、半マスずつそろってつながるよ。':'１人用の学習机。半マスずつそろい、横にも前後にもぴったりつながるよ。'):o.doorVariant==='frame'?'ドアの枠だけのパーツ。中央をそのまま通れるよ。':o.doorVariant==='windowFrame'?'窓の枠だけのパーツ。窓のあいた部分にはガラスがないよ。':o.doorVariant==='windowGlass'?'ガラスの入った窓。開け閉めしない窓だよ。':o.doorVariant==='windowSwing'?'左右に開く窓。近づいて「あける」を押そう。':doorUsesGlass(o)?'木のわくに大きなガラスを入れた戸。向こうの部屋が見えるよ。近づいて「あける」を押そう。':isSlidingDoor(o)?'近くの扉が、隣の扉に重なって開くよ。半マス分が通り道になるよ。１枚ずつ開け閉めできるよ。':o.type==='door'&&doorDimensions(o).single?'扉は半マスの幅。残りの半分は壁だよ。扉を左右どちらに置くかもえらべるよ。':o.floorHalf?'半マスの床。２枚を並べると１マスになるよ。90度回して向きを変えられるよ。':o.roofStyle==='slope'?'左右のななめ屋根を頂点で合わせよう。斜面の端を押すと、隣につながるよ。下は空いているので部屋に使えるよ。':o.wallGable?'ななめ屋根の端をふさぐ三角のかべ。左がひくい形と右がひくい形を合わせよう。':o.rampStyle?'角に合わせて回すスロープ。低いほうから登れるよ。':o.wallHalf==='halfVertical'&&o.wallStyle?'はばが半分のさく。２枚で１マスになり、90度回してL字にもつなげられるよ。':o.wallHalf==='halfVertical'?'幅が半分の壁。２枚を横に並べると壁１枚分になるよ。':o.wallHalf==='halfHorizontal'?'高さが半分の壁。２枚を上下に積むと壁１枚分になるよ。':o.wallStyle==='diagonal'?'１マスの角から反対の角へつながる、ななめの壁。90度回すと逆向きになるよ。':o.wallStyle?'柵のパーツ。半分の高さと、壁と同じ高さを選べるよ。':o.gateRole==='start'?'ここからレースがはじまるよ。':o.gateRole==='finish'?'ここをとおるとゴールだよ。':o.gateRole==='lap'?'ここから はしって、ひとまわりしたら ここにもどるよ。':DESCRIPTIONS[o.type]);el.append(title,description);
     sharedObject=sharedKeys(o.type).length?o:null;
     const s=o.settings;
     if(o.type==='ladder')field(el,'はしごのたかさ',o.h,1.5,10,.5,n=>o.h=n);
@@ -441,7 +441,7 @@ export function createWorkshop(api){
     const project=getProject(),car=project.template==='car',variants=$('#city-variants3');
     if(car)renderTownParts();
     const rows=car?
-      [['#palette3',[]],['#palette-extra3',[]],['#city-parts3',[...(project.raceLaps?['raceGate']:['start','finish']),'floor','ramp','wall','box','platform','moving','bounce']]]:
+      [['#palette3',[]],['#palette-extra3',[]],['#city-parts3',[...(project.raceLaps?['lap']:['start','finish','lap']),'floor','ramp','wall','box','platform','moving','bounce']]]:
       [['#palette3',['wall','floor','roof','ramp','box','platform','ladder','moving','bounce','hazard','door']],['#palette-extra3',['enemy','ally','actor','weapon','star','key','heal','checkpoint','plate','goal']]];
     const shortNames={wall:'かべ・まど',floor:'ゆか',roof:'やね',ramp:'スロープ',box:'ブロック・かぐ',moving:'うごく',platform:'あしば',bounce:'ジャンプ',hazard:'ダメージ',enemy:'てき',ally:'みかた',actor:'やくしゃ',weapon:'じゅう',star:'ほし',key:'カギ',heal:'かいふく',checkpoint:'セーブ',plate:'スイッチ',goal:'ゴール'};
     for(const [selector,types]of rows){
@@ -451,7 +451,7 @@ export function createWorkshop(api){
         const label=RACE_ENDPOINT_LABELS[role]||PARTS[type],active=paletteType===type&&(type!=='raceGate'||(selected.preset||'')===role);
         const button=document.createElement('button'),icon=document.createElement('span'),name=document.createElement('span');
         button.className='part'+(active?' active':'');button.dataset.part=type;if(role)button.dataset.raceEndpoint=role;button.setAttribute('aria-label',type==='wall'?'かべ・まど・さく':type==='box'?'ブロック・つくえ・いす':label);button.setAttribute('aria-pressed',String(active));button.title=label;
-        icon.className='part-icon';icon.textContent=role==='start'?'▶':ICONS[type];icon.setAttribute('aria-hidden','true');name.className='part-caption';setReadingText(name,shortNames[type]||label);button.append(icon,name);
+        icon.className='part-icon';icon.textContent=role==='lap'?'↻':role==='start'?'▶':ICONS[type];icon.setAttribute('aria-hidden','true');name.className='part-caption';setReadingText(name,shortNames[type]||label);button.append(icon,name);
         button.onclick=()=>{
           if(type==='door')chooseDoor();
           else if(type==='weapon')chooseWeapon();

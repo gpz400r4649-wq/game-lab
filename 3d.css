@@ -610,7 +610,7 @@ aside>#group-tools3{padding:0;margin:0;border:0;background:transparent;border-ra
 #town-traffic-legend3 i { width:14px; height:5px; border-radius:2px; flex:none; background:#3cbde5; }
 #town-traffic-legend3 .traffic-queue3 { background:#ff9d38; }
 #town-traffic-legend3 .traffic-building3 { background:#9954e0; width:8px; height:8px; margin-inline:3px; transform:rotate(45deg); }
-#river-town-guide3 { max-width:230px; background:#fff8e5ef; color:#69532f; letter-spacing:0; line-height:1.5; }
+#river-town-guide3,#lap-guide3 { max-width:230px; background:#fff8e5ef; color:#69532f; letter-spacing:0; line-height:1.5; }
 .car-workshop #fire3 { background:#785ccc; }
 .car-workshop #fire3:active { background:#573ca6; }
 .car-workshop #block-open3 { grid-column:1/-1; }

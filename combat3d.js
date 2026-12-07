@@ -1,12 +1,12 @@
 import {isFurniture,furnitureSolids} from './furniture3d.js?v=20261119d';
 import {fenceSolids,isDiagonal,diagonalDistance} from './architecture3d.js?v=20261119d';
 import {doorSolids} from './doors3d.js?v=20261119d';
-import {dropEnemyLoot} from './enemy-loot3d.js?v=20261207r';
+import {dropEnemyLoot} from './enemy-loot3d.js?v=20261207s';
 import {MAX_BUILD_Y} from './limits3d.js?v=20261119d';
 import {nearbyObjects} from './spatial3d.js?v=20261119d';
 import {worldHalf} from './world3d.js?v=20261119d';
-import {fireDestructionEvents} from './events3d.js?v=20261207r';
-import {topAt,bottomAt} from './building3d.js?v=20261207r';
+import {fireDestructionEvents} from './events3d.js?v=20261207s';
+import {topAt,bottomAt} from './building3d.js?v=20261207s';
 import {LIMITS,safeShot,DESTRUCTIBLE_TYPES,impactEffects} from './weapons3d.js?v=20261119d';
 const solidType=o=>DESTRUCTIBLE_TYPES.has(o.type)||o.type==='door';
 const robot=o=>o.type==='enemy'||o.type==='ally';

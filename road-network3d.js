@@ -1,4 +1,4 @@
-import {roadSegmentStyle,savedRoadPath} from './road3d.js?v=20261207r';
+import {roadSegmentStyle,savedRoadPath} from './road3d.js?v=20261207s';
 
 const LEVEL_TOLERANCE=.28,CELL=16;
 const clamp=value=>Math.max(0,Math.min(1,value));
@@ -183,9 +183,9 @@ export function createRoadNetwork(roads=[]){
  }
  const direct=(start,end)=>start.s===end.s&&(Math.abs(start.t-end.t)<.000001||
   start.s.road.trafficDirection!==(start.t<end.t?'backward':'forward'));
- function routeBetween(start,end){
+ function routeBetween(start,end,blocked=null,onVisit=null){
   if(!start||!end)return null;
-  if(direct(start,end))return [start.point,end.point];
+  if(!blocked&&direct(start,end))return [start.point,end.point];
   const queue=[],costs=new Map(),previous=new Map(),targets=new Map(neighbors(end,false).map(({node,cost})=>[node,cost]));
   for(const entry of neighbors(start,true)){heapPush(queue,entry);costs.set(entry.node,entry.cost);}
   let best=null,bestCost=Infinity;
@@ -193,8 +193,10 @@ export function createRoadNetwork(roads=[]){
    const {node,cost}=heapPop(queue);
    if(cost>=bestCost)break;
    if(cost!==costs.get(node))continue;
+   onVisit?.(node);
    if(targets.has(node)&&cost+targets.get(node)<bestCost){best=node;bestCost=cost+targets.get(node);}
    for(const {to,distance} of node.edges){
+    if(blocked&&(node===blocked[0]&&to===blocked[1]||node===blocked[1]&&to===blocked[0]))continue;
     const next=cost+distance;
     if(next>=(costs.get(to)??Infinity))continue;
     costs.set(to,next);previous.set(to,node);heapPush(queue,{node:to,cost:next});
@@ -205,6 +207,26 @@ export function createRoadNetwork(roads=[]){
   for(let cursor=best;cursor;cursor=previous.get(cursor))route.push(coordinate(cursor));
   route.push(start.point);route.reverse();
   return route.filter((p,i)=>!i||dist(p,route[i-1])>.00001);
+ }
+ function circuit(point,roadId,heading){
+  const start=anchor(point,roadId,1);
+  if(!start)return {path:null,openEnd:null};
+  const {s,t}=start;
+  const index=Math.max(1,s.cuts.findIndex(cut=>cut.t>=t));
+  const left=s.cuts[index-1],right=s.cuts[index];
+  const forward=-s.dx*Math.sin(heading)-s.dz*Math.cos(heading)>=0;
+  const [ahead,behind,direction]=forward?[right,left,'backward']:[left,right,'forward'];
+  if(s.road.trafficDirection===direction)return {path:null,openEnd:null};
+  let openEnd=null;
+  const endpoint=cut=>({s,t:cut.t,point:coordinate(cut.node)});
+  const bridge=[left.node,right.node];
+  const route=routeBetween(endpoint(ahead),endpoint(behind),bridge,node=>{
+   if(!openEnd&&node.arms.length===1&&node.edges.length<=1&&node!==ahead.node&&node!==behind.node)openEnd=coordinate(node);
+  });
+  const path=route&&[start.point,...route,start.point].filter((p,i,points)=>!i||dist(p,points[i-1])>.00001);
+  if(!path||path.reduce((length,p,i)=>length+(i?dist(p,path[i-1]):0),0)<12)
+   return {path:null,openEnd:openEnd||coordinate(ahead.node)};
+  return {path,openEnd:null};
  }
  function connectedFrom(from,{fromRoad,range=10,minGap=0}={}){
    const start=anchor(from,fromRoad,range);
@@ -228,7 +250,7 @@ export function createRoadNetwork(roads=[]){
    }))};
  }
  return {
-  signals,junctions,priorityJunctions,barrierEntrances,connectedFrom,
+  signals,junctions,priorityJunctions,barrierEntrances,connectedFrom,circuit,
   route(from,to,{fromRoad,toRoad,range=10}={}){
    return routeBetween(anchor(from,fromRoad,range),anchor(to,toRoad,range));
   },

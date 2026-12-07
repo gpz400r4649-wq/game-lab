@@ -1,7 +1,7 @@
-import {createRoadNetwork} from './road-network3d.js?v=20261207r';
-import {courseStart,nearestRoad,savedRoadPath} from './road3d.js?v=20261207r';
-import {raceCourseGates,raceGateHeading,raceGateWidth,trafficSignalPhase} from './race3d.js?v=20261207r';
-import {AUTO_TOWN_DESTINATION,MAX_TOWN_CARS,TOWN_PARTS,townDrivewayProfile,townFleetSettings,townLocal,townParkingCapacity,visitorParking} from './town3d.js?v=20261207r';
+import {createRoadNetwork} from './road-network3d.js?v=20261207s';
+import {courseStart,nearestRoad,savedRoadPath} from './road3d.js?v=20261207s';
+import {lapCircuit,raceCourseGates,raceGateHeading,raceGateWidth,trafficSignalPhase} from './race3d.js?v=20261207s';
+import {AUTO_TOWN_DESTINATION,MAX_TOWN_CARS,TOWN_PARTS,townDrivewayProfile,townFleetSettings,townLocal,townParkingCapacity,visitorParking} from './town3d.js?v=20261207s';
 
 const gap=(a,b)=>Math.hypot(b.x-a.x,b.z-a.z);
 const near=(a,b)=>gap(a,b)<.01&&Math.abs(a.y-b.y)<.04;
@@ -96,6 +96,7 @@ export function resolveTownTrip(network,source,places){
 
 export function raceRoute(project,network=createRoadNetwork(project.roads)){
  const roads=project.roads||[],gates=raceCourseGates(project.objects,project.raceLaps);
+ if(gates[0]?.gateRole==='lap')return lapCircuit(gates[0],network).path;
  const loop=project.raceLaps&&(gates[0]?roads.find(road=>road.closed&&gates.every(gate=>gate.gateRoadId===road.id)):
   roads[0]?.closed&&roads[0]);
  if(loop){
@@ -205,7 +206,7 @@ function projectRaceDistance(path,point,from=0,to=path.length){
 
 export function createRaceGrid(project,network,car){
  if(!car.gates[0]||!car.laps&&car.gates.length<2)return null;
- const path=pathInfo(raceRoute(project,network));
+ const path=pathInfo(car.laps?.explicit?car.laps.circuitPath:raceRoute(project,network));
  if(!path||path.length<1)return null;
  const first=car.gates[0],entrants=project.rivals??[];
  const splitGates=car.laps?.markers.length?car.laps.markers:car.gates.slice(1);

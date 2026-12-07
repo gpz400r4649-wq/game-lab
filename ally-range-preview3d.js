@@ -1,4 +1,4 @@
-import {allyAttackDistance} from './ally3d.js?v=20261207r';
+import {allyAttackDistance} from './ally3d.js?v=20261207s';
 import {setReadingText} from './readings3d.js?v=20261201k';
 
 export function renderAllyRangePreview(parent,ally,catalog){
