@@ -4,7 +4,7 @@ export const F1_TOP_SPEED_KMH=360;
 export const CAR_WHEELBASE=1.64;
 export const CAR_BODY_STYLES=Object.freeze({
  compact:'ふつうのくるま',sport:'スポーツカー',formula:'F1マシン',pickup:'ピックアップ',
- truck:'おおがたトラック',bulldozer:'ブルドーザー',tank:'せんしゃ',tiger2:'ティーガーⅡ',bike:'バイク'
+ truck:'おおがたトラック',carrier:'８りんキャリア',bulldozer:'ブルドーザー',tank:'せんしゃ',tiger2:'ティーガーⅡ',bike:'バイク'
 });
 export const CAR_BODY_REFERENCES=Object.freeze({
  compact:'トヨタ カローラ スポーツ',sport:'マツダ ロードスター',formula:'ウィリアムズ FW46',
@@ -13,7 +13,7 @@ export const CAR_BODY_REFERENCES=Object.freeze({
 });
 export const isTrackedCarBody=body=>body==='bulldozer'||body==='tank'||body==='tiger2';
 export const CAR_TIRE_SIZES=Object.freeze({small:'ちいさい',regular:'ふつう',large:'おおきい'});
-export const CAR_TIRE_STYLES=Object.freeze({street:'ノーマル',slick:'レース',trail:'オフロード'});
+export const CAR_TIRE_STYLES=Object.freeze({street:'ノーマル',slick:'レース',trail:'オフロード',track:'キャタピラ'});
 export const CAR_SPOKE_WIDTHS=Object.freeze({wide:'ふとい',regular:'ふつう',thin:'ほそい',fine:'ごくぼそ',wire:'ワイヤー'});
 const SPOKE_PROFILES={
  wide:{count:5,root:.145,tip:.075},
@@ -44,6 +44,7 @@ const VEHICLE_DIMENSIONS={
  formula:{width:2,height:.97,length:5.3,wheelbase:3.4},
  pickup:{width:1.855,height:1.8,length:5.34,wheelbase:3.085},
  truck:{width:2.5,height:3.5,length:8,wheelbase:5.2},
+ carrier:{width:2.65,height:2.25,length:6.55,wheelbase:4.7},
  bulldozer:{width:3.25,height:3.34,length:5.48,wheelbase:3},
  tank:{width:2.62,height:2.74,length:5.84,wheelbase:3.86},
  tiger2:{width:3.72,height:2.90,length:7.45,wheelbase:4.9},

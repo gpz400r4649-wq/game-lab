@@ -314,7 +314,7 @@ test('くるまの形と色は作品に保存され、各モデルで同じ車�
   assert.equal(model.children[0].material.color.getHexString(),'cb3b49');
   const car={wheelAngle:1,steering:.3};
   updateCarModel(model,car,true);
-  assert.equal(model.userData.wheels.length,body==='bike'?2:4);
+  assert.equal(model.userData.wheels.length,body==='bike'?2:body==='carrier'?8:4);
   assert.ok(model.userData.wheels.every(({wheel,steering,front,radius})=>Math.abs(wheel.rotation.y-.36/radius)<.0001&&steering.rotation.y===(front?-.3:0)));
   const rollers=model.userData.trackRollers;
  assert.equal(rollers.length,isTrackedCarBody(body)?8:0);
@@ -352,6 +352,25 @@ test('前輪と後輪は別々に設定でき、従来のタイヤ設定も引�
  assert.ok(rear.radius>front.radius);
  assert.ok(rear.wheel.children.length>front.wheel.children.length);
  assert.throws(()=>validate3D({...base,carAppearance:{...appearance,frontTireSize:'invalid'}}),/くるまのみため/);
+});
+
+test('キャタピラは選んだ側だけに付き、バイクと8輪キャリアでタイヤと組み合わせられる',()=>{
+ const base=fresh3D('car');
+ for(const body of ['bike','carrier']){
+  for(const size of ['shared','vehicle']){
+   const appearance={body,size,paint:'#7563db',frontTireStyle:'trail',rearTireStyle:'track'};
+   const saved=validate3D(JSON.parse(JSON.stringify({...base,carAppearance:appearance})));
+   assert.deepEqual(saved.carAppearance,appearance);
+   const model=makeCarModel(saved.carAppearance,{rider:true});
+   const {wheels,convertedTracks}=model.userData;
+   assert.equal(wheels.filter(({wheel})=>wheel.visible).length,body==='bike'?1:4);
+   assert.ok(wheels.every(({wheel,front})=>wheel.visible===front));
+   assert.equal(convertedTracks.length,2);
+   const before=convertedTracks.map(({mesh})=>mesh.instanceMatrix.array.slice());
+   updateCarModel(model,{steering:.2,wheelAngle:1});
+   convertedTracks.forEach(({mesh},i)=>assert.notDeepEqual(mesh.instanceMatrix.array,before[i]));
+  }
+ }
 });
 
 test('ホイールのスポークの太さは前後別に保存でき、タイヤの径を変えない',()=>{

@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {CAR_WHEELBASE,DEFAULT_CAR_APPEARANCE,carDimensions,carSpokeLayout,carTireAppearance,isTrackedCarBody,raceGateWidth,raceGateHeading,trafficSignalPhase} from './race3d.js?v=20261204l';
+import {CAR_WHEELBASE,DEFAULT_CAR_APPEARANCE,carDimensions,carSpokeLayout,carTireAppearance,isTrackedCarBody,raceGateWidth,raceGateHeading,trafficSignalPhase} from './race3d.js?v=20261207b';
 
 const material=(color)=>new T.MeshStandardMaterial({color,roughness:.8});
 const paints=new Map(),trim=material(0x443b7d),glass=material(0x86d7de),tire=material(0x27364a),hub=material(0xaabbd2),lamp=material(0xffeeaa),tail=material(0x6c2638);
@@ -152,7 +152,7 @@ function addCarWheel(model,side,x,z,front,radius=.36,width=.2){
   const angle=i*Math.PI/5,r=radius*.94;
   box(wheel,trim,Math.sin(angle)*r,0,Math.cos(angle)*r,radius*.23,width+.022,radius*.08).rotation.y=angle;
  }
- model.userData.wheels.push({steering,wheel,front,radius});
+ model.userData.wheels.push({steering,wheel,front,radius,width});
  return steering;
 }
 
@@ -290,7 +290,7 @@ function addTrackRoller(model,side,x,y,z,scale=1,depthScale=scale){
 }
 
 function trackGeometry(style,axle,outerRadius,width){
- if(trackProfiles.has(style))return trackProfiles.get(style);
+ if(style&&trackProfiles.has(style))return trackProfiles.get(style);
  const profile=new T.Shape(),opening=new T.Path();
  function trace(path,radius){
   path.moveTo(-axle,-radius);path.lineTo(axle,-radius);
@@ -298,9 +298,88 @@ function trackGeometry(style,axle,outerRadius,width){
   path.lineTo(-axle,radius);path.absarc(-axle,0,radius,Math.PI/2,Math.PI*1.5,false);
   path.closePath();
  }
- trace(profile,outerRadius);trace(opening,outerRadius-.075);profile.holes.push(opening);
+ trace(profile,outerRadius);trace(opening,outerRadius-Math.min(.075,outerRadius*.22));profile.holes.push(opening);
  const geometry=new T.ExtrudeGeometry(profile,{depth:width,bevelEnabled:false,curveSegments:12});
- trackProfiles.set(style,geometry);return geometry;
+ if(style)trackProfiles.set(style,geometry);
+ return geometry;
+}
+
+const treadCleat=material(0x536073),treadPose=new T.Object3D();
+function updateTrackCleats(track,distance){
+ const {mesh,x,z,half,radius,run,curve,length}=track;
+ const shift=((distance%length)+length)%length;
+ for(let i=0;i<mesh.count;i++){
+  let along=(i*length/mesh.count+shift)%length;
+  let y=0,localZ=0,angle=0;
+  if(along<run){
+   y=2*radius;localZ=half-along;
+  }else if((along-=run)<curve){
+   angle=along/radius;y=radius*(1+Math.cos(angle));localZ=-half-radius*Math.sin(angle);
+  }else if((along-=curve)<run){
+   y=.012;localZ=-half+along;angle=Math.PI;
+  }else{
+   angle=Math.PI+(along-run)/radius;y=radius*(1+Math.cos(angle));localZ=half-radius*Math.sin(angle);
+  }
+  treadPose.position.set(x,Math.max(.024,y),z+localZ);
+  treadPose.rotation.x=-angle;
+  treadPose.scale.set(track.width,.024,.040);
+  treadPose.updateMatrix();mesh.setMatrixAt(i,treadPose.matrix);
+ }
+ mesh.instanceMatrix.needsUpdate=true;
+}
+
+function convertAxlesToTracks(model,appearance){
+ if(model.userData.tracked)return;
+ const frontChoice=carTireAppearance(appearance,'front'),rearChoice=carTireAppearance(appearance,'rear');
+ if(frontChoice.style!=='track'&&rearChoice.style!=='track')return;
+ const bike=appearance.body==='bike',dimensions=carDimensions(appearance);
+ const wheels=model.userData.wheels;
+ const axleWheels=front=>wheels.filter(wheel=>wheel.front===front);
+ const divide=(Math.max(...axleWheels(true).map(w=>w.steering.position.z))+
+  Math.min(...axleWheels(false).map(w=>w.steering.position.z)))/2;
+ const limit=(dimensions?.length??2.54)/2;
+ const tracks=[];
+ for(const front of [true,false]){
+  if((front?frontChoice:rearChoice).style!=='track')continue;
+  const original=axleWheels(front);
+  for(const {wheel} of original)wheel.visible=false;
+  const preferredRadius=Math.max(...original.map(w=>w.radius))*.79;
+  const rearBike=bike&&!front;
+  const origin=original.map(w=>w.steering.position.z);
+  const first=Math.min(...origin),last=Math.max(...origin);
+  const pad=preferredRadius*(rearBike?1.92:1.49);
+  const min=Math.max(front?-limit:divide+.028,first-pad*(rearBike?2.02:1));
+  const max=Math.min(front?divide-.028:limit,last+pad);
+  const radius=Math.min(preferredRadius,(max-min)*.37);
+  const z=(min+max)/2,half=(max-min)/2-radius;
+  const bandWidth=bike?.186:Math.min(.37,Math.max(.19,original[0].width));
+  const width=bike?(dimensions.width-bandWidth)/2+.014:Math.abs(original[0].steering.position.x);
+  for(const side of [-1,1]){
+   const x=side*width;
+   const geometry=trackGeometry(null,half,radius,bandWidth);
+   (model.userData.bodyGeometries??=[]).push(geometry);
+   const belt=new T.Mesh(geometry,tire);
+   belt.rotation.y=-Math.PI/2;belt.position.set(x+bandWidth/2,radius,z);model.add(belt);
+   box(model,roadCarGrille,x,radius,z,bandWidth*.75,radius*1.38,2*half+.09);
+   const rollerRadius=Math.min(radius*.69,.185),outer=width+bandWidth/2-.072;
+   const count=Math.max(3,Math.round(half*2/.26)+1);
+   for(let i=0;i<count;i++){
+    addTrackRoller(model,side,outer,radius,z-half+2*half*i/(count-1),rollerRadius/.09,.78);
+   }
+   const run=2*half,curve=Math.PI*radius,length=2*(run+curve);
+   const mesh=new T.InstancedMesh(unit,treadCleat,Math.max(18,Math.ceil(length/.096)));
+   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);mesh.frustumCulled=false;model.add(mesh);
+   const track={mesh,x,z,radius,half,run,curve,length,width:bandWidth+.014};
+   tracks.push(track);updateTrackCleats(track,0);
+  }
+  if(rearBike){
+   box(model,roadCarGrille,0,radius*1.54,z,width*1.95,radius*.67,2*half+.39);
+   for(const side of [-1,1]){
+    box(model,paints.get(appearance.paint),side*width,radius*2+.045,z,bandWidth+.065,.054,2*(half+radius));
+   }
+  }
+ }
+ model.userData.convertedTracks=tracks;
 }
 
 function addFullSizeTracks(model,body,style,{width,wheelbase}){
@@ -385,6 +464,7 @@ function addPanels(model,material,faces){
 
 export function disposeCarModel(model){
  for(const geometry of model.userData.bodyGeometries??[])geometry.dispose();
+ for(const {mesh} of model.userData.convertedTracks??[])mesh.dispose();
 }
 
 function facetedShell(model,material,bottom,top){
@@ -401,6 +481,31 @@ function facetedShell(model,material,bottom,top){
 function tigerOutline(front,rear,frontWidth,rearWidth,y,chamfer){
  return [[-frontWidth+chamfer,y,front],[-frontWidth,y,front+chamfer],[-rearWidth,y,rear],
   [rearWidth,y,rear],[frontWidth,y,front+chamfer],[frontWidth-chamfer,y,front]];
+}
+
+const SHARED_CARRIER={width:1.84,height:1.23,length:2.54,wheelbase:1.70};
+function makeCarrierBody(model,body,{width,height,length,wheelbase},fullSize){
+ const end=length/2,shoulder=height*.73;
+ const lower=tigerOutline(-end,end,width*.406,width*.442,height*.47,width*.078);
+ const belt=tigerOutline(-end*.88,end*.96,width*.493,width*.493,shoulder,width*.07);
+ const roof=tigerOutline(-end*.49,end*.91,width*.392,width*.439,height,width*.047);
+ facetedShell(model,body,lower,belt);
+ facetedShell(model,body,belt,roof);
+ const windshield=box(model,glass,0,shoulder+(height-shoulder)*.56,-end*(.88-.39*.56)-.013,
+  width*.665,Math.hypot(height-shoulder,end*.39)*.72,.025);
+ windshield.rotation.x=Math.atan2(end*.39,height-shoulder);
+ const doorHeight=shoulder-lower[0][1],doorSlope=end*.04;
+ box(model,roadCarRoof,0,shoulder-doorHeight*.43,end-doorSlope*.57+.006,width*.50,
+  Math.hypot(doorHeight,doorSlope)*.68,.015).rotation.x=-Math.atan2(doorSlope,doorHeight);
+ for(const side of [-1,1]){
+  box(model,lamp,side*width*.29,height*.556,-end*.973,width*.105,height*.07,.04).rotation.x=.20;
+  model.userData.brakeLights.push(box(model,tail,side*width*.33,height*.552,end-.015,width*.106,height*.06,.025));
+ }
+ const tireWidth=fullSize?.38:.20,radius=fullSize?.50:.236;
+ box(model,roadCarGrille,0,height*.365,0,width*.74,height*.22,wheelbase+.16);
+ for(const [index,offset] of [-.5,-.17,.17,.5].entries()){
+  for(const side of [-1,1])addCarWheel(model,side,(width-tireWidth)/2-.017,offset*wheelbase,index<2,radius,tireWidth);
+ }
 }
 
 // Angular silhouette based on the flat-front production turret. The forward detail is fixed scenery.
@@ -819,6 +924,12 @@ function makeFullSizeBody(model,body,style,dimensions){
 }
 
 export function makeCarModel(appearance=DEFAULT_CAR_APPEARANCE,{rider=false}={}){
+ const model=buildCarModel(appearance,rider);
+ convertAxlesToTracks(model,appearance);
+ return model;
+}
+
+function buildCarModel(appearance,rider){
  const {body:style,paint}=appearance;
  const model=new T.Group(),tracked=isTrackedCarBody(style);
  Object.assign(model.userData,{tracked,wheels:[],trackRollers:[],brakeLights:[]});
@@ -840,6 +951,10 @@ export function makeCarModel(appearance=DEFAULT_CAR_APPEARANCE,{rider=false}={})
  }
  if(style==='formula'){
   makeFormulaCar(model,body,dimensions??SHARED_FORMULA,!!dimensions);
+  return model;
+ }
+ if(style==='carrier'){
+  makeCarrierBody(model,body,dimensions??SHARED_CARRIER,!!dimensions);
   return model;
  }
  if(dimensions){
@@ -924,6 +1039,10 @@ export function updateCarModel(model,car,braking=false){
   wheel.rotation.y=car.wheelAngle*.36/radius;
  }
  for(const {roller,radius} of model.userData.trackRollers)roller.rotation.x=car.wheelAngle*.36/radius;
+ if(model.userData.convertedTracks&&model.userData.trackTravel!==car.wheelAngle){
+  model.userData.trackTravel=car.wheelAngle;
+  for(const track of model.userData.convertedTracks)updateTrackCleats(track,car.wheelAngle*.36);
+ }
  if(model.userData.handlebars){
   model.userData.handlebars.rotation.y=-car.steering;
   updateBikeRider(model,car.steering);
@@ -946,7 +1065,7 @@ const steeringRing=new T.TorusGeometry(1,.145,8,32);
 const bikeSteeringAxis=new T.Vector3(0,.925,.38).normalize();
 const DRIVER_SEATS={
  compact:[.30,.86,.10,1.47],sport:[.31,.83,.115,1.20],pickup:[.34,.91,-.042,1.81],
- truck:[.56,.76,-.322,2.72],bike:[0,1.20,.083,1.12],
+ truck:[.56,.76,-.322,2.72],carrier:[.44,.84,-.27,1.23],bike:[0,1.20,.083,1.12],
  bulldozer:[0,.80,.128,1.44],tank:[-.37,.60,-.28,1.24],tiger2:[-.43,.59,-.28,1.38],
 };
 
@@ -1054,7 +1173,7 @@ function trackedDriverCab(model,body,center,angular){
 export function makeDriverView(appearance=DEFAULT_CAR_APPEARANCE){
  const {body:style,paint}=appearance;
  const dimensions=carDimensions(appearance),bike=style==='bike';
- const truck=style==='truck',sport=style==='sport',pickup=style==='pickup',dozer=style==='bulldozer',tank=style==='tank'||style==='tiger2';
+ const truck=style==='truck'||style==='carrier',sport=style==='sport',pickup=style==='pickup',dozer=style==='bulldozer',tank=style==='tank'||style==='tiger2';
  const [seatX,heightRatio,seatZ,sharedHeight]=DRIVER_SEATS[style];
  const eye=new T.Vector3(dimensions?seatX:seatX*.85,(dimensions?.height??sharedHeight)*heightRatio,
   seatZ*(dimensions?.length??2.54));

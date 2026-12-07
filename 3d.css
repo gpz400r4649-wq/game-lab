@@ -638,6 +638,8 @@ aside>#group-tools3{padding:0;margin:0;border:0;background:transparent;border-ra
 .stage-toolbar.is-playing #set-car-start3 { display:none; }
 #car-tire-options3 h3 { margin:7px 0 4px; font-size:13px; line-height:1.45; }
 #car-tire-options3 .setting-choices { grid-template-columns:repeat(3,minmax(0,1fr)); }
+#car-tire-options3 #car-tire-style3 { grid-template-columns:repeat(auto-fit,minmax(64px,1fr)); }
+#car-tire-style3>button.active::before { content:none; }
 #car-tire-options3 button { padding-inline:4px; text-align:center; }
 #car-tire-options3 #car-spoke-width3 { grid-template-columns:repeat(5,minmax(0,1fr)); gap:4px; }
 #car-spoke-width3 button { display:grid; justify-items:center; align-content:center; gap:1px; padding:3px 1px; font-size:10px; line-height:1.25; }
