@@ -6,7 +6,7 @@ import {alignRoadEndpoints,courseStart,nearestRoad,roadTerrainConflicts} from '.
 import {createRoadView} from './road-model3d.js?v=20261207m';
 import {createRoadEditor} from './road-ui3d.js?v=20261207m';
 import {createCarPreview,createLapGateView,disposeCarModel,makeCarModel,makeDriverView,updateCarModel,updateDriverView,makeRaceGateModel,updateRaceGateModel,updateRaceGateNumber,makeTrafficSignal,updateTrafficSignal} from './race-model3d.js?v=20261207m';
-import {CAR_BODY_REFERENCES,CAR_BODY_STYLES,COMPACT_REAR_STYLES,CAR_PAINTS,CAR_WHEEL_COLORS,WHEEL_RECESS_LEVELS,CAR_TIRE_SIZES,CAR_TIRE_STYLES,CAR_SPOKE_WIDTHS,CAR_TUNING,DEFAULT_CAR_APPEARANCE,DEFAULT_CAR_TUNING,DEFAULT_SIGNAL_GREEN,SIGNAL_GREEN_TIMES,carDimensions,carSpokeLayout,carTireAppearance,carTurnRadius,isTrackedCarBody,usesTankWheels,RACE_LAP_OPTIONS,fitRaceGate,orderedRaceGates,turnRaceGate,updateRoadGateWidths} from './race3d.js?v=20261207m';
+import {CAR_BODY_REFERENCES,CAR_BODY_STYLES,COMPACT_REAR_STYLES,CAR_PAINTS,CAR_WHEEL_COLORS,WHEEL_RECESS_LEVELS,CAR_TIRE_SIZES,CAR_TIRE_STYLES,CAR_SPOKE_WIDTHS,CAR_TUNING,DEFAULT_CAR_APPEARANCE,DEFAULT_CAR_TUNING,carDimensions,carSpokeLayout,carTireAppearance,carTurnRadius,isTrackedCarBody,usesTankWheels,RACE_LAP_OPTIONS,fitRaceGate,orderedRaceGates,turnRaceGate,updateRoadGateWidths} from './race3d.js?v=20261207m';
 import {assemblyCandidate,assemblyCopies,saveAssembly,temporarySpawn} from './assembly3d.js?v=20261201a';
 import {createSupplyUI,createSupplyView} from './supply-ui3d.js?v=20261201k';
 import {FURNITURE_PRESETS,configureFurniture,isFurniture} from './furniture3d.js?v=20261119d';
@@ -1239,28 +1239,13 @@ function setTownRate(value){
  townRate=value;syncTownWatch();
 }
 if(carTemplate){
- const watch=$('#town-watch3'),signals=$('#town-signal-dialog3');
- const choices=enhanceChoiceControl($('#town-signal-options3'));
- for(const length of SIGNAL_GREEN_TIMES)choices.add(new Option(length+'びょう',length));
- function openSignals(){
-  choices.value=project.signalGreen??DEFAULT_SIGNAL_GREEN;
-  signals.showModal();
- }
- choices.onchange=()=>{
-  project.signalGreen=Number(choices.value);save();
-  if(townObserving){
-   startTownPreview();townView.sync([]);
-   $('#town-watch-signal3').textContent='あお '+project.signalGreen+'びょう';
-  }else roadView.updateSignals(townPreview?.time??0,project.signalGreen);
- };
- watch.hidden=$('#town-signal-open3').hidden=false;
+ const watch=$('#town-watch3');
+ watch.hidden=false;
  watch.onclick=()=>{
   if(townObserving)return;
   if(!townPreview)setTownRate(1);
-  $('#town-watch-signal3').textContent='あお '+(project.signalGreen??DEFAULT_SIGNAL_GREEN)+'びょう';
   setMode('play',{observe:true});
  };
- $('#town-signal-open3').onclick=$('#town-watch-signal3').onclick=openSignals;
  $('#town-traffic-map3').onclick=()=>{
   townTrafficMapEnabled=!townTrafficMapEnabled;syncTownTrafficMap();
  };
@@ -1300,7 +1285,7 @@ function updateTownPreview(dt){
  }
  const {cars}=townPreview.town;
  const before=followedTownCar&&{x:followedTownCar.x,y:followedTownCar.y,z:followedTownCar.z};
- if(!$('#town-signal-dialog3').open)advanceTownPreview(townPreview,dt,townRate);
+ advanceTownPreview(townPreview,dt,townRate);
  const map=townPreview.trafficMap;
  const sampled=map.sample(townPreview.time,cars);
  if(townObserving&&townTrafficMapEnabled&&(mapChanged||sampled))townView.showTrafficMap(map);
