@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {create3D,fresh3D,part,step3D,validate3D} from '../engine3d.js';
-import {CAR_BODY_STYLES,CAR_TUNING,DEFAULT_CAR_TUNING,F1_TOP_SPEED_KMH,carDimensions,carMotion,carSpokeLayout,carTurnRadius,fitRaceGate,isTrackedCarBody,moveRaceGate,raceGateHeading,raceGateWidth,updateRaceGates,updateRoadGateWidths} from '../race3d.js';
+import {CAR_BODY_STYLES,CAR_WHEEL_COLORS,CAR_TUNING,DEFAULT_CAR_TUNING,F1_TOP_SPEED_KMH,carDimensions,carMotion,carSpokeLayout,carTurnRadius,fitRaceGate,isTrackedCarBody,moveRaceGate,raceGateHeading,raceGateWidth,updateRaceGates,updateRoadGateWidths} from '../race3d.js';
 import {createLapGateView,makeCarModel,makeRaceGateModel,updateCarModel} from '../race-model3d.js';
 import {Box3,Quaternion,Raycaster,Scene,Vector3} from '../vendor/three.module.min.js';
 
@@ -471,6 +471,28 @@ test('左右のホイールでワイヤーが最前面、すき間には奥の�
   assert.ok(Array.from({length:32},(_,i)=>i*Math.PI/16).some(angle=>
    hitsAt(Math.sin(angle)*.56,Math.cos(angle)*.56)[0]?.object===recess));
  }
+});
+
+test('どのホイール色でも、明るさ設定は奥の面だけを変える',()=>{
+ const colors=Object.keys(CAR_WHEEL_COLORS);
+ const recessByLevel=new Map();
+ for(const [index,color] of colors.entries()){
+  const rim=colors[(index+1)%colors.length];
+  const makeWheel=wheelRecess=>makeCarModel({body:'formula',paint:'#7563db',tireStyle:'slick',
+   wheelFaceColor:color,wheelRimColor:rim,wheelRecess}).userData.wheels[0].wheel;
+  const [dark,medium,light]=['dark','medium','light'].map(level=>{
+   const [,recess,face]=makeWheel(level).children;
+   if(!recessByLevel.has(level))recessByLevel.set(level,recess.material);
+   assert.equal(recess.material,recessByLevel.get(level));
+   return face;
+  });
+  for(const face of [medium,light]){
+   assert.deepEqual(face.material,dark.material);
+   assert.equal(face.geometry,dark.geometry);
+   assert.equal(face.position.y,dark.position.y);
+  }
+ }
+ assert.equal(new Set(recessByLevel.values()).size,3);
 });
 
 test('走っているときにドリフトを押して曲がると横すべりし、はなすとおさまる',()=>{

@@ -1,13 +1,12 @@
 import * as T from './vendor/three.module.min.js';
-import {CAR_WHEELBASE,DEFAULT_CAR_APPEARANCE,DEFAULT_WHEEL_COLOR,BLACK_WHEEL_COLOR,DEEP_BLACK_WHEEL_COLOR,carDimensions,carSpokeLayout,carTireAppearance,isTankBody,isTrackedCarBody,usesTankWheels,raceGateWidth,raceGateHeading,trafficSignalPhase} from './race3d.js?v=20261207g';
+import {CAR_WHEELBASE,DEFAULT_CAR_APPEARANCE,DEFAULT_WHEEL_COLOR,BLACK_WHEEL_COLOR,carDimensions,carSpokeLayout,carTireAppearance,isTankBody,isTrackedCarBody,usesTankWheels,raceGateWidth,raceGateHeading,trafficSignalPhase} from './race3d.js?v=20261207g';
 
 const material=(color)=>new T.MeshStandardMaterial({color,roughness:.8});
 const paints=new Map(),trim=material(0x443b7d),glass=material(0x86d7de),tire=material(0x27364a),hub=material(0xaabbd2),lamp=material(0xffeeaa),tail=material(0x6c2638);
 const whitewallRubber=material(0xede6d4);
 // Satin black painted faces still catch light. The recess behind them stays dark.
 const blackWheelFinish=new T.MeshStandardMaterial({color:0x515761,roughness:.44});
-const blackWheelRecess=material(0x171b22);
-const brighterWheelRecess={medium:material(0x414750),light:material(0x626b76)};
+const wheelRecessMaterials={dark:material(0x171b22),medium:material(0x414750),light:material(0x626b76)};
 const wheelColors=new Map([[DEFAULT_WHEEL_COLOR,hub],[BLACK_WHEEL_COLOR,blackWheelFinish]]);
 function wheelColor(color){
  if(!wheelColors.has(color))wheelColors.set(color,material(color));
@@ -162,8 +161,7 @@ function addCarWheel(model,side,x,z,front,radius=.36,width=.2){
  }else{
   const rim=wheelColor(choice?.wheelRimColor??DEFAULT_WHEEL_COLOR);
   const center=wheelColor(choice?.wheelFaceColor??DEFAULT_WHEEL_COLOR);
-  const darkRecess=choice?.wheelFaceColor===BLACK_WHEEL_COLOR||choice?.wheelFaceColor===DEEP_BLACK_WHEEL_COLOR;
-  const inset=brighterWheelRecess[choice?.wheelRecess]??(darkRecess?blackWheelRecess:choice?.style==='slick'?trim:roadCarGrille);
+  const inset=wheelRecessMaterials[choice?.wheelRecess??'dark'];
   for(const outward of x===0?[-1,1]:[side]){
    const backing=new T.Mesh(wheelRecessDisc,inset);
    backing.scale.setScalar(scale);
