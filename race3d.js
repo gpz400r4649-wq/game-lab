@@ -18,8 +18,11 @@ export const CAR_TIRE_SIZES=Object.freeze({small:'ちいさい',regular:'ふつ�
 export const CAR_TIRE_STYLES=Object.freeze({street:'ノーマル',slick:'レース',trail:'オフロード',whitewall:'ホワイトリボン',track:'キャタピラ'});
 export const DEFAULT_WHEEL_COLOR='#aabbd2';
 export const BLACK_WHEEL_COLOR='#303238';
+export const DEEP_BLACK_WHEEL_COLOR='#151619';
+export const WHEEL_RECESS_LEVELS=Object.freeze({dark:'くらい',medium:'すこしあかるい',light:'あかるい'});
 export const CAR_WHEEL_COLORS=Object.freeze({
- [DEFAULT_WHEEL_COLOR]:'シルバー',[BLACK_WHEEL_COLOR]:'くろ','#f3efe6':'しろ','#c9a25d':'ゴールド','#946649':'ブロンズ','#c52f3f':'あか'
+ [DEFAULT_WHEEL_COLOR]:'シルバー',[BLACK_WHEEL_COLOR]:'くろ',[DEEP_BLACK_WHEEL_COLOR]:'まっくろ',
+ '#f3efe6':'しろ','#c9a25d':'ゴールド','#946649':'ブロンズ','#c52f3f':'あか'
 });
 export const CAR_SPOKE_WIDTHS=Object.freeze({wide:'ふとい',regular:'ふつう',thin:'ほそい',fine:'ごくぼそ',wire:'ワイヤー'});
 const SPOKE_PROFILES={
@@ -46,7 +49,8 @@ export function carTireAppearance(appearance,axle){
   style:style==='track'&&usesTankWheels(appearance)?'trail':style,
   spokeWidth:appearance[axle+'SpokeWidth']??appearance.spokeWidth??'regular',
   wheelFaceColor:appearance[axle+'WheelFaceColor']??appearance.wheelFaceColor??DEFAULT_WHEEL_COLOR,
-  wheelRimColor:appearance[axle+'WheelRimColor']??appearance.wheelRimColor??DEFAULT_WHEEL_COLOR};
+  wheelRimColor:appearance[axle+'WheelRimColor']??appearance.wheelRimColor??DEFAULT_WHEEL_COLOR,
+  wheelRecess:appearance[axle+'WheelRecess']??appearance.wheelRecess??'dark'};
 }
 const VEHICLE_DIMENSIONS={
  compact:{width:1.79,height:1.46,length:4.375,wheelbase:2.64},
@@ -78,6 +82,8 @@ export function validCarAppearance(appearance){
    typeof appearance[key]==='string'&&Object.hasOwn(CAR_SPOKE_WIDTHS,appearance[key]))&&
   ['wheelFaceColor','frontWheelFaceColor','rearWheelFaceColor','wheelRimColor','frontWheelRimColor','rearWheelRimColor'].every(key=>
    appearance[key]===undefined||typeof appearance[key]==='string'&&Object.hasOwn(CAR_WHEEL_COLORS,appearance[key]))&&
+  ['wheelRecess','frontWheelRecess','rearWheelRecess'].every(key=>
+   appearance[key]===undefined||typeof appearance[key]==='string'&&Object.hasOwn(WHEEL_RECESS_LEVELS,appearance[key]))&&
   (appearance.size===undefined||appearance.size==='shared'||appearance.size==='vehicle');
 }
 export const CAR_TUNING=Object.freeze({

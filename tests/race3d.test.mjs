@@ -439,6 +439,18 @@ test('ホワイトリボンとリム・スポークの色を前後別に保存�
  assert.throws(()=>validate3D({...project,carAppearance:{...look,wheelFaceColor:'invalid'}}),/くるまのみため/);
 });
 
+test('スポークのおくのあかるさを前後で変えても、まっくろのスポークは同じ色で描く',()=>{
+ const project=fresh3D('car');
+ const look={body:'sport',paint:'#7563db',wheelFaceColor:'#151619',wheelRecess:'medium',rearWheelRecess:'light'};
+ const saved=validate3D(JSON.parse(JSON.stringify({...project,carAppearance:look}))).carAppearance;
+ assert.deepEqual(saved,look);
+ const {wheels}=makeCarModel(saved).userData;
+ const front=wheels.find(wheel=>wheel.front).wheel,rear=wheels.find(wheel=>!wheel.front).wheel;
+ assert.ok(rear.children[1].material.color.r>front.children[1].material.color.r);
+ for(const wheel of [front,rear])assert.equal(wheel.children[2].material[1].color.getHexString(),'151619');
+ assert.throws(()=>validate3D({...project,carAppearance:{...look,wheelRecess:'invalid'}}),/くるまのみため/);
+});
+
 test('走っているときにドリフトを押して曲がると横すべりし、はなすとおさまる',()=>{
  const ordinary=create3D(fresh3D('car')).car,drift=structuredClone(ordinary);
  ordinary.speed=drift.speed=16;

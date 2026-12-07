@@ -658,10 +658,11 @@ aside>#group-tools3{padding:0;margin:0;border:0;background:transparent;border-ra
 #car-tire-style3>button[hidden] { display:none; }
 #car-tank-style3 button { text-align:center; }
 #car-paint3 { grid-template-columns:repeat(4,minmax(0,1fr)); }
-#car-wheel-colors3 .setting-choices { grid-template-columns:repeat(auto-fit,minmax(45px,1fr)); }
+#car-wheel-colors3 .setting-choices { grid-template-columns:repeat(auto-fit,minmax(42px,1fr)); }
 #car-wheel-colors3 .color-choice { display:grid; justify-items:center; align-content:center; gap:2px; padding:3px 1px; font-size:10px; }
 #car-wheel-colors3 .color-choice::before { margin:0; }
-#car-wheel-rim-color-title3 { margin-top:8px; }
+#car-wheel-rim-color-title3, #car-wheel-recess-title3 { margin-top:8px; }
+#car-wheel-colors3 #car-wheel-recess3 { grid-template-columns:repeat(3,minmax(0,1fr)); }
 .car-size-options3 .setting-choices { grid-template-columns:repeat(2,minmax(0,1fr)); }
 #car-size-note3,#car-reference-note3 { font-size:12px; margin:5px 0 0; line-height:1.5; }
 @media(max-width:540px) { #car-appearance3 { grid-template-columns:1fr; } #car-preview3 { width:min(100%,320px); margin:auto; } }
