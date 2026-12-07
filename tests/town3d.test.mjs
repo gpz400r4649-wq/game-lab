@@ -602,6 +602,57 @@ test('スタートに全車が並び、カウントダウン中は進まず、�
  assert.equal(create3D(stage,{testSpawn:{x:4,y:0,z:0,heading:0}}).race,undefined);
 });
 
+test('同じ列のあいては止まった車のうしろに並び、前が空くと走り出す',()=>{
+ const p=fresh3D('car');
+ p.roads=[{...main,width:4}];
+ p.objects=[-20,35].map((x,i)=>({...fitRaceGate(part('raceGate'),p.roads,{x,y:0,z:0}),gateOrder:i+1}));
+ p.rivals=Array.from({length:4},()=>({speed:.9,corner:1}));
+ const game=create3D(validate3D(p));
+ advance(game,p,8,{coast:true});
+ const cars=[game.player,...game.town.rivals];
+ assert.ok(cars.slice(1).every((car,i)=>cars[i].x-car.x>=2.54));
+ assert.ok(game.town.rivals.every(car=>car.speed<.15));
+ const rear=game.town.rivals.at(-1),stopped=rear.x;
+ advance(game,p,4,{z:-1,coast:true});
+ assert.ok(rear.x>stopped+5);
+});
+
+test('となりの列は進み、プレイヤーも相手をすりぬけず横から追いぬける',()=>{
+ const p=fresh3D('car');
+ p.roads=[main];
+ p.objects=[-20,35].map((x,i)=>({...fitRaceGate(part('raceGate'),p.roads,{x,y:0,z:0}),gateOrder:i+1}));
+ p.rivals=Array.from({length:2},()=>({speed:.9,corner:1}));
+ const game=create3D(validate3D(p)),[adjacent,behind]=game.town.rivals;
+ advance(game,p,5,{coast:true});
+ assert.ok(adjacent.x>game.player.x+4);
+ assert.ok(behind.x<game.player.x-2.54);
+ behind.speedFactor=0;
+ Object.assign(game.player,{x:behind.x-6,z:behind.z});
+ advance(game,p,3,{z:-1,coast:true});
+ assert.ok(game.player.x>behind.x-4&&game.player.x<=behind.x-2.53);
+ game.player.z=adjacent.z;
+ advance(game,p,3,{z:-1,coast:true});
+ assert.ok(game.player.x>behind.x+3);
+});
+
+test('せまい周回コースでは周回ラインをまたいでも車間を保てる',()=>{
+ const p=fresh3D('car'),corners=[{x:-20,z:20},{x:-20,z:-20},{x:20,z:-20},{x:20,z:20}];
+ p.roads=corners.map((a,i)=>({id:'side-'+i,width:4,closed:false,points:[a,corners[(i+1)%4]]}));
+ p.raceLaps=2;p.rivals=[{speed:.75,corner:.75},{speed:1.05,corner:1.25}];
+ p.objects=[fitRaceGate({...part('raceGate'),gateRole:'lap'},p.roads,{x:-20,y:0,z:0})];
+ const game=create3D(validate3D(p)),[front,back]=game.town.rivals;
+ Object.assign(game.player,{x:90,z:90});
+ let minimum=Infinity;
+ for(let i=0;i<1200&&back.finishedAt===null;i++){
+  step3D(game,p,{coast:true},.025);
+  if(front.finishedAt!==null)continue;
+  minimum=Math.min(minimum,(front.laps-back.laps)*front.path.length+front.distance-back.distance);
+ }
+ assert.ok(minimum>=2.54);
+ assert.equal(back.laps,2);
+ assert.ok(back.finishedAt>front.finishedAt);
+});
+
 test('走行中の位置で順位が入れ替わり、先にゴールした後も全車の着順とタイムがそろう',()=>{
  const p=fresh3D('car');
  p.roads=[main];p.rivals=[{speed:.75,corner:1}];

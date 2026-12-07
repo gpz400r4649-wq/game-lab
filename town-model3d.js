@@ -201,6 +201,7 @@ export function createTownView(scene){
    models.forEach((model,index)=>{model.visible=index<vehicles.length;if(!model.visible)model.userData.vehicle=null;});
    vehicles.forEach((vehicle,index)=>{
     const model=modelAt(index);
+    model.visible=!vehicle.rival||vehicle.finishedAt===null;
     model.userData.vehicle=vehicle;
     model.position.set(vehicle.x,vehicle.y,vehicle.z);
     model.rotation.order='YXZ';model.rotation.y=vehicle.heading;model.rotation.x=vehicle.pitch||0;

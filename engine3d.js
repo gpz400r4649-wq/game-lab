@@ -3,7 +3,7 @@ import {terrainHasWater,terrainHeight,validTerrain,WATER_LEVEL} from './terrain3
 import {courseStart,createRoadBarrierQuery,createRoadSurfaceQuery,ROAD_DECK_DEPTH,validRoads} from './road3d.js?v=20261207s';
 import {carDimensions,carMotion,createCarRun,raceEndpoint,raceGateHeading,RACE_ENDPOINT_LABELS,DEFAULT_SIGNAL_GREEN,RACE_LAP_OPTIONS,SIGNAL_GREEN_TIMES,updateRaceGates,upgradeCarTuning,validCarAppearance,validCarTuning,validGateFit} from './race3d.js?v=20261207s';
 import {configureTownPart,upgradeTownDriveway,validTownPart,townSolids,townRoadEntrances,validRivals} from './town3d.js?v=20261207s';
-import {createRaceGrid,createTownTraffic,launchRace,stepRaceRivals,stepTownTraffic} from './town-traffic3d.js?v=20261207s';
+import {createRaceGrid,createTownTraffic,launchRace,raceCarContact,stepRaceRivals,stepTownTraffic} from './town-traffic3d.js?v=20261207t';
 import {validAssemblies} from './assembly3d.js?v=20261207s';
 import {validSupplyFlight,createSupplyFlight,updateSupplyFlight} from './supply3d.js?v=20261207s';
 import {isFurniture,validFurniture,furnitureSolids} from './furniture3d.js?v=20261119d';
@@ -311,6 +311,7 @@ function moveCarWithRoad(game,terrain,dx,dz,dt){
   const before={x:p.x,y:p.y,z:p.z,vy:p.vy,grounded:p.grounded,supportId:p.supportId,roadSurface:p.roadSurface};
   advanceCarOnTerrain(game,terrain,dx,dz,dt);
   if(p.x===before.x&&p.z===before.z)return;
+  if(raceCarContact(game,before,p,heading)){Object.assign(p,before);return;}
   const hit=game.roadBarrierContact(before,p,heading);
   if(!hit)return;
   const movedX=p.x-before.x,movedZ=p.z-before.z;
@@ -318,7 +319,7 @@ function moveCarWithRoad(game,terrain,dx,dz,dt){
   const travel=Math.max(0,hit.time-.001);
   if(travel>0){
    advanceCarOnTerrain(game,terrain,movedX*travel,movedZ*travel,dt*travel);
-   if(game.roadBarrierContact(before,p,heading))Object.assign(p,before);
+   if(game.roadBarrierContact(before,p,heading)||raceCarContact(game,before,p,heading))Object.assign(p,before);
   }
   const into=Math.min(0,movedX*hit.nx+movedZ*hit.nz),remaining=1-travel;
   dx=(movedX-into*hit.nx)*remaining;dz=(movedZ-into*hit.nz)*remaining;dt*=remaining;

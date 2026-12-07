@@ -9,6 +9,7 @@ const mix=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:(a.y||0)+((b.y||0)-(a.y||0))*t,z:a.z+(b
 const stepTowards=(from,to,step)=>from+Math.sign(to-from)*Math.min(Math.abs(to-from),step);
 const direction=(a,b)=>Math.atan2(a.x-b.x,a.z-b.z);
 const angle=value=>Math.atan2(Math.sin(value),Math.cos(value));
+const RACE_BODY={width:1.70,length:2.54,height:1.37};
 
 function shapePath(points){
  const unique=points.filter((point,i)=>!i||!near(point,points[i-1]));
@@ -125,12 +126,16 @@ function pathInfo(points){
  return {points,cumulative,length:cumulative.at(-1)};
 }
 
-function sample(path,distance){
- const {points,cumulative}=path;
- let low=1,high=points.length-1;
+function pathIndex(cumulative,distance){
+ let low=1,high=cumulative.length-1;
  while(low<high){const mid=(low+high)>>1;if(cumulative[mid]<distance)low=mid+1;else high=mid;}
- const a=points[low-1],b=points[low],span=cumulative[low]-cumulative[low-1];
- const t=Math.min(1,(distance-cumulative[low-1])/span);
+ return low;
+}
+
+function sample(path,distance){
+ const {points,cumulative}=path,index=pathIndex(cumulative,distance);
+ const a=points[index-1],b=points[index],span=cumulative[index]-cumulative[index-1];
+ const t=Math.min(1,(distance-cumulative[index-1])/span);
  return {...mix(a,b,t),heading:direction(a,b),pitch:Math.atan2((b.y||0)-(a.y||0),span)};
 }
 
@@ -191,13 +196,13 @@ export function createTownTraffic(project,networkOverride){
 
 function projectRaceDistance(path,point,from=0,to=path.length){
  let best=Infinity,distance=from;
- for(let i=1;i<path.points.length;i++){
+ for(let i=pathIndex(path.cumulative,from);i<path.points.length;i++){
   const start=path.cumulative[i-1],end=path.cumulative[i];
   if(end<from)continue;
-  if(start>to)break;
+  if(start>to&&i!==1)break;
   const a=path.points[i-1],b=path.points[i],dx=b.x-a.x,dz=b.z-a.z,span=end-start;
   const dot=((point.x-a.x)*dx+(point.z-a.z)*dz)/(span*span);
-  const t=Math.max(0,(from-start)/span,Math.min(1,(to-start)/span,dot));
+  const t=Math.max(i===1?(from-start)/span:Math.max(0,(from-start)/span),Math.min(1,(to-start)/span,dot));
   const fit=mix(a,b,t),score=(fit.x-point.x)**2+(fit.z-point.z)**2+4*(fit.y-(point.y||0))**2;
   if(score<best){best=score;distance=start+span*t;}
  }
@@ -282,9 +287,9 @@ function setLeg(car,phase,path,waitUntil){
  car.phase=phase;car.path=path;car.distance=0;car.speed=0;car.waitUntil=waitUntil;
 }
 
-function drive(car,limit,stop,dt){
+function drive(car,limit,stop,dt,{brakeAt=stop,throughEnd=false}={}){
  const room=Math.max(0,stop-car.distance);
- const target=Math.min(limit,Math.sqrt(12*room));
+ const target=Math.min(limit,Math.sqrt(12*Math.max(0,brakeAt-car.distance)));
  car.braking=target+.1<car.speed;
  car.speed=stepTowards(car.speed,target,(car.braking?7:4)*dt);
  const delta=Math.min(car.speed*dt,room);
@@ -293,7 +298,7 @@ function drive(car,limit,stop,dt){
  car.steering=Math.max(-.42,Math.min(.42,-turn));
  car.heading+=Math.max(-dt*3.5,Math.min(dt*3.5,turn));
  Object.assign(car,{x:position.x,y:position.y,z:position.z,pitch:position.pitch});
- if(room<=.03||delta>=room)car.speed=0;
+ if((room<=.03||delta>=room)&&(!throughEnd||stop<car.path.length))car.speed=0;
 }
 
 function townStops(car,cars,player,time,signalGreen){
@@ -350,18 +355,83 @@ export function stepTownTraffic(game,dt,{observe=false}={}){
  }
 }
 
+function raceBodyOverlap(a,b){
+ const {width:aw,length:al,height:ah}=a.body,{width:bw,length:bl,height:bh}=b.body;
+ if(a.y+ah<=b.y||b.y+bh<=a.y)return 0;
+ const dx=b.x-a.x,dz=b.z-a.z;
+ if(Math.hypot(dx,dz)>(Math.hypot(aw,al)+Math.hypot(bw,bl))/2)return 0;
+ const as=Math.sin(a.heading),ac=Math.cos(a.heading),bs=Math.sin(b.heading),bc=Math.cos(b.heading);
+ const along=Math.abs(as*bs+ac*bc),across=Math.abs(as*bc-ac*bs);
+ return Math.max(0,Math.min(
+  (al+bl*along+bw*across)/2-Math.abs(dx*as+dz*ac),
+  (aw+bw*along+bl*across)/2-Math.abs(dx*ac-dz*as),
+  (bl+al*along+aw*across)/2-Math.abs(dx*bs+dz*bc),
+  (bw+aw*along+al*across)/2-Math.abs(dx*bc-dz*bs)
+ ));
+}
+
+export function raceCarContact(game,before,after,heading){
+ if(!game.race||!game.town.rivals.length)return false;
+ const body=game.car.dimensions??RACE_BODY;
+ return game.town.rivals.some(rival=>{
+  if(rival.finishedAt!==null)return false;
+  const other={...rival,body:RACE_BODY};
+  return raceBodyOverlap({...after,heading,body},other)>raceBodyOverlap({...before,heading,body},other)+.0001;
+ });
+}
+
+function raceFollowing(rival,traffic,dt,continues){
+ const {path,distance,speed}=rival;
+ const horizon=distance+Math.max(9,speed*.5+speed**2/12+4),to=Math.min(path.length,horizon);
+ const wrapped=continues&&horizon>path.length?Math.min(distance,horizon-path.length):0;
+ let stop=path.length,limit=Infinity;
+ for(const other of traffic){
+  const options=[projectRaceDistance(path,other,distance,to)];
+  if(wrapped>0)options.push(projectRaceDistance(path,other,0,wrapped)+path.length);
+  for(const at of options){
+   const position=sample(path,at>path.length?at-path.length:at);
+   if(position.y+RACE_BODY.height<=other.y||other.y+other.body.height<=position.y)continue;
+   const ahead=at-distance,cos=Math.abs(Math.cos(position.heading-other.heading)),sin=Math.abs(Math.sin(position.heading-other.heading));
+   if(ahead<=0||gap(other,position)>=(RACE_BODY.width+other.body.width*cos+other.body.length*sin)/2+.08)continue;
+   const room=Math.max(0,ahead-(RACE_BODY.length+other.body.length*cos+other.body.width*sin)/2-.4);
+   const leaderSpeed=Math.max(0,other.speed*Math.cos(position.heading-other.heading));
+   limit=Math.min(limit,leaderSpeed+Math.sqrt(12*Math.max(0,room-leaderSpeed*.3)));
+   stop=Math.min(stop,distance+room);
+  }
+ }
+ const travel=Math.min(stop-distance,(speed+4*dt)*dt),before={...rival,body:RACE_BODY};
+ const blocked=delta=>{
+  const next={...sample(path,distance+delta),body:RACE_BODY};
+  return traffic.some(other=>raceBodyOverlap(next,other)>raceBodyOverlap(before,other)+.0001);
+ };
+ if(travel>0&&blocked(travel)){
+  let low=0,high=travel;
+  for(let i=0;i<6;i++){const mid=(low+high)/2;if(blocked(mid))high=mid;else low=mid;}
+  stop=distance+low;
+ }
+ return {stop,limit};
+}
+
 export function stepRaceRivals(game,dt,time=game.time){
- const {town,car,race}=game;
+ const {town,car,race,player}=game;
  if(!race||race.startedAt===null)return;
- for(const rival of town.rivals){
-  if(rival.finishedAt!==null)continue;
+ const moving=town.rivals.filter(rival=>rival.finishedAt===null).sort((a,b)=>
+  (b.laps+b.distance/b.path.length)-(a.laps+a.distance/a.path.length));
+ const lapCount=car.laps?.count||1;
+ const playerTraffic=race.playerFinishedAt===null?{...player,heading:car.heading,
+  speed:Math.sign(car.speed)*car.actualSpeed,body:car.dimensions??RACE_BODY}:null;
+ for(const rival of moving){
   const now=sample(rival.path,rival.distance),ahead=sample(rival.path,Math.min(rival.path.length,rival.distance+5));
   const bend=Math.abs(angle(ahead.heading-now.heading));
   const limit=car.tuning.maxSpeed*rival.speedFactor/(1+2*bend/rival.corner);
-  drive(rival,limit,rival.path.length,dt);
+  const traffic=moving.filter(other=>other!==rival&&other.finishedAt===null).map(other=>({...other,body:RACE_BODY}));
+  if(playerTraffic)traffic.push(playerTraffic);
+  const continues=rival.laps+1<lapCount;
+  const following=raceFollowing(rival,traffic,dt,continues);
+  drive(rival,Math.min(limit,following.limit),following.stop,dt,{brakeAt:Infinity,throughEnd:continues});
   if(rival.distance<rival.path.length-.035)continue;
   rival.laps++;
-  if(rival.laps<(car.laps?.count||1)){rival.distance=0;}
+  if(rival.laps<lapCount){rival.distance=0;}
   else{rival.finishedAt=time;rival.braking=false;}
  }
 }
