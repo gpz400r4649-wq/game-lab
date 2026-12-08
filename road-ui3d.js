@@ -1,9 +1,9 @@
 import {setReadingText,kanaText} from './readings3d.js?v=20261201k';
-import {updateRoadGateWidths} from './race3d.js?v=20261208c';
-import {MAX_ROADS,MAX_ROAD_POINTS,MAX_ROAD_HEIGHT,ROAD_HEIGHT_STEP,ROAD_SIDEWALK_WIDTH,ROAD_WIDTHS,alignRoadEndpoints,cutRoadTerrain,roadPoint,roadGridSites,roadConnection,roadStartConnection,nearestRoad,nearestRoadHandle,removeRoadPoint,reverseOpenRoad,roadArcPlacement,roadDemolitionSection,roadPiecePlacement,roadRepairEnds,roadRepairPlan,roadStrokeAim,roadStrokePlacement,roadPointsFit,roadSegmentAt,roadSegmentStyle,splitRoadSection,replaceRoadSegmentStyle,roadTerrainConflicts,validRoads} from './road3d.js?v=20261208b';
+import {updateRoadGateWidths} from './race3d.js?v=20261208e';
+import {MAX_ROADS,MAX_ROAD_POINTS,MAX_ROAD_HEIGHT,ROAD_HEIGHT_STEP,ROAD_SIDEWALK_WIDTH,ROAD_WIDTHS,alignRoadEndpoints,cutRoadTerrain,roadPoint,roadGridSites,roadConnection,roadStartConnection,nearestRoad,nearestRoadHandle,removeRoadPoint,reverseOpenRoad,roadArcPlacement,roadDemolitionSection,roadPiecePlacement,roadRepairEnds,roadRepairPlan,roadStrokeAim,roadStrokePlacement,roadPointsFit,roadSegmentAt,roadSegmentStyle,splitRoadSection,replaceRoadSegmentStyle,roadTerrainConflicts,validRoads} from './road3d.js?v=20261208e';
 import {closeLiveRangeEditor,mountLiveRangeEditor} from './range-panel3d.js?v=20261124a';
 import {setStageRangePainter} from './stage-range3d.js?v=20261207s';
-import {refitTownParts,townPlacementReason} from './town3d.js?v=20261208b';
+import {refitTownParts,townPlacementReason} from './town3d.js?v=20261208e';
 import {terrainHeight} from './terrain3d.js?v=20261201f';
 
 export function createRoadEditor({$,getProject,save,rebuild,view,focusRoad,pickRoad,pickLand,pickPart,erasePart,pickHandle,pickStylePoint,pointerAtHeight,isOnStage,focusHeight,toast}){

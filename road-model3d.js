@@ -1,8 +1,8 @@
 import * as T from './vendor/three.module.min.js';
-import {MAX_ROADS,MAX_ROAD_POINTS,ROAD_BARRIERS,ROAD_DECK_DEPTH,createRoadFootprintQuery,createRoadOpenings,createRoadSectionQuery,roadBarrierOffset,roadHalfWidth,roadHasSidewalk,roadRunBarrier,roadSegmentStyle,roadSidewalkWidth,roadVertex} from './road3d.js?v=20261208b';
-import {createRoadNetwork} from './road-network3d.js?v=20261208b';
+import {MAX_ROADS,MAX_ROAD_POINTS,ROAD_BARRIERS,ROAD_DECK_DEPTH,createRoadFootprintQuery,createRoadOpenings,createRoadSectionQuery,roadBarrierOffset,roadHalfWidth,roadHasSidewalk,roadRunBarrier,roadSegmentStyle,roadSidewalkWidth,roadVertex} from './road3d.js?v=20261208e';
+import {createRoadNetwork} from './road-network3d.js?v=20261208e';
 import {bridgeRuns} from './terrain3d.js?v=20261201f';
-import {makeJunctionSignal,updateTrafficSignal} from './race-model3d.js?v=20261208c';
+import {makeJunctionSignal,updateTrafficSignal} from './race-model3d.js?v=20261208e';
 
 const asphalt=new T.MeshStandardMaterial({color:0x333c4e,roughness:.98,side:T.DoubleSide});
 const edges=new T.MeshBasicMaterial({color:0xe2e6ef,side:T.DoubleSide});
@@ -13,6 +13,48 @@ for(const [kind,color] of Object.entries(barrierMaterials))barrierMaterials[kind
 const draftSurface=new T.MeshStandardMaterial({color:0x404c6f,roughness:.95,side:T.DoubleSide});
 const bridgePreview=new T.MeshBasicMaterial({color:0x36bbf0,transparent:true,opacity:.76,depthWrite:false,side:T.DoubleSide});
 const pegShape=new T.SphereGeometry(.65,12,8),pegMaterial=new T.MeshBasicMaterial({color:0xa88bff,depthTest:false}),pickedMaterial=new T.MeshBasicMaterial({color:0xffde88,depthTest:false});
+const DEFAULT_DASHES={period:5,paint:2.4,phase:0};
+
+function roadPathLength(path){
+ return path.slice(1).reduce((sum,p,i)=>{
+  const length=Math.hypot(p.x-path[i].x,p.z-path[i].z);
+  return length>=.0001?sum+length:sum;
+ },0);
+}
+
+function roadDashPatterns(roads,sectionsFor){
+ const patterns=new Map();
+ const join=(road,end)=>{
+  const neighbor=sectionsFor.joinedEnd(road,end);
+  return neighbor&&!neighbor.road.trafficDirection?neighbor:null;
+ };
+ function measure(road,end){
+  const chain=[],seen=new Set();
+  let next={road,end},travelled=0;
+  while(next&&!seen.has(next.road)){
+   const length=roadPathLength(sectionsFor(next.road));
+   seen.add(next.road);
+   chain.push({...next,from:travelled,length});
+   travelled+=length;
+   next=join(next.road,next.end==='start'?'end':'start');
+  }
+  const loop=road.closed||!!next;
+  const period=loop&&travelled>0?travelled/Math.max(1,Math.round(travelled/DEFAULT_DASHES.period)):DEFAULT_DASHES.period;
+  const paint=period*DEFAULT_DASHES.paint/DEFAULT_DASHES.period;
+  for(const part of chain){
+   // Reflect the whole painted span when the road's stored points run backward.
+   const phase=part.end==='start'?part.from:paint-part.from-part.length;
+   patterns.set(part.road,{period,paint,phase});
+  }
+ }
+ for(const road of roads){
+  if(road.trafficDirection||patterns.has(road))continue;
+  if(!join(road,'start'))measure(road,'start');
+  else if(!join(road,'end'))measure(road,'end');
+ }
+ for(const road of roads)if(!road.trafficDirection&&!patterns.has(road))measure(road,'start');
+ return patterns;
+}
 
 function signalSupportSite({center,signals},half,footprint){
  const top=Math.max(...signals.map(signal=>signal.y))+5.2;
@@ -37,7 +79,7 @@ function signalSupportSite({center,signals},half,footprint){
  return null;
 }
 
-function roadMesh(road,half,preview,openings,path,ownOpenings=openings,terrain,water,bridgeFrom=null){
+function roadMesh(road,half,preview,openings,path,ownOpenings=openings,terrain,water,bridgeFrom=null,dashes=DEFAULT_DASHES){
  const group=new T.Group();
  const pavement=[],borders=[],streetLine=[],raceLine=[],barriers={mini:[],highway:[],guardrail:[]},walk=[],bridges=[];
  const at=(point,offset,height)=>{
@@ -83,7 +125,7 @@ function roadMesh(road,half,preview,openings,path,ownOpenings=openings,terrain,w
    }
   }
  }
- const roadLength=road.trafficDirection?path.slice(1).reduce((sum,p,i)=>sum+Math.hypot(p.x-path[i].x,p.z-path[i].z),0):0;
+ const roadLength=road.trafficDirection?roadPathLength(path):0;
  const firstArrow=Math.min(3,roadLength/2),arrowScale=Math.min(1,roadLength/3);
  let travelled=0;
  for(let i=1;i<path.length;i++){
@@ -139,9 +181,10 @@ function roadMesh(road,half,preview,openings,path,ownOpenings=openings,terrain,w
    }
   }
   if(!road.trafficDirection&&(!street||style.width>=8))for(const [from,to] of visibleRuns(a,b,0)){
-   for(let mark=Math.floor((travelled+from*length)/5)*5;mark<travelled+to*length;mark+=5){
-    const start=Math.max(from,(mark-travelled)/length),end=Math.min(to,(mark+2.4-travelled)/length);
-    if(end>start)strip(street?streetLine:raceLine,blend(a,b,start),blend(a,b,end),-.065,.065,height+.009);
+   const offset=travelled+dashes.phase;
+   for(let mark=Math.floor((offset+from*length)/dashes.period)*dashes.period;mark<offset+to*length;mark+=dashes.period){
+    const start=Math.max(from,(mark-offset)/length),end=Math.min(to,(mark+dashes.paint-offset)/length);
+    if(end-start>1e-8)strip(street?streetLine:raceLine,blend(a,b,start),blend(a,b,end),-.065,.065,height+.009);
    }
   }
   for(const [railStart,railEnd] of preset?[[0,1]]:deckRuns)for(const side of [-1,1]){
@@ -161,7 +204,7 @@ function roadMesh(road,half,preview,openings,path,ownOpenings=openings,terrain,w
   travelled+=length;
  }
  const rails=Object.entries(barriers).map(([kind,vertices])=>[vertices,barrierMaterials[kind],'roadBarrier']);
- for(const [vertices,material,role] of [[pavement,preview?draftSurface:asphalt,'roadSurface'],[borders,edges],[streetLine,edges],[raceLine,centre],...rails,[walk,paving]]){
+ for(const [vertices,material,role] of [[pavement,preview?draftSurface:asphalt,'roadSurface'],[borders,edges],[streetLine,edges,'roadCenterLine'],[raceLine,centre,'roadCenterLine'],...rails,[walk,paving]]){
   if(!vertices.length)continue;
   const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(vertices,3));geometry.computeVertexNormals();
   const mesh=new T.Mesh(geometry,material);
@@ -201,8 +244,9 @@ export function createRoadView(scene){
   const visible=roads.filter(road=>road.id!==draftId);
   const active=currentDraft?[...visible,currentDraft]:visible;
   const sections=createRoadSectionQuery(active),openings=createRoadOpenings(active,half,sections,entrances);
-  for(const road of roads){const model=roadMesh(road,half,false,openings,sections(road),openings,terrain,water);model.visible=road.id!==draftId;model.userData.roadId=road.id;saved.add(model);}
-  return {openings,sections};
+  const dashes=roadDashPatterns(active,sections);
+  for(const road of roads){const model=roadMesh(road,half,false,openings,sections(road),openings,terrain,water,null,dashes.get(road));model.visible=road.id!==draftId;model.userData.roadId=road.id;saved.add(model);}
+  return {openings,sections,dashes};
  }
  function previewOpenings(){
   if(previewIndex?.id!==draftId)previewIndex={id:draftId,openings:createRoadOpenings(roads.filter(road=>road.id!==draftId),half,undefined,entrances)};
@@ -318,7 +362,7 @@ export function createRoadView(scene){
      const sections=context?.sections??createRoadSectionQuery([...roads.filter(saved=>saved.id!==draftId),road],road);
      const openings=context?.openings??previewOpenings();
      const ownOpenings=transient?createRoadOpenings([road],half,sections):openings;
-     draft.add(roadMesh(road,half,true,openings,sections(road),ownOpenings,terrain,water,bridgeFrom));
+     draft.add(roadMesh(road,half,true,openings,sections(road),ownOpenings,terrain,water,bridgeFrom,context?.dashes.get(road)));
      road.points.forEach((point,index)=>{const peg=new T.Mesh(pegShape,pegMaterial);peg.position.set(point.x,(point.y||0)+.34,point.z);peg.userData.roadHandle=index;peg.renderOrder=6;draft.add(peg);});
     }
    }

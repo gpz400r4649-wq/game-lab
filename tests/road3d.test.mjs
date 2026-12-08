@@ -445,6 +445,33 @@ test('道路ごとの柵と白い中央線を保存し、坂に沿って描く',
  assert.equal(validRoads([{...bridge(),markings:'unknown'}],p),false);
 });
 
+test('修復した区間の両端で、白い破線の長さと間隔がそろう',()=>{
+ const project=fresh3D('car'),road=(id,from,to)=>({id,width:8,markings:'street',closed:false,
+  points:[{x:from,z:0},{x:to,z:0}]});
+ const left=road('left',-20,-4),right=road('right',10.5,20);
+ project.roads=[left,right];
+ const ends=roadRepairEnds(project.roads);
+ const repair=roadRepairPlan(project,ends[2],ends[1],'repair');
+ const scene=new Scene(),view=createRoadView(scene);
+ view.sync(repair.roads,120);
+ const intervals=[];
+ for(const model of scene.children[0].children){
+  const positions=model.children.find(mesh=>mesh.userData.roadCenterLine).geometry.getAttribute('position');
+  for(let i=0;i<positions.count;i+=6){
+   const xs=Array.from({length:6},(_,j)=>positions.getX(i+j));
+   intervals.push([Math.min(...xs),Math.max(...xs)]);
+  }
+ }
+ const painted=[];
+ for(const [start,end] of intervals.sort((a,b)=>a[0]-b[0])){
+  const previous=painted.at(-1);
+  if(previous&&start<=previous[1]+.0001)previous[1]=Math.max(previous[1],end);
+  else painted.push([start,end]);
+ }
+ assert.deepEqual(painted.map(([start,end])=>[Math.round(start*1000),Math.round(end*1000)]),
+  Array.from({length:8},(_,i)=>[-20000+i*5000,-17600+i*5000]));
+});
+
 test('走っている車は柵を通り抜けず、立体交差の下の道は走れる',()=>{
  const p=fresh3D('car'),road={id:'flat',width:8,closed:false,points:[{x:0,z:-36},{x:0,z:36}]};
  const start={x:0,y:0,z:0,heading:-Math.PI/2};

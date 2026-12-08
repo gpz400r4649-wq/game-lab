@@ -618,11 +618,12 @@ export function createRoadSectionQuery(roads,onlyRoad=null){
   const divisor=Math.max(.7*Math.hypot(dx,dz),direction*(dx*inward.x+dz*inward.z));
   const hasWalk=side=>roadHasSidewalk(other.style,sameOrientation?side:side==='left'?'right':'left');
   const joint={point:match.point,nx:-dz/divisor,nz:dx/divisor,scale:Math.min(1,other.width/end.width),
+   neighbor:{road:other.road,end:other.first?'start':'end'},
    leftWalk:hasWalk('left')?1:0,rightWalk:hasWalk('right')?1:0};
   if(!joints.has(road))joints.set(road,{});
   joints.get(road)[first?'start':'end']=joint;
  }
- return road=>{
+ const sectionsFor=road=>{
   if(cache.has(road))return cache.get(road);
   let path=roadSectionPath(road);
   const joint=joints.get(road);
@@ -649,6 +650,11 @@ export function createRoadSectionQuery(roads,onlyRoad=null){
   const sections=roadSections(withSegmentWidths(path,road),road.closed).map(point=>point.jointNormal?{...point,...point.jointNormal}:point);
   cache.set(road,sections);return sections;
  };
+ sectionsFor.joinedEnd=(road,end)=>{
+  const neighbor=joints.get(road)?.[end]?.neighbor;
+  return neighbor&&joints.get(neighbor.road)?.[neighbor.end]?.neighbor?.road===road?neighbor:null;
+ };
+ return sectionsFor;
 }
 
 export function roadVertex(point,offset,half){

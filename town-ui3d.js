@@ -2,9 +2,9 @@ import {setReadingText} from './readings3d.js?v=20261201k';
 import {createChoiceControl} from './choices3d.js?v=20261201k';
 import {mountLiveRangeEditor} from './range-panel3d.js?v=20261124a';
 import {setStageRangePainter} from './stage-range3d.js?v=20261207s';
-import {createRoadNetwork} from './road-network3d.js?v=20261208b';
-import {townRoute,raceRoute,resolveTownTrip,townConnectionPreview} from './town-traffic3d.js?v=20261208c';
-import {ARRIVAL_TYPES,AUTO_TOWN_DESTINATION,DEFAULT_RIVAL,MAX_RIVALS,MAX_TOWN_CARS,RIVAL_SPEEDS,RIVAL_CORNERS,TOWN_PARTS,townFleetSettings,townParkingCapacity} from './town3d.js?v=20261208b';
+import {createRoadNetwork} from './road-network3d.js?v=20261208e';
+import {townRoute,raceRoute,resolveTownTrip,townConnectionPreview} from './town-traffic3d.js?v=20261208e';
+import {ARRIVAL_TYPES,AUTO_TOWN_DESTINATION,DEFAULT_RIVAL,MAX_RIVALS,MAX_TOWN_CARS,RIVAL_SPEEDS,RIVAL_CORNERS,TOWN_PARTS,townFleetSettings,townParkingCapacity} from './town3d.js?v=20261208e';
 
 function elem(tag,text,className){
  const el=document.createElement(tag);
