@@ -135,13 +135,13 @@ function spokeFace(width){
  return geometry;
 }
 
-function addCarWheel(model,side,x,z,front,radius=.36,width=.2){
+function addCarWheel(model,side,x,z,front,radius=.36,width=.2,radiusLimit=Infinity){
  const options=model.userData.tires;
  const choice=options?.[front?'front':'rear'];
  if(choice){
   if(choice.size!=='regular'){
    const axleLimit=front?Math.abs(z):Math.max(Math.abs(z),options.lastRearAxle);
-   radius=Math.min(radius*(choice.size==='small'?.78:1.2),options.length/2-axleLimit);
+   radius=Math.min(radius*(choice.size==='small'?.78:1.2),options.length/2-axleLimit,radiusLimit);
   }
   width*=choice.style==='slick'?1.2:choice.style==='trail'?1.13:1;
  }
@@ -916,9 +916,11 @@ function makeFormulaCar(model,body,{width,height,length,wheelbase},fullSize){
  wheel.position.set(0,(fullSize?.545:.594)*h,-(fullSize?.169:.206)*z);
  model.add(wheel);
  model.userData.cockpit={eye:new T.Vector3(0,.81*h,(fullSize?.047:.093)*z),wheel,leds:addFormulaWheel(wheel,fullSize?1:.81)};
+ // The short body has less room behind the rear axle. Use that clearance for both axles.
+ const radiusLimit=fullSize?Infinity:z-axleOffset-wheelbase/2;
  for(const side of [-1,1])for(const end of [-1,1]){
   const front=end<0,wheelDepth=fullSize?(front?.305:.405):(front?.215:.285);
-  addCarWheel(model,side,x-wheelDepth/2-.024,axleOffset+end*wheelbase/2,front,fullSize?.36:.31,wheelDepth);
+  addCarWheel(model,side,x-wheelDepth/2-.024,axleOffset+end*wheelbase/2,front,fullSize?.36:.31,wheelDepth,radiusLimit);
  }
 }
 

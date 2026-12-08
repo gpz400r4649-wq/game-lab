@@ -475,6 +475,24 @@ test('戦車は同じ車体のまま8輪に変更でき、以前の作品はキ�
  }
 });
 
+test('おなじおおきさのF1ではタイヤの設定が同じとき前後の径がそろう',()=>{
+ const appearance={body:'formula',paint:'#7563db',size:'shared'};
+ const tires=options=>makeCarModel({...appearance,...options}).userData.wheels;
+ const front=({front})=>front,rear=wheel=>!wheel.front;
+ for(const tireSize of ['small','regular','large']){
+  const wheels=tires({tireSize});
+  assert.equal(new Set(wheels.map(wheel=>wheel.radius)).size,1);
+  assert.ok(wheels.find(rear).width>wheels.find(front).width);
+ }
+ const large=tires({tireSize:'large'})[0],regular=tires({tireSize:'regular'})[0];
+ assert.ok(large.radius>regular.radius);
+ for(const [frontTireSize,rearTireSize] of [['large','regular'],['regular','large']]){
+  const wheels=tires({frontTireSize,rearTireSize});
+  assert.equal(wheels.find(front).radius,frontTireSize==='large'?large.radius:regular.radius);
+  assert.equal(wheels.find(rear).radius,rearTireSize==='large'?large.radius:regular.radius);
+ }
+});
+
 test('ホイールのスポークの太さは前後別に保存でき、タイヤの径を変えない',()=>{
  const base=fresh3D('car');
  const appearance={body:'sport',paint:'#7563db',size:'vehicle',spokeWidth:'thin',rearSpokeWidth:'wide'};
