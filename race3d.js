@@ -23,10 +23,6 @@ export const DEFAULT_WHEEL_COLOR='#aabbd2';
 export const BLACK_WHEEL_COLOR='#303238';
 export const DEEP_BLACK_WHEEL_COLOR='#151619';
 export const WHEEL_RECESS_LEVELS=Object.freeze({dark:'くらい',medium:'すこしあかるい',light:'あかるい'});
-export const CAR_WHEEL_COLORS=Object.freeze({
- [DEFAULT_WHEEL_COLOR]:'シルバー',[BLACK_WHEEL_COLOR]:'くろ',[DEEP_BLACK_WHEEL_COLOR]:'まっくろ',
- '#f3efe6':'しろ','#c9a25d':'ゴールド','#946649':'ブロンズ','#c52f3f':'あか'
-});
 export const CAR_SPOKE_WIDTHS=Object.freeze({wide:'ふとい',regular:'ふつう',thin:'ほそい',fine:'ごくぼそ',wire:'ワイヤー'});
 const SPOKE_PROFILES={
  wide:{count:5,root:.145,tip:.075},
@@ -44,12 +40,23 @@ export function carSpokeLayout(width){
   return [point(-root,.16,angle),point(root,.16,angle),point(tip,.62,angle+sweep),point(-tip,.62,angle+sweep)];
  });
 }
-export const METALLIC_CAR_PAINTS=Object.freeze({'#c99a3e':'ゴールド','#a8b4c3':'シルバー'});
-export const CAR_PAINTS=Object.freeze({
+const metallicColors={'#c99a3e':'ゴールド','#a8b4c3':'シルバー'};
+export const METALLIC_CAR_PAINTS=Object.freeze({...metallicColors,'#946649':'ブロンズ'});
+const bodyColors={
  '#7563db':'むらさき','#cb3b49':'あか','#3186ca':'あお','#e7ae31':'きいろ',
- '#42976d':'みどり','#e7edf4':'しろ','#404958':'グレー',...METALLIC_CAR_PAINTS,
+ '#42976d':'みどり','#e7edf4':'しろ','#404958':'グレー',...metallicColors,
  '#23262e':'くろ','#e16fa1':'ピンク','#69c5df':'みずいろ'
-});
+};
+const wheelColors={
+ [DEFAULT_WHEEL_COLOR]:'シルバー',[BLACK_WHEEL_COLOR]:'くろ',[DEEP_BLACK_WHEEL_COLOR]:'まっくろ',
+ '#f3efe6':'しろ','#c9a25d':'ゴールド','#946649':'ブロンズ','#c52f3f':'あか'
+};
+function addMissingColors(colors,other){
+ const names=new Set(Object.values(colors));
+ return Object.freeze({...colors,...Object.fromEntries(Object.entries(other).filter(([,name])=>!names.has(name)))});
+}
+export const CAR_PAINTS=addMissingColors(bodyColors,wheelColors);
+export const CAR_WHEEL_COLORS=addMissingColors(wheelColors,bodyColors);
 export const DEFAULT_CAR_APPEARANCE=Object.freeze({body:'compact',paint:'#7563db'});
 export function carTireAppearance(appearance,axle){
  const style=appearance[axle+'TireStyle']??appearance.tireStyle??'street';

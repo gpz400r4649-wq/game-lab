@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {create3D,fresh3D,part,step3D,validate3D} from '../engine3d.js';
-import {CAR_BODY_STYLES,COMPACT_TALL_ROOF_RISE,CAR_WHEEL_COLORS,CAR_TUNING,DEFAULT_CAR_TUNING,F1_TOP_SPEED_KMH,carDimensions,carMotion,carSpokeLayout,carTurnRadius,fitRaceGate,isTrackedCarBody,lapCircuit,moveRaceGate,raceGateHeading,raceGateWidth,reverseLapGate,updateRaceGates,updateRoadGateWidths} from '../race3d.js';
+import {CAR_BODY_STYLES,COMPACT_TALL_ROOF_RISE,CAR_PAINTS,CAR_WHEEL_COLORS,CAR_TUNING,DEFAULT_CAR_TUNING,F1_TOP_SPEED_KMH,carDimensions,carMotion,carSpokeLayout,carTurnRadius,fitRaceGate,isTrackedCarBody,lapCircuit,moveRaceGate,raceGateHeading,raceGateWidth,reverseLapGate,updateRaceGates,updateRoadGateWidths} from '../race3d.js';
 import {createRoadNetwork} from '../road-network3d.js';
 import {createLapGateView,makeCarModel,makeDriverView,makeRaceGateModel,updateCarModel} from '../race-model3d.js';
 import {Box3,Quaternion,Raycaster,Scene,Vector3} from '../vendor/three.module.min.js';
@@ -511,6 +511,24 @@ test('ホイールのスポークの太さは前後別に保存でき、タイ�
  assert.deepEqual([fine.index.count-standardCount,wire.index.count-standardCount],[10*6,24*6]);
  assert.ok(wire.attributes.position.array.some((position,i)=>i%3===2&&position>0));
  assert.throws(()=>validate3D({...base,carAppearance:{...appearance,rearSpokeWidth:'invalid'}}),/くるまのみため/);
+});
+
+test('車体・スポーク・リムで同じ種類の色を選べ、追加色を保存して描画できる',()=>{
+ const bodyNames=Object.values(CAR_PAINTS),wheelNames=Object.values(CAR_WHEEL_COLORS);
+ assert.equal(new Set(bodyNames).size,bodyNames.length);
+ assert.deepEqual(bodyNames.sort(),wheelNames.sort());
+ const look={body:'sport',paint:'#946649',frontWheelFaceColor:'#e16fa1',frontWheelRimColor:'#69c5df',rearWheelFaceColor:'#42976d'};
+ const saved=validate3D(JSON.parse(JSON.stringify({...fresh3D('car'),carAppearance:look})));
+ assert.deepEqual(saved.carAppearance,look);
+ const model=makeCarModel(saved.carAppearance);
+ assert.equal(model.children[0].material.color.getHexString(),'946649');
+ for(const {front,wheel} of model.userData.wheels){
+  const colored=new Set();
+  wheel.traverse(part=>{
+   for(const material of [part.material].flat())if(material?.color)colored.add(material.color.getHexString());
+  });
+  assert.ok(front?colored.has('e16fa1')&&colored.has('69c5df'):colored.has('42976d'));
+ }
 });
 
 test('ホワイトリボンとリム・スポークの色を前後別に保存して描画する',()=>{
