@@ -72,7 +72,8 @@ const VEHICLE_DIMENSIONS={
  tiger2:{width:3.72,height:2.90,length:7.45,wheelbase:4.9},
  bike:{width:.745,height:1.08,length:2.08,wheelbase:1.41}
 };
-const SHARED_BIKE_DIMENSIONS={width:.85,height:1.33,length:2.45,wheelbase:1.64};
+export const SHARED_BIKE_REFERENCE='ホンダ モンキー125';
+const SHARED_BIKE_DIMENSIONS={width:.69,height:.99,length:1.68,wheelbase:1.12};
 
 export function carDimensions(appearance){
  if(appearance?.size!=='vehicle')return appearance?.body==='bike'?SHARED_BIKE_DIMENSIONS:null;

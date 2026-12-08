@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {CAR_WHEELBASE,COMPACT_TALL_ROOF_RISE,DEFAULT_CAR_APPEARANCE,DEFAULT_WHEEL_COLOR,BLACK_WHEEL_COLOR,METALLIC_CAR_PAINTS,carDimensions,carSpokeLayout,carTireAppearance,isTankBody,isTrackedCarBody,usesTankWheels,raceGateWidth,raceGateHeading,trafficSignalPhase} from './race3d.js?v=20261208e';
+import {CAR_WHEELBASE,COMPACT_TALL_ROOF_RISE,DEFAULT_CAR_APPEARANCE,DEFAULT_WHEEL_COLOR,BLACK_WHEEL_COLOR,METALLIC_CAR_PAINTS,carDimensions,carSpokeLayout,carTireAppearance,isTankBody,isTrackedCarBody,usesTankWheels,raceGateWidth,raceGateHeading,trafficSignalPhase} from './race3d.js?v=20261208g';
 
 const material=(color)=>new T.MeshStandardMaterial({color,roughness:.8});
 const paints=new Map(),trim=material(0x443b7d),glass=material(0x86d7de),tire=material(0x27364a),hub=material(0xaabbd2),lamp=material(0xffeeaa),tail=material(0x6c2638);
@@ -188,67 +188,102 @@ function addCarWheel(model,side,x,z,front,radius=.36,width=.2){
 }
 
 // CB400 SUPER FOUR: round lamp and twin gauges over an exposed engine.
-const BIKE_REFERENCE_LENGTH=carDimensions({body:'bike',size:'vehicle'}).length;
-function makeBike(model,body,{width,height,length,wheelbase},scale){
- const end=length/2,axle=wheelbase/2,frameEnd=end/scale;
- const scaledGroup=parent=>{
-  const group=new T.Group();group.scale.setScalar(scale);parent.add(group);return group;
- };
- oval(model,body,0,.827*scale,-.157*scale,.435*scale,.287*scale,.64*scale);
- const frame=scaledGroup(model);
- oval(frame,roadCarRoof,0,.749,.387,.312,.125,.733);
- oval(frame,body,0,.683,.659,.343,.232,2*(frameEnd-.659));
- box(frame,roadCarGrille,0,.476,.009,.407,.342,.453);
- for(let i=0;i<5;i++)box(frame,hub,0,.459+i*.039,-.061,.443,.014,.287);
- box(frame,roadCarGrille,0,.552,-.286,.392,.224,.047);
- box(frame,roadCarRoof,0,.285,.097,.306,.101,.412);
- const tailLight=box(frame,tail,0,.684,frameEnd-.016,.204,.072,.032);
+function makeNakedBike(model,body,{width,height,length,wheelbase}){
+ const end=length/2,axle=wheelbase/2;
+ oval(model,body,0,.827,-.157,.435,.287,.64);
+ oval(model,roadCarRoof,0,.749,.387,.312,.125,.733);
+ oval(model,body,0,.683,.659,.343,.232,2*(end-.659));
+ box(model,roadCarGrille,0,.476,.009,.407,.342,.453);
+ for(let i=0;i<5;i++)box(model,hub,0,.459+i*.039,-.061,.443,.014,.287);
+ box(model,roadCarGrille,0,.552,-.286,.392,.224,.047);
+ box(model,roadCarRoof,0,.285,.097,.306,.101,.412);
+ const tailLight=box(model,tail,0,.684,end-.016,.204,.072,.032);
  model.userData.brakeLights.push(tailLight);
 
- const shared=scale!==1,frontRadius=shared ? .31 : .294,rearRadius=shared ? .31 : .303;
- const axleOffset=end-axle-frontRadius;
- const rear=scaledGroup(addCarWheel(model,1,0,axle-axleOffset,false,rearRadius,shared ? .20 : .16));
- const front=scaledGroup(addCarWheel(model,1,0,-axle-axleOffset,true,frontRadius,shared ? .17 : .12));
+ const axleOffset=end-axle-.294;
+ const rear=addCarWheel(model,1,0,axle-axleOffset,false,.303,.16);
+ const front=addCarWheel(model,1,0,-axle-axleOffset,true,.294,.12);
  const grips=new T.Group();
- grips.position.set(0,height-.055*scale,-.445*scale);model.add(grips);model.userData.handlebars=grips;
- const handlebar=scaledGroup(grips),barWidth=width/scale;
- rod(handlebar,hub,[-barWidth/2+.025,-.022,0],[barWidth/2-.025,-.022,0],.023);
- if(shared)rod(handlebar,roadCarRoof,[0,-.14,-.054],[0,-.008,0],.073);
+ grips.position.set(0,height-.055,-.445);model.add(grips);model.userData.handlebars=grips;
+ rod(grips,hub,[-width/2+.025,-.022,0],[width/2-.025,-.022,0],.023);
  for(const side of [-1,1]){
   const x=side*.101;
-  box(handlebar,roadCarRoof,side*(barWidth/2-.059),-.02,0,.118,.048,.049);
-  oval(handlebar,roadCarRoof,side*(barWidth/2-.07),.02,.048,.137,.07,.079);
-  rod(handlebar,hub,[side*.235,-.013,.010],[side*(barWidth/2-.07),-.008,.049],.011);
-  oval(handlebar,roadCarGrille,side*.058,-.04,-.123,.096,.09,.11);
-  oval(handlebar,roadCarGlass,side*.058,-.018,-.132,.077,.057,.074);
+  box(grips,roadCarRoof,side*(width/2-.059),-.02,0,.118,.048,.049);
+  oval(grips,roadCarRoof,side*(width/2-.07),.02,.048,.137,.07,.079);
+  rod(grips,hub,[side*.235,-.013,.010],[side*(width/2-.07),-.008,.049],.011);
+  oval(grips,roadCarGrille,side*.058,-.04,-.123,.096,.09,.11);
+  oval(grips,roadCarGlass,side*.058,-.018,-.132,.077,.057,.074);
   rod(front,hub,[x,-.03,.038],[x,.64,.264],.045);
   rod(rear,roadCarGrille,[x,-.021,-.018],[side*.147,.191,-.543],.048);
-  rod(frame,roadCarRoof,[side*.179,.712,-.302],[side*.181,.404,.407],.056);
-  rod(frame,hub,[side*.16,.48,.614],[x,.323,.34],.058);
+  rod(model,roadCarRoof,[side*.179,.712,-.302],[side*.181,.404,.407],.056);
+  rod(model,hub,[side*.16,.48,.614],[x,.323,.34],.058);
  }
  const lampCenter=-.66;
- rod(frame,roadCarRoof,[0,.844,lampCenter+.116],[0,.844,lampCenter-.021],.202);
- rod(frame,lamp,[0,.844,lampCenter-.021],[0,.844,lampCenter-.041],.178);
+ rod(model,roadCarRoof,[0,.844,lampCenter+.116],[0,.844,lampCenter-.021],.202);
+ rod(model,lamp,[0,.844,lampCenter-.021],[0,.844,lampCenter-.041],.178);
  oval(front,body,0,.326,0,.156,.094,.421);
  oval(rear,roadCarRoof,0,.335,0,.218,.069,.358);
- for(const x of [-.132,-.047,.047,.132])rod(frame,hub,[x,.472,-.259],[x,.233,-.177],.027);
- rod(frame,hub,[.193,.258,.229],[.193,.343,.827],.102);
+ for(const x of [-.132,-.047,.047,.132])rod(model,hub,[x,.472,-.259],[x,.233,-.177],.027);
+ rod(model,hub,[.193,.258,.229],[.193,.343,.827],.102);
+}
+
+function makeMiniBike(model,body,{width,height,wheelbase}){
+ const hubZ=wheelbase/2;
+ oval(model,body,0,.661,-.173,.337,.228,.416);
+ oval(model,hub,0,.775,-.202,.079,.024,.096);
+ oval(model,roadCarRoof,0,.682,.225,.328,.166,.389);
+ oval(model,body,0,.601,.307,.265,.113,.365);
+ for(const z of [.13,.192,.254,.316])oval(model,trim,0,.739,z,.279,.026,.03);
+ box(model,roadCarGrille,0,.345,.022,.29,.213,.332);
+ for(let i=0;i<4;i++)box(model,hub,0,.315+i*.032,-.158,.296,.013,.162);
+ rod(model,roadCarRoof,[0,.550,-.30],[0,.478,.335],.094);
+ rod(model,roadCarRoof,[0,.484,.301],[0,.650,.335],.069);
+ rod(model,hub,[.162,.387,-.161],[.183,.473,.203],.071);
+ rod(model,roadCarRoof,[.186,.473,.183],[.190,.527,.633],.126);
+ rod(model,hub,[.248,.484,.253],[.253,.523,.585],.057);
+ rod(model,roadCarRoof,[0,.583,.410],[0,.555,.663],.073);
+ model.userData.brakeLights.push(oval(model,tail,0,.559,.671,.139,.086,.059));
+
+ const rearRadius=.254,frontRadius=.242;
+ const rear=addCarWheel(model,1,0,hubZ,false,rearRadius,.167);
+ const front=addCarWheel(model,1,0,-hubZ,true,frontRadius,.145);
+ oval(rear,hub,0,.298,-.011,.194,.063,.299);
+ oval(front,hub,0,.298,-.014,.174,.067,.315);
+ const grips=new T.Group();
+ grips.position.set(0,height-.044,-.336);model.add(grips);model.userData.handlebars=grips;
+ rod(grips,roadCarRoof,[0,-.20,-.024],[0,-.074,-.028],.081);
+ for(const side of [-1,1]){
+  rod(grips,hub,[side*.071,-.093,-.035],[side*(width/2-.074),-.012,.018],.024);
+  rod(grips,roadCarRoof,[side*(width/2-.132),-.012,.018],[side*(width/2-.013),-.012,.019],.046);
+  rod(front,hub,[side*.086,.007,.012],[side*.102,.52,.205],.041);
+  rod(front,roadCarRoof,[side*.102,.258,.103],[side*.102,.515,.204],.061);
+  rod(rear,roadCarRoof,[side*.091,.006,-.012],[side*.127,.094,-.364],.052);
+  rod(rear,hub,[side*.122,.045,-.051],[side*.125,.327,-.157],.048);
+  rod(rear,roadCarRoof,[side*.12,.104,-.073],[side*.125,.281,-.141],.070);
+ }
+ rod(front,roadCarRoof,[-.097,.414,.165],[.097,.414,.165],.047);
+ rod(front,roadCarRoof,[0,.414,.173],[0,.414,.036],.063);
+ rod(front,roadCarRoof,[0,.414,.043],[0,.414,-.064],.181);
+ rod(front,hub,[0,.414,-.064],[0,.414,-.087],.178);
+ rod(front,lamp,[0,.414,-.087],[0,.414,-.098],.150);
+ oval(grips,roadCarGrille,0,-.031,-.10,.12,.062,.115);
+ oval(grips,roadCarGlass,0,-.004,-.103,.094,.018,.089);
 }
 
 const riderJacket=material(0xb04534),riderAccent=material(0xe2e9ed);
 const riderLeather=material(0x253044),riderVisor=new T.MeshStandardMaterial({color:0x273c51,roughness:.28,metalness:.18});
 const riderHand=new T.Vector3(),riderElbow=new T.Vector3();
 
-function addBikeRider(model,{width},scale){
+function addBikeRider(model,{width},mini){
  const rider=new T.Group(),grips=model.userData.handlebars;
  model.add(rider);
- const seatY=.811*scale,seatZ=.374*scale;
- const shouldersY=seatY+.452,shouldersZ=seatZ-.300;
+ const seatY=mini ? .763 : .811,seatZ=mini ? .207 : .374;
+ const shouldersY=seatY+.452,shouldersZ=seatZ-(mini ? .162 : .300);
  oval(rider,riderLeather,0,seatY+.051,seatZ,.298,.172,.298);
- const chest=oval(rider,riderJacket,0,seatY+.271,seatZ-.162,.438,.469,.279);
- chest.rotation.x=-.58;
- const backPanel=oval(rider,riderLeather,0,seatY+.279,seatZ-.066,.297,.342,.112);
- backPanel.rotation.x=-.58;
+ const chest=oval(rider,riderJacket,0,seatY+.271,seatZ-(mini ? .088 : .162),.438,.469,.279);
+ chest.rotation.x=mini ? -.31 : -.58;
+ const backPanel=oval(rider,riderLeather,0,seatY+.279,seatZ+(mini ? .015 : -.066),.297,.342,.112);
+ backPanel.rotation.x=chest.rotation.x;
  rod(rider,riderLeather,[0,shouldersY-.013,shouldersZ+.013],[0,shouldersY+.103,shouldersZ-.108],.138);
  const helmet=new T.Group();
  helmet.position.set(0,shouldersY+.176,shouldersZ-.106);
@@ -260,7 +295,7 @@ function addBikeRider(model,{width},scale){
  const arms=[];
  for(const side of [-1,1]){
   const shoulder=new T.Vector3(side*.171,shouldersY-.038,shouldersZ+.046);
-  const grip=new T.Vector3(side*(width/2-.060*scale),-.020*scale,.015*scale);
+  const grip=new T.Vector3(side*(width/2-.060),mini ? -.012 : -.020,mini ? .018 : .015);
   oval(grips,riderLeather,...grip.toArray(),.104,.083,.094);
   oval(rider,riderAccent,shoulder.x,shoulder.y,shoulder.z,.139,.134,.149);
   const upper=new T.Mesh(rodShape,riderJacket),forearm=new T.Mesh(rodShape,riderLeather);
@@ -268,13 +303,13 @@ function addBikeRider(model,{width},scale){
   arms.push({side,shoulder,grip,upper,forearm});
 
   const hip=[side*.105,seatY+.057,seatZ+.015];
-  const knee=[side*.229,seatY-.188,seatZ-.343];
-  const foot=[side*.235*scale,.364*scale,seatZ-.176*scale];
+  const knee=[side*.229,seatY-.188,seatZ-(mini ? .299 : .343)];
+  const foot=[side*.235,mini ? .299 : .364,seatZ-(mini ? .13 : .176)];
   rod(rider,riderLeather,hip,knee,.169);
   rod(rider,riderLeather,knee,foot,.118);
   oval(rider,riderLeather,...knee,.142,.152,.139);
   oval(rider,riderLeather,foot[0],foot[1]-.018,foot[2]-.044,.125,.108,.238);
-  rod(model,hub,[side*.171*scale,foot[1]-.056,foot[2]],[side*.281*scale,foot[1]-.056,foot[2]],.026);
+  rod(model,hub,[side*.171,foot[1]-.056,foot[2]],[side*.281,foot[1]-.056,foot[2]],.026);
  }
  model.userData.rider={arms,steering:NaN};
  updateBikeRider(model,0);
@@ -1034,9 +1069,9 @@ function buildCarModel(appearance,rider){
   }
  }
  if(style==='bike'){
-  const scale=dimensions.length/BIKE_REFERENCE_LENGTH;
-  makeBike(model,body,dimensions,scale);
-  if(rider)addBikeRider(model,dimensions,scale);
+  const mini=appearance.size!=='vehicle';
+  (mini?makeMiniBike:makeNakedBike)(model,body,dimensions);
+  if(rider)addBikeRider(model,dimensions,mini);
   return model;
  }
  if(style==='formula'){
@@ -1271,13 +1306,14 @@ function trackedDriverCab(model,body,center,angular){
 export function makeDriverView(appearance=DEFAULT_CAR_APPEARANCE,{bodyLift=0}={}){
  const {body:style,paint}=appearance;
  const dimensions=carDimensions(appearance),bike=style==='bike';
+ const miniBike=bike&&appearance.size!=='vehicle';
  const truck=style==='truck'||style==='carrier',sport=style==='sport',pickup=style==='pickup',dozer=style==='bulldozer',tank=isTankBody(style);
  const [seatX,heightRatio,seatZ,sharedHeight]=DRIVER_SEATS[style];
  const compact=style==='compact',tallRoof=compact&&appearance.compactRoof==='tall';
  const seatHeight=compact?(dimensions?COMPACT_STOCK.height:sharedHeight):dimensions?.height??sharedHeight;
  const seatDepth=compact&&dimensions?seatZ*COMPACT_STOCK.length-(dimensions.length-COMPACT_STOCK.length)/2:
   seatZ*(dimensions?.length??2.54);
- const eye=new T.Vector3(dimensions?seatX:seatX*.85,seatHeight*heightRatio+bodyLift,seatDepth);
+ const eye=new T.Vector3(dimensions?seatX:seatX*.85,(miniBike?1.34:seatHeight*heightRatio)+bodyLift,miniBike?-.04:seatDepth);
  const model=new T.Group(),wheel=new T.Group(),center=-eye.x;
  const body=paints.get(paint)??material(paint);
  if(!paints.has(paint))paints.set(paint,body);
@@ -1285,7 +1321,7 @@ export function makeDriverView(appearance=DEFAULT_CAR_APPEARANCE,{bodyLift=0}={}
  Object.assign(model.userData,{eye,wheel,bike,steeringScale:dozer||tank?0:1.85,
   turnLimit:tank?.60:1.05,lookDownLimit:bike||tank||dozer?.51:.66});
  if(bike){
-  wheel.position.set(0,-.39,-.83);
+  wheel.position.set(0,miniBike?-.45:-.39,miniBike?-.50:-.83);
   rod(wheel,cockpitTrim,[-.31,-.025,.02],[-.10,0,-.05],.031);
   rod(wheel,cockpitTrim,[-.10,0,-.05],[.10,0,-.05],.031);
   rod(wheel,cockpitTrim,[.10,0,-.05],[.31,-.025,.02],.031);
@@ -1295,10 +1331,15 @@ export function makeDriverView(appearance=DEFAULT_CAR_APPEARANCE,{bodyLift=0}={}
    oval(wheel,cockpitTrim,side*.348,.13,-.004,.101,.058,.022);
    rod(wheel,cockpitTrim,[side*.289,-.034,.019],[side*.348,.13,-.018],.016);
   }
-  oval(model,body,0,-.56,-.48,.49,.29,.96);
-  box(model,cockpitTop,0,-.43,-.84,.36,.075,.12);
-  model.userData.needle=cockpitDial(model,-.105,-.333,-.942,.084,true);
-  cockpitDial(model,.105,-.333,-.942,.084,false);
+  if(miniBike){
+   oval(model,body,0,-.65,-.23,.36,.23,.49);
+   model.userData.needle=cockpitDial(wheel,0,.018,-.109,.079,true);
+  }else{
+   oval(model,body,0,-.56,-.48,.49,.29,.96);
+   box(model,cockpitTop,0,-.43,-.84,.36,.075,.12);
+   model.userData.needle=cockpitDial(model,-.105,-.333,-.942,.084,true);
+   cockpitDial(model,.105,-.333,-.942,.084,false);
+  }
  }else if(tank){
   trackedDriverCab(model,body,center,style==='tiger2');
  }else{
