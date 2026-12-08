@@ -4,9 +4,9 @@ import {MAX_PARTS,partHeightLimit} from './limits3d.js?v=20261207q';
 import {coordinateLimit} from './world3d.js?v=20261119d';
 import {rangeCell,validMoveRange,validAttackRange} from './enemy-range3d.js?v=20261207s';
 import {validPatrolRoute,validWaypoints} from './patrol-route3d.js?v=20261119d';
-import {validate3D} from './engine3d.js?v=20261208b';
+import {validate3D} from './engine3d.js?v=20261208c';
 import {fitTownPart,townPlacementReason} from './town3d.js?v=20261208b';
-import {fitRaceGate} from './race3d.js?v=20261208b';
+import {fitRaceGate} from './race3d.js?v=20261208c';
 export function groupSteps(objects){
  const steps={x:1,y:0.25,z:1};
  for(const part of objects){

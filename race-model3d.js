@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {CAR_WHEELBASE,COMPACT_TALL_ROOF_RISE,DEFAULT_CAR_APPEARANCE,DEFAULT_WHEEL_COLOR,BLACK_WHEEL_COLOR,carDimensions,carSpokeLayout,carTireAppearance,isTankBody,isTrackedCarBody,usesTankWheels,raceGateWidth,raceGateHeading,trafficSignalPhase} from './race3d.js?v=20261208b';
+import {CAR_WHEELBASE,COMPACT_TALL_ROOF_RISE,DEFAULT_CAR_APPEARANCE,DEFAULT_WHEEL_COLOR,BLACK_WHEEL_COLOR,METALLIC_CAR_PAINTS,carDimensions,carSpokeLayout,carTireAppearance,isTankBody,isTrackedCarBody,usesTankWheels,raceGateWidth,raceGateHeading,trafficSignalPhase} from './race3d.js?v=20261208c';
 
 const material=(color)=>new T.MeshStandardMaterial({color,roughness:.8});
 const paints=new Map(),trim=material(0x443b7d),glass=material(0x86d7de),tire=material(0x27364a),hub=material(0xaabbd2),lamp=material(0xffeeaa),tail=material(0x6c2638);
@@ -1037,7 +1037,8 @@ function buildCarModel(appearance,rider){
  const {body:style,paint}=appearance;
  const model=new T.Group(),wheeledTank=usesTankWheels(appearance),tracked=isTrackedCarBody(style)&&!wheeledTank;
  Object.assign(model.userData,{tracked,wheels:[],trackRollers:[],brakeLights:[]});
- if(!paints.has(paint))paints.set(paint,material(paint));
+ if(!paints.has(paint))paints.set(paint,Object.hasOwn(METALLIC_CAR_PAINTS,paint)?
+  new T.MeshStandardMaterial({color:paint,roughness:.32,metalness:.25}):material(paint));
  const body=paints.get(paint);
  const dimensions=carDimensions(appearance);
  if(!tracked){

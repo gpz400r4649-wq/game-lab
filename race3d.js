@@ -44,7 +44,12 @@ export function carSpokeLayout(width){
   return [point(-root,.16,angle),point(root,.16,angle),point(tip,.62,angle+sweep),point(-tip,.62,angle+sweep)];
  });
 }
-export const CAR_PAINTS=Object.freeze({'#7563db':'むらさき','#cb3b49':'あか','#3186ca':'あお','#e7ae31':'きいろ','#42976d':'みどり','#e7edf4':'しろ','#404958':'グレー'});
+export const METALLIC_CAR_PAINTS=Object.freeze({'#c99a3e':'ゴールド','#a8b4c3':'シルバー'});
+export const CAR_PAINTS=Object.freeze({
+ '#7563db':'むらさき','#cb3b49':'あか','#3186ca':'あお','#e7ae31':'きいろ',
+ '#42976d':'みどり','#e7edf4':'しろ','#404958':'グレー',...METALLIC_CAR_PAINTS,
+ '#23262e':'くろ','#e16fa1':'ピンク','#69c5df':'みずいろ'
+});
 export const DEFAULT_CAR_APPEARANCE=Object.freeze({body:'compact',paint:'#7563db'});
 export function carTireAppearance(appearance,axle){
  const style=appearance[axle+'TireStyle']??appearance.tireStyle??'street';

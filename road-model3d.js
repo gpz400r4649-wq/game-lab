@@ -2,7 +2,7 @@ import * as T from './vendor/three.module.min.js';
 import {MAX_ROADS,MAX_ROAD_POINTS,ROAD_BARRIERS,ROAD_DECK_DEPTH,createRoadFootprintQuery,createRoadOpenings,createRoadSectionQuery,roadBarrierOffset,roadHalfWidth,roadHasSidewalk,roadRunBarrier,roadSegmentStyle,roadSidewalkWidth,roadVertex} from './road3d.js?v=20261208b';
 import {createRoadNetwork} from './road-network3d.js?v=20261208b';
 import {bridgeRuns} from './terrain3d.js?v=20261201f';
-import {makeJunctionSignal,updateTrafficSignal} from './race-model3d.js?v=20261208b';
+import {makeJunctionSignal,updateTrafficSignal} from './race-model3d.js?v=20261208c';
 
 const asphalt=new T.MeshStandardMaterial({color:0x333c4e,roughness:.98,side:T.DoubleSide});
 const edges=new T.MeshBasicMaterial({color:0xe2e6ef,side:T.DoubleSide});
