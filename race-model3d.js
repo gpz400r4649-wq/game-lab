@@ -227,27 +227,105 @@ function makeNakedBike(model,body,{width,height,length,wheelbase}){
  rod(model,hub,[.193,.258,.229],[.193,.343,.827],.102);
 }
 
+const miniBikeChrome=new T.MeshStandardMaterial({color:0xc6ced5,roughness:.34,metalness:.28,side:T.DoubleSide});
+const miniBikePiping=material(0xc8c2b3),miniBikeStitch=material(0x4e5056),miniBikeAmber=material(0xe19b41);
+
+function miniBikeTube(model,material,points,radius){
+ const curve=new T.CatmullRomCurve3(points.map(point=>new T.Vector3(...point)));
+ const geometry=new T.TubeGeometry(curve,Math.max(12,points.length*2),radius,6);
+ (model.userData.bodyGeometries??=[]).push(geometry);
+ model.add(new T.Mesh(geometry,material));
+}
+
+function makeMiniBikeSeat(model){
+ const profile=[
+  [.020,.052,.681,.740],[.052,.107,.653,.766],[.113,.144,.630,.762],
+  [.186,.159,.622,.756],[.264,.164,.623,.758],[.340,.159,.630,.770],
+  [.407,.140,.647,.790],[.455,.101,.671,.796],[.477,.054,.704,.778],[.485,.002,.746,.748]
+ ];
+ const point=([z,width,bottom,top],angle)=>{
+  const x=Math.cos(angle),y=Math.sin(angle);
+  return [width*Math.sign(x)*Math.abs(x)**.54,(bottom+top)/2+(top-bottom)/2*Math.sign(y)*Math.abs(y)**.62,z];
+ };
+ const sides=24,positions=profile.flatMap(section=>Array.from({length:sides},(_,i)=>point(section,i*2*Math.PI/sides)).flat());
+ const indices=[];
+ for(let ring=1;ring<profile.length;ring++)for(let side=0;side<sides;side++){
+  const a=(ring-1)*sides+side,b=(ring-1)*sides+(side+1)%sides,c=a+sides,d=b+sides;
+  indices.push(a,b,c,b,d,c);
+ }
+ for(let side=1;side<sides-1;side++){
+  const rear=(profile.length-1)*sides;
+  indices.push(0,side+1,side,rear,rear+side,rear+side+1);
+ }
+ const geometry=new T.BufferGeometry();
+ geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));geometry.setIndex(indices);geometry.computeVertexNormals();
+ (model.userData.bodyGeometries??=[]).push(geometry);
+ model.add(new T.Mesh(geometry,roadCarRoof));
+ for(const angle of [.47,Math.PI-.47])miniBikeTube(model,miniBikePiping,profile.map(section=>point(section,angle)),.0027);
+ for(const section of profile.slice(2,8)){
+  const seam=Array.from({length:9},(_,i)=>point(section,.56+(Math.PI-1.12)*i/8)).map(([x,y,z])=>[x,y+.0019,z]);
+  miniBikeTube(model,miniBikeStitch,seam,.0015);
+ }
+}
+
+function makeMiniBikeRear(model,body,hubZ,rearWheel){
+ const {radius,width}=rearWheel,archRadius=radius+.042;
+ const arc=(angle,side)=>[side*(width/2+.023),radius+Math.cos(angle)*archRadius-(side? .009 : 0),hubZ+Math.sin(angle)*archRadius];
+ const panels=[];
+ for(let i=0;i<12;i++){
+  const a=-.77+1.72*i/12,b=-.77+1.72*(i+1)/12;
+  for(const [left,right] of [[-1,0],[0,1]])panels.push([arc(a,left),arc(b,left),arc(b,right),arc(a,right)]);
+ }
+ addPanels(model,miniBikeChrome,panels);
+ const [,endY,endZ]=arc(.95,0);
+ const plate=box(model,roadCarRoof,0,endY-.058,endZ+.026,.155,.135,.021);
+ plate.rotation.x=-.58;
+ box(model,roadCarGrille,0,endY-.063,endZ+.04,.127,.062,.015).rotation.x=-.58;
+ box(model,tail,0,endY-.020,endZ+.030,.081,.022,.017).rotation.x=-.58;
+ rod(model,roadCarRoof,[0,.651,.403],[0,.608,.581],.067);
+ rod(model,miniBikeChrome,[0,.609,.538],[0,.609,.606],.114);
+ model.userData.brakeLights.push(oval(model,tail,0,.609,.610,.093,.081,.033));
+ for(const side of [-1,1]){
+  rod(model,roadCarRoof,[side*.051,.588,.565],[side*.15,.589,.566],.022);
+  oval(model,miniBikeChrome,side*.154,.589,.570,.058,.050,.065);
+  oval(model,miniBikeAmber,side*.154,.589,.597,.046,.037,.022);
+  rod(model,miniBikeChrome,[side*.101,radius+.013,hubZ],[side*.135,.369,.171],.063);
+  const lower=new T.Vector3(side*.123,radius+.024,hubZ-.033),upper=new T.Vector3(side*.133,.634,.384);
+  rod(model,miniBikeChrome,lower.toArray(),upper.toArray(),.034);
+  const axis=upper.clone().sub(lower).normalize(),across=new T.Vector3(1,0,0),sideways=new T.Vector3().crossVectors(axis,across).normalize();
+  const spring=Array.from({length:39},(_,i)=>{
+   const t=i/38,angle=t*10*Math.PI;
+   return lower.clone().lerp(upper,.16+.72*t).addScaledVector(across,.026*Math.cos(angle)).addScaledVector(sideways,.026*Math.sin(angle)).toArray();
+  });
+  miniBikeTube(model,roadCarRoof,spring,.0048);
+  rod(model,body,[side*.154,.619,.356],[side*.134,.644,.424],.037);
+ }
+ const heatShield=oval(model,miniBikeChrome,.219,.531,.400,.048,.096,.281);
+ heatShield.rotation.x=-.19;
+ rod(model,roadCarRoof,[.169,.493,.229],[.173,.560,.587],.109);
+ for(const z of [.329,.378,.427,.476]){
+  const slot=oval(model,roadCarGrille,.242,.531+(z-.4)*.19,z,.009,.042,.017);
+  slot.rotation.x=-.41;
+ }
+ rod(model,roadCarRoof,[.174,.556,.578],[.174,.567,.623],.070);
+}
+
 function makeMiniBike(model,body,{width,height,wheelbase}){
  const hubZ=wheelbase/2;
  oval(model,body,0,.661,-.173,.337,.228,.416);
  oval(model,hub,0,.775,-.202,.079,.024,.096);
- oval(model,roadCarRoof,0,.682,.225,.328,.166,.389);
- oval(model,body,0,.601,.307,.265,.113,.365);
- for(const z of [.13,.192,.254,.316])oval(model,trim,0,.739,z,.279,.026,.03);
+ makeMiniBikeSeat(model);
+ oval(model,body,0,.564,.215,.315,.126,.238);
  box(model,roadCarGrille,0,.345,.022,.29,.213,.332);
  for(let i=0;i<4;i++)box(model,hub,0,.315+i*.032,-.158,.296,.013,.162);
  rod(model,roadCarRoof,[0,.550,-.30],[0,.478,.335],.094);
  rod(model,roadCarRoof,[0,.484,.301],[0,.650,.335],.069);
  rod(model,hub,[.162,.387,-.161],[.183,.473,.203],.071);
- rod(model,roadCarRoof,[.186,.473,.183],[.190,.527,.633],.126);
- rod(model,hub,[.248,.484,.253],[.253,.523,.585],.057);
- rod(model,roadCarRoof,[0,.583,.410],[0,.555,.663],.073);
- model.userData.brakeLights.push(oval(model,tail,0,.559,.671,.139,.086,.059));
 
  const rearRadius=.254,frontRadius=.242;
- const rear=addCarWheel(model,1,0,hubZ,false,rearRadius,.167);
+ addCarWheel(model,1,0,hubZ,false,rearRadius,.167);
+ makeMiniBikeRear(model,body,hubZ,model.userData.wheels.at(-1));
  const front=addCarWheel(model,1,0,-hubZ,true,frontRadius,.145);
- oval(rear,hub,0,.298,-.011,.194,.063,.299);
  oval(front,hub,0,.298,-.014,.174,.067,.315);
  const grips=new T.Group();
  grips.position.set(0,height-.044,-.336);model.add(grips);model.userData.handlebars=grips;
@@ -257,9 +335,6 @@ function makeMiniBike(model,body,{width,height,wheelbase}){
   rod(grips,roadCarRoof,[side*(width/2-.132),-.012,.018],[side*(width/2-.013),-.012,.019],.046);
   rod(front,hub,[side*.086,.007,.012],[side*.102,.52,.205],.041);
   rod(front,roadCarRoof,[side*.102,.258,.103],[side*.102,.515,.204],.061);
-  rod(rear,roadCarRoof,[side*.091,.006,-.012],[side*.127,.094,-.364],.052);
-  rod(rear,hub,[side*.122,.045,-.051],[side*.125,.327,-.157],.048);
-  rod(rear,roadCarRoof,[side*.12,.104,-.073],[side*.125,.281,-.141],.070);
  }
  rod(front,roadCarRoof,[-.097,.414,.165],[.097,.414,.165],.047);
  rod(front,roadCarRoof,[0,.414,.173],[0,.414,.036],.063);
