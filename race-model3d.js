@@ -343,13 +343,15 @@ function makeMiniBikeFront(model,body,front,grips,width){
   rod(front,miniBikeChrome,[side*.155,.407,.048],[side*.155,.407,.001],.046);
   oval(front,miniBikeAmber,side*.155,.407,-.006,.038,.032,.020);
  }
- rod(front,roadCarRoof,[-.097,.414,.165],[.097,.414,.165],.047);
- rod(front,roadCarRoof,[0,.414,.173],[0,.414,.036],.063);
- rod(front,roadCarRoof,[0,.414,.055],[0,.414,-.067],.191);
- rod(front,miniBikeChrome,[0,.414,-.063],[0,.414,-.093],.196);
- oval(front,miniBikeLens,0,.414,-.094,.168,.168,.035);
- box(front,roadCarGrille,0,.413,-.113,.134,.021,.008);
- for(const y of [.378,.449])box(front,lamp,0,y,-.106,.088,.011,.010);
+ const headlight=new T.Group();
+ headlight.name='minibike-headlight';headlight.position.y=.489;front.add(headlight);
+ rod(front,roadCarRoof,[-.099,.458,.181],[.099,.458,.181],.047);
+ rod(front,roadCarRoof,[0,.458,.183],[0,headlight.position.y,.036],.063);
+ rod(headlight,roadCarRoof,[0,0,.055],[0,0,-.067],.191);
+ rod(headlight,miniBikeChrome,[0,0,-.063],[0,0,-.093],.196);
+ oval(headlight,miniBikeLens,0,0,-.094,.168,.168,.035);
+ box(headlight,roadCarGrille,0,-.001,-.113,.134,.021,.008);
+ for(const y of [-.036,.035])box(headlight,lamp,0,y,-.106,.088,.011,.010);
  oval(grips,roadCarGrille,0,-.056,-.098,.119,.092,.112).rotation.x=-.38;
  oval(grips,miniBikeChrome,0,-.039,-.103,.113,.070,.110).rotation.x=-.38;
  oval(grips,roadCarGlass,0,-.027,-.106,.095,.051,.092).rotation.x=-.38;
