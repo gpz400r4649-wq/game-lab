@@ -350,8 +350,6 @@ function makeMiniBikeFront(model,body,front,grips,width){
  rod(headlight,roadCarRoof,[0,0,.055],[0,0,-.067],.191);
  rod(headlight,miniBikeChrome,[0,0,-.063],[0,0,-.093],.196);
  oval(headlight,miniBikeLens,0,0,-.094,.168,.168,.035);
- box(headlight,roadCarGrille,0,-.001,-.113,.134,.021,.008);
- for(const y of [-.036,.035])box(headlight,lamp,0,y,-.106,.088,.011,.010);
  oval(grips,roadCarGrille,0,-.056,-.098,.119,.092,.112).rotation.x=-.38;
  oval(grips,miniBikeChrome,0,-.039,-.103,.113,.070,.110).rotation.x=-.38;
  oval(grips,roadCarGlass,0,-.027,-.106,.095,.051,.092).rotation.x=-.38;
