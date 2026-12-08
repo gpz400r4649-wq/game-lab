@@ -1,8 +1,8 @@
 import * as T from './vendor/three.module.min.js';
-import {MAX_ROADS,MAX_ROAD_POINTS,ROAD_BARRIERS,ROAD_DECK_DEPTH,createRoadFootprintQuery,createRoadOpenings,createRoadSectionQuery,roadBarrierOffset,roadHalfWidth,roadHasSidewalk,roadRunBarrier,roadSegmentStyle,roadSidewalkWidth,roadVertex} from './road3d.js?v=20261207s';
-import {createRoadNetwork} from './road-network3d.js?v=20261207s';
+import {MAX_ROADS,MAX_ROAD_POINTS,ROAD_BARRIERS,ROAD_DECK_DEPTH,createRoadFootprintQuery,createRoadOpenings,createRoadSectionQuery,roadBarrierOffset,roadHalfWidth,roadHasSidewalk,roadRunBarrier,roadSegmentStyle,roadSidewalkWidth,roadVertex} from './road3d.js?v=20261208b';
+import {createRoadNetwork} from './road-network3d.js?v=20261208b';
 import {bridgeRuns} from './terrain3d.js?v=20261201f';
-import {makeJunctionSignal,updateTrafficSignal} from './race-model3d.js?v=20261207s';
+import {makeJunctionSignal,updateTrafficSignal} from './race-model3d.js?v=20261208b';
 
 const asphalt=new T.MeshStandardMaterial({color:0x333c4e,roughness:.98,side:T.DoubleSide});
 const edges=new T.MeshBasicMaterial({color:0xe2e6ef,side:T.DoubleSide});
@@ -184,7 +184,7 @@ export function createRoadView(scene){
  priorityLines.name='priority-road-yield-lines';
  signals.name='automatic-traffic-signals';
  scene.add(saved,draft,snapGuide,signals,priorityLines);
- const styleMarkers=new T.InstancedMesh(pegShape,new T.MeshBasicMaterial({color:0x8770db,depthTest:false,depthWrite:false}),MAX_ROADS*MAX_ROAD_POINTS);
+ const styleMarkers=new T.InstancedMesh(pegShape,new T.MeshBasicMaterial({depthTest:false,depthWrite:false}),MAX_ROADS*MAX_ROAD_POINTS);
  styleMarkers.name='road-style-points';styleMarkers.visible=false;styleMarkers.renderOrder=7;scene.add(styleMarkers);
  let stylePoints=[];
  const snapDot=new T.SphereGeometry(.29,10,6);
@@ -223,6 +223,18 @@ export function createRoadView(scene){
   conflicts.geometry.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
  }
  let highlightedPath=null,highlightedIndex=-1,highlightedEnd=-1;
+ function showRoadMarkers(points,{repair=false,selected=null}={}){
+  stylePoints=points;styleMarkers.count=points.length;styleMarkers.visible=points.length>0;
+  if(!points.length)return;
+  const matrix=new T.Matrix4(),color=new T.Color();
+  for(const [i,{id,index,point}] of points.entries()){
+   const active=id===selected?.id&&index===selected.index,scale=active?1.85:repair?1.4:.82;
+   styleMarkers.setMatrixAt(i,matrix.makeScale(scale,scale,scale).setPosition(point.x,(point.y||0)+.35,point.z));
+   styleMarkers.setColorAt(i,color.setHex(active?0xffcb48:repair?0x23c4cb:0x8770db));
+  }
+  styleMarkers.instanceMatrix.needsUpdate=styleMarkers.instanceColor.needsUpdate=true;
+  styleMarkers.computeBoundingSphere();
+ }
  return {
   showTerrainConflicts,
   showSegment(segment,color=0xe2646b){
@@ -252,13 +264,9 @@ export function createRoadView(scene){
   styleMarkerSurface:styleMarkers,
   stylePointAt(index){return stylePoints[index];},
   showStylePoints(roads){
-   stylePoints=roads.flatMap(road=>road.points.map((point,i)=>({point,id:road.id,index:Math.min(i,road.points.length-(road.closed?1:2))})));
-   styleMarkers.count=stylePoints.length;styleMarkers.visible=stylePoints.length>0;
-   if(!stylePoints.length)return;
-   const matrix=new T.Matrix4();
-   for(const [i,{point}] of stylePoints.entries())styleMarkers.setMatrixAt(i,matrix.makeScale(.82,.82,.82).setPosition(point.x,(point.y||0)+.35,point.z));
-   styleMarkers.instanceMatrix.needsUpdate=true;styleMarkers.computeBoundingSphere();
+   showRoadMarkers(roads.flatMap(road=>road.points.map((point,i)=>({point,id:road.id,index:Math.min(i,road.points.length-(road.closed?1:2))}))));
   },
+  showRepairEnds(points,selected){showRoadMarkers(points,{repair:true,selected});},
   sync(next,extent,townEntrances=[],nextTerrain,nextWater){
    const key=JSON.stringify([next||[],extent,townEntrances,nextTerrain,nextWater]);if(key===stamp)return;
    stamp=key;roads=next||[];half=extent;terrain=nextTerrain;water=nextWater;draftStamp='';previewIndex=null;

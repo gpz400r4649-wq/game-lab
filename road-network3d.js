@@ -1,4 +1,4 @@
-import {roadSegmentStyle,savedRoadPath} from './road3d.js?v=20261207s';
+import {roadSegmentStyle,savedRoadPath} from './road3d.js?v=20261208b';
 
 const LEVEL_TOLERANCE=.28,CELL=16;
 const clamp=value=>Math.max(0,Math.min(1,value));

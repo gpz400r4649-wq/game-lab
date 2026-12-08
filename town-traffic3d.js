@@ -1,7 +1,7 @@
-import {createRoadNetwork} from './road-network3d.js?v=20261207s';
-import {courseStart,nearestRoad,savedRoadPath} from './road3d.js?v=20261207s';
-import {lapCircuit,raceCourseGates,raceGateHeading,raceGateWidth,trafficSignalPhase} from './race3d.js?v=20261207s';
-import {AUTO_TOWN_DESTINATION,MAX_TOWN_CARS,TOWN_PARTS,townDrivewayProfile,townFleetSettings,townLocal,townParkingCapacity,visitorParking} from './town3d.js?v=20261207s';
+import {createRoadNetwork} from './road-network3d.js?v=20261208b';
+import {courseStart,nearestRoad,roadRepairEnds,roadRepairPlan,savedRoadPath} from './road3d.js?v=20261208b';
+import {lapCircuit,raceCourseGates,raceEndpoint,raceGateHeading,raceGateWidth,trafficSignalPhase} from './race3d.js?v=20261208b';
+import {AUTO_TOWN_DESTINATION,MAX_TOWN_CARS,TOWN_PARTS,townDrivewayProfile,townFleetSettings,townLocal,townParkingCapacity,visitorParking} from './town3d.js?v=20261208b';
 
 const gap=(a,b)=>Math.hypot(b.x-a.x,b.z-a.z);
 const near=(a,b)=>gap(a,b)<.01&&Math.abs(a.y-b.y)<.04;
@@ -117,6 +117,54 @@ export function raceRoute(project,network=createRoadNetwork(project.roads)){
   path.push(...(i===1?segment:segment.slice(1)));
  }
  return shapePath(path);
+}
+
+export function raceRoadBreak(project){
+ if(project.raceLaps)return null;
+ const start=raceEndpoint(project.objects,'start'),finish=raceEndpoint(project.objects,'finish');
+ if(!start||!finish)return null;
+ const roads=project.roads||[],network=createRoadNetwork(roads);
+ if(raceRoute(project,network))return null;
+ const twoWay=roads.some(road=>road.trafficDirection)?createRoadNetwork(roads.map(road=>({...road,trafficDirection:undefined}))):network;
+ const startSide=twoWay.connectedFrom(start,{fromRoad:start.gateRoadId});
+ if(!startSide.connected)return {kind:'start',point:start};
+ const finishSide=twoWay.connectedFrom(finish,{fromRoad:finish.gateRoadId});
+ if(!finishSide.connected)return {kind:'finish',point:finish};
+ if(startSide.canReach(finish,finish.gateRoadId))return {kind:'direction'};
+ const ends=roadRepairEnds(roads),take=side=>ends.filter(end=>side.canReach(end.point,end.id));
+ const groups=[take(startSide),take(finishSide)];
+ if(groups.some(group=>!group.length))return {kind:'break',ends:[]};
+ const assigned=new Set(groups.flat());
+ for(const end of ends){
+  if(assigned.has(end))continue;
+  const group=take(twoWay.connectedFrom(end.point,{fromRoad:end.id}));
+  group.forEach(member=>assigned.add(member));groups.push(group);
+ }
+ const roadById=new Map(roads.map(road=>[road.id,road]));
+ function facing(end,other,span){
+  const points=roadById.get(end.id).points,near=points[end.index===0?1:end.index-1];
+  const {x,z}=end.point;
+  return ((x-near.x)*(other.point.x-x)+(z-near.z)*(other.point.z-z))/(gap(near,end.point)*span);
+ }
+ const remaining=new Set(groups.keys()),costs=groups.map((_,i)=>i?Infinity:0),firstGap=[];
+ while(remaining.size){
+  const current=[...remaining].reduce((best,i)=>costs[i]<costs[best]?i:best);
+  if(costs[current]===Infinity)break;
+  if(current===1)return {kind:'break',ends:firstGap[1]};
+  remaining.delete(current);
+  for(const next of remaining)for(const a of groups[current])for(const b of groups[next]){
+   const span=gap(a.point,b.point);
+   if(span<2)continue;
+   const rise=Math.abs((a.point.y||0)-(b.point.y||0));
+   if(rise>span)continue;
+   const turn=2-facing(a,b,span)-facing(b,a,span);
+   const cost=costs[current]+span*(1+turn*.65)+rise*2;
+   if(cost>=costs[next]||roadRepairPlan(project,a,b,'repair-check').reason)continue;
+   costs[next]=cost;firstGap[next]=firstGap[current]||[a,b];
+  }
+ }
+ const nearest=groups[0].reduce((best,end)=>gap(end.point,finish)<gap(best.point,finish)?end:best);
+ return {kind:'break',ends:[],point:nearest.point};
 }
 
 function pathInfo(points){

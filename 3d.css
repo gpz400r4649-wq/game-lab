@@ -611,6 +611,10 @@ aside>#group-tools3{padding:0;margin:0;border:0;background:transparent;border-ra
 #town-traffic-legend3 .traffic-queue3 { background:#ff9d38; }
 #town-traffic-legend3 .traffic-building3 { background:#9954e0; width:8px; height:8px; margin-inline:3px; transform:rotate(45deg); }
 #river-town-guide3,#lap-guide3 { max-width:230px; background:#fff8e5ef; color:#69532f; letter-spacing:0; line-height:1.5; }
+#race-gap-guide3:not([hidden]) { display:flex; flex-wrap:wrap; align-items:center; gap:4px; max-width:280px; padding:6px; border-radius:8px; background:#fff8e5ef; color:#69532f; letter-spacing:0; }
+#race-gap-guide3 span { background:none; padding:2px 3px; }
+#race-gap-jump3 { pointer-events:auto; padding:6px 8px; min-height:36px; }
+.road-repair-actions { display:flex; gap:5px; }
 .car-workshop #fire3 { background:#785ccc; }
 .car-workshop #fire3:active { background:#573ca6; }
 .car-workshop #block-open3 { grid-column:1/-1; }
@@ -724,6 +728,9 @@ main.range-editing #city-build3 { display:none; }
 .car-workshop #viewport #editor-nav3,.car-workshop #viewport #orbit-pad {
  bottom:calc(16px + var(--city-panel-overlap,0px));
 }
+.editor-speed:not([hidden]) { display:flex; gap:3px; margin-bottom:5px; }
+.editor-speed button { min-height:33px; padding:4px 6px; font-size:10px; color:#42516c; background:#fffffff0; }
+.editor-speed button[aria-pressed=true] { color:white; border-color:#7258c4; background:#7258c4; }
 #orbit-pad #editor-orbit3 {
  display:block; width:auto; min-height:44px; padding:6px 10px;
  background:#f5f0fff5; border-color:#b3a4d9; border-radius:10px; color:#654aa6;

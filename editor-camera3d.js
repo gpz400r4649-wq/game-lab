@@ -42,7 +42,8 @@ export function editorViewFromPlay(player,yaw,pitch,world){
 export function moveEditorCamera(target,input,yaw,distance,dt,world,pitch=.7){
  let x=input.x||0,z=input.z||0,y=input.y||0;const length=Math.hypot(x,z,y);if(!length||!Number.isFinite(length))return false;if(length>1){x/=length;z/=length;y/=length;}
  const wideView=world?.template==='car'&&distance>65;
- const speed=(wideView?Math.max(28,distance*.42):clamp(distance*.55,6,28))*(input.fast?2.5:1),step=speed*clamp(dt,0,.05),half=worldHalf(world);
+ const pace=input.fast||input.pace==='fast'?2.5:input.pace==='slow'?.4:1;
+ const speed=(wideView?Math.max(28,distance*.42):clamp(distance*.55,6,28))*pace,step=speed*clamp(dt,0,.05),half=worldHalf(world);
  target.x=clamp(target.x+(x*Math.cos(yaw)+z*Math.sin(yaw))*step,-half,half);
  target.z=clamp(target.z+(-x*Math.sin(yaw)+z*Math.cos(yaw))*step,-half,half);
  target.y=clamp(target.y+y*step,.5-Math.sin(pitch)*distance,editorCeiling(world));return true;

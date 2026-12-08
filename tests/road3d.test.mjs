@@ -4,12 +4,79 @@ import {Raycaster,Scene,Vector3} from '../vendor/three.module.min.js';
 import {createRoadView} from '../road-model3d.js';
 import {configureTownPart,fitTownPart,refitTownParts,townDrivewayProfile,townLocal,townRoadEntrances} from '../town3d.js';
 import {makeTrafficSignal,updateTrafficSignal} from '../race-model3d.js';
-import {ROAD_BARRIERS,MAX_ROADS,MAX_ROAD_POINTS,courseStart,createRoadBarrierQuery,createRoadFootprintQuery,createRoadOpenings,createRoadSectionQuery,createRoadSurfaceQuery,nearestRoad,removeRoadPoint,replaceRoadSegmentStyle,reverseOpenRoad,roadBarrierOffset,roadPoint,roadGridSites,roadHalfWidth,roadSections,roadSegmentStyle,roadSidewalkWidth,roadVertex,sampleRoad,splitRoadAt,toggleRoadGuardrail,traceRoadPoints,validRoads} from '../road3d.js';
+import {ROAD_BARRIERS,MAX_ROADS,MAX_ROAD_POINTS,courseStart,createRoadBarrierQuery,createRoadFootprintQuery,createRoadOpenings,createRoadSectionQuery,createRoadSurfaceQuery,nearestRoad,removeRoadPoint,replaceRoadSegmentStyle,reverseOpenRoad,roadBarrierOffset,roadPoint,roadGridSites,roadHalfWidth,roadRepairEnds,roadRepairPlan,roadSections,roadSegmentStyle,roadSidewalkWidth,roadVertex,sampleRoad,splitRoadAt,splitRoadSection,toggleRoadGuardrail,traceRoadPoints,validRoads} from '../road3d.js';
 import {create3D,fresh3D,part,step3D,validate3D} from '../engine3d.js';
 import {fitRaceGate,updateRaceGates,updateRoadGateWidths} from '../race3d.js';
+import {createRoadNetwork} from '../road-network3d.js';
+import {raceRoadBreak} from '../town-traffic3d.js';
 import {resizeReason} from '../world3d.js';
 
 const turn=()=>({id:'first',width:8,closed:false,points:[{x:-20,z:0},{x:0,z:0},{x:0,z:-20}]});
+
+test('消した区間のはしをつなぐと、スタートからゴールまでのレースを再開できる',()=>{
+ const project=fresh3D('car');
+ const original={id:'course',width:8,closed:false,markings:'street',sidewalk:'both',trafficDirection:'forward',
+  points:[{x:-38,z:0},{x:-8,z:0},{x:8,z:0},{x:38,z:0}]};
+ project.roads=splitRoadSection(original,1);
+ const [a,b]=project.roads;
+ project.objects=[['start',-30,a],['finish',30,b]].map(([gateRole,x,road])=>
+  fitRaceGate({...part('raceGate'),gateRole},[road],{x,y:0,z:0}));
+ assert.equal(create3D(project).race,null);
+ const ends=roadRepairEnds(project.roads),plan=roadRepairPlan(project,ends[1],ends[2],'repair');
+ assert.deepEqual(raceRoadBreak(project),{kind:'break',ends:[ends[1],ends[2]]});
+ assert.deepEqual(plan.road.points,[a.points.at(-1),b.points[0]]);
+ assert.equal(plan.road.trafficDirection,'forward');
+ assert.equal(plan.road.sidewalk,'both');
+ assert.deepEqual(plan.roads.slice(0,2),[a,b]);
+ assert.equal(roadRepairEnds(plan.roads).length,2);
+ const saved=validate3D(JSON.parse(JSON.stringify({...project,roads:plan.roads})));
+ assert.ok(create3D(saved).race);
+ assert.equal(raceRoadBreak(saved),null);
+ assert.deepEqual(saved.objects.map(gate=>gate.gateRoadId),[a.id,b.id]);
+});
+
+test('道の切れ目が２つある場合はスタート側から順に直す場所を案内する',()=>{
+ const project=fresh3D('car'),road=(id,a,b)=>({id,width:8,closed:false,points:[{x:a,z:0},{x:b,z:0}]});
+ project.roads=[road('start-side',-80,-34),road('middle',-27,28),road('finish-side',34,82)];
+ const [a,,b]=project.roads;
+ project.objects=[['start',-75,a],['finish',76,b]].map(([gateRole,x,r])=>
+  fitRaceGate({...part('raceGate'),gateRole},[r],{x,y:0,z:0}));
+ const first=raceRoadBreak(project);
+ assert.deepEqual(first.ends.map(end=>end.point.x),[-34,-27]);
+ project.roads=roadRepairPlan(project,...first.ends,'first-repair').roads;
+ const next=raceRoadBreak(project);
+ assert.deepEqual(next.ends.map(end=>end.point.x),[28,34]);
+ project.roads=roadRepairPlan(project,...next.ends,'second-repair').roads;
+ assert.equal(raceRoadBreak(project),null);
+});
+
+test('一方通行の向きだけで通れない場合は、切れ目として案内しない',()=>{
+ const project=fresh3D('car');
+ const road={id:'wrong-way',width:8,closed:false,trafficDirection:'backward',points:[{x:-30,z:0},{x:30,z:0}]};
+ project.roads=[road];
+ project.objects=[['start',-24],['finish',24]].map(([gateRole,x])=>
+  fitRaceGate({...part('raceGate'),gateRole},[road],{x,y:0,z:0}));
+ assert.deepEqual(raceRoadBreak(project),{kind:'direction'});
+});
+
+test('切れた周回コースは元の道路IDと区間設定を保ってつなぎ直せる',()=>{
+ const project=fresh3D('car'),road={...turn(),closed:true,points:[{x:-20,z:20},{x:-20,z:-20},{x:20,z:-20},{x:20,z:20}],
+  segmentStyles:{2:{width:12,sidewalk:'left'}}};
+ project.roads=splitRoadSection(road,0);
+ const ends=roadRepairEnds(project.roads),plan=roadRepairPlan(project,ends[0],ends[1],'repair');
+ assert.equal(plan.road.id,road.id);
+ assert.equal(plan.road.closed,true);
+ assert.deepEqual(plan.road.segmentStyles[1],project.roads[0].segmentStyles[1]);
+ assert.ok(validRoads(plan.roads,project));
+ assert.ok(createRoadNetwork(plan.roads).circuit({x:0,z:-20},road.id,-Math.PI/2).path);
+});
+
+test('高さの離れた道路を急すぎる坂でつながない',()=>{
+ const project=fresh3D('car'),a=turn(),b={...turn(),id:'upper',points:[{x:0,y:32,z:-24},{x:0,y:32,z:-44}]};
+ project.roads=[a,b];
+ const ends=roadRepairEnds(project.roads);
+ assert.match(roadRepairPlan(project,ends[1],ends[2],'repair').reason,/高さ/);
+});
 
 test('角で少しずれた道路の外側まで車道と歩道がつながる',()=>{
  const a={id:'west',width:8,sidewalk:'both',closed:false,points:[{x:-30,z:0},{x:-1,z:0}]};

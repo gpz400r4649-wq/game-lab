@@ -355,6 +355,58 @@ export function alignRoadEndpoints(roads,world){
  return next.some((road,index)=>road!==roads[index])?next:roads;
 }
 
+export function roadRepairEnds(roads){
+ const paths=roads.map(road=>[road,savedRoadPath(road)]);
+ return roads.flatMap(road=>road.closed?[]:[0,road.points.length-1].flatMap(index=>{
+  const point=road.points[index];
+  const connected=paths.some(([other,path])=>other!==road&&closestOnPath(path,{...point,y:point.y||0},.38,undefined,.27));
+  return connected?[]:[{id:road.id,index,point}];
+ }));
+}
+
+export function roadRepairPlan(world,first,second,id){
+ const roads=world.roads;
+ const a=roads.find(road=>road.id===first.id),b=roads.find(road=>road.id===second.id);
+ const isEnd=(road,end)=>road&&!road.closed&&(end.index===0||end.index===road.points.length-1);
+ if(!isEnd(a,first)||!isEnd(b,second)||a===b&&first.index===second.index)return {reason:'べつの道のはしを えらぼう'};
+ const closes=a===b;
+ if(closes&&a.points.length<3)return {reason:'この道だけでは ひとまわりにできないよ'};
+ if(closes&&first.index===0)[first,second]=[second,first];
+ const from=a.points[first.index],to=b.points[second.index],span=distance(from,to);
+ if(span<MIN_SPACING)return {reason:'２つのはしが近すぎて つなげないよ'};
+ if(!roadPointsFit([from,to],false))return {reason:'高さの差が大きすぎるよ。道の高さを ちょうせいしよう'};
+ const direction=(road,forward)=>road.trafficDirection?((road.trafficDirection==='forward')===forward?'forward':'backward'):undefined;
+ const startDirection=direction(a,first.index!==0),endDirection=direction(b,second.index===0);
+ if(startDirection&&endDirection&&startDirection!==endDirection)return {reason:'一方通行のむきを たしかめよう'};
+ const across=horizontalDirection(from,to),out=horizontalDirection(a.points[first.index===0?1:first.index-1],from),
+  into=horizontalDirection(to,b.points[second.index===0?1:second.index-1]);
+ const dot=(x,y)=>x.x*y.x+x.z*y.z;
+ let points=[from,to];
+ if(span>=6&&dot(out,across)>-.1&&dot(into,across)>-.1&&(dot(out,across)<.97||dot(into,across)<.97)){
+  const handle=span*.36,divisions=Math.min(12,Math.floor(span/3));
+  const c1={x:from.x+out.x*handle,z:from.z+out.z*handle},c2={x:to.x-into.x*handle,z:to.z-into.z*handle};
+  const curve=[from];
+  for(let i=1;i<divisions;i++){
+   const t=i/divisions,s=1-t,at=key=>s**3*from[key]+3*s*s*t*c1[key]+3*s*t*t*c2[key]+t**3*to[key];
+   curve.push({...lerp(from,to,t),x:at('x'),z:at('z')});
+  }
+  curve.push(to);
+  const limit=coordinateLimit(world);
+  if(roadPointsFit(curve,false)&&curve.every(p=>Math.abs(p.x)<=limit&&Math.abs(p.z)<=limit))points=curve;
+ }
+ const index=first.index===0?0:first.index-1,style=roadSegmentStyle(a,index);
+ const {width,markings,sidewalk}=style,barrier=roadRunBarrier(a,{incomingSegment:index});
+ const repairStyle={width,markings,sidewalk:first.index===0?reverseSidewalk(sidewalk):sidewalk,barrier:barrier==='none'?undefined:barrier};
+ if(closes&&a.points.length+points.length-2<=MAX_ROAD_POINTS&&a.points.length+points.length-2>=3){
+  const joined={...a,closed:true,points:[...a.points,...points.slice(1,-1)],segmentStyles:{...a.segmentStyles}};
+  for(let i=a.points.length-1;i<joined.points.length;i++)joined.segmentStyles[i]=repairStyle;
+  return {roads:roads.map(road=>road===a?joined:road),road:joined};
+ }
+ if(roads.length>=MAX_ROADS)return {reason:'道がいっぱいです。いらない道をへらそう'};
+ const road={id,closed:false,points,...repairStyle,trafficDirection:startDirection||endDirection};
+ return {roads:[...roads,road],road};
+}
+
 export function traceRoadPoints(road,samples,world,{straight=false,first=null,last=null}={}){
  if(!samples.length||road.points.length>=MAX_ROAD_POINTS)return road.points;
  // Keep the ends and the bends of a stroke, leaving out small finger movements.

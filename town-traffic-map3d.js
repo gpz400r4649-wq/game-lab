@@ -1,5 +1,5 @@
-import {createRoadSectionQuery,nearestRoad,roadHalfWidth} from './road3d.js?v=20261207s';
-import {TOWN_PARTS} from './town3d.js?v=20261207s';
+import {createRoadSectionQuery,nearestRoad,roadHalfWidth} from './road3d.js?v=20261208b';
+import {TOWN_PARTS} from './town3d.js?v=20261208b';
 
 const ROAD_INTERVAL=10;
 const GRID_SIZE=16;

@@ -1,13 +1,13 @@
 import {setReadingText,kanaText} from './readings3d.js?v=20261201k';
-import {updateRoadGateWidths} from './race3d.js?v=20261207s';
-import {MAX_ROADS,MAX_ROAD_POINTS,MAX_ROAD_HEIGHT,ROAD_HEIGHT_STEP,ROAD_SIDEWALK_WIDTH,ROAD_WIDTHS,alignRoadEndpoints,cutRoadTerrain,roadPoint,roadGridSites,roadConnection,roadStartConnection,nearestRoad,nearestRoadHandle,removeRoadPoint,reverseOpenRoad,roadArcPlacement,roadDemolitionSection,roadPiecePlacement,roadStrokeAim,roadStrokePlacement,roadPointsFit,roadSegmentAt,roadSegmentStyle,splitRoadSection,replaceRoadSegmentStyle,roadTerrainConflicts,validRoads} from './road3d.js?v=20261207s';
+import {updateRoadGateWidths} from './race3d.js?v=20261208b';
+import {MAX_ROADS,MAX_ROAD_POINTS,MAX_ROAD_HEIGHT,ROAD_HEIGHT_STEP,ROAD_SIDEWALK_WIDTH,ROAD_WIDTHS,alignRoadEndpoints,cutRoadTerrain,roadPoint,roadGridSites,roadConnection,roadStartConnection,nearestRoad,nearestRoadHandle,removeRoadPoint,reverseOpenRoad,roadArcPlacement,roadDemolitionSection,roadPiecePlacement,roadRepairEnds,roadRepairPlan,roadStrokeAim,roadStrokePlacement,roadPointsFit,roadSegmentAt,roadSegmentStyle,splitRoadSection,replaceRoadSegmentStyle,roadTerrainConflicts,validRoads} from './road3d.js?v=20261208b';
 import {closeLiveRangeEditor,mountLiveRangeEditor} from './range-panel3d.js?v=20261124a';
 import {setStageRangePainter} from './stage-range3d.js?v=20261207s';
-import {refitTownParts,townPlacementReason} from './town3d.js?v=20261207s';
+import {refitTownParts,townPlacementReason} from './town3d.js?v=20261208b';
 import {terrainHeight} from './terrain3d.js?v=20261201f';
 
 export function createRoadEditor({$,getProject,save,rebuild,view,focusRoad,pickRoad,pickLand,pickPart,erasePart,pickHandle,pickStylePoint,pointerAtHeight,isOnStage,focusHeight,toast}){
- const bar=$('#city-build3'),demolish=$('#city-demolish3'),presets=$('#road-presets3'),host=$('#road-draft3');
+ const bar=$('#city-build3'),demolish=$('#city-demolish3'),repair=$('#road-repair3'),presets=$('#road-presets3'),host=$('#road-draft3');
  const categories=[...bar.querySelectorAll('[data-city-panel]')];
  const stage=$('#viewport'),panels=[...bar.querySelectorAll('.city-build-panel')];
  function keepStageControlsVisible(){
@@ -25,7 +25,7 @@ export function createRoadEditor({$,getProject,save,rebuild,view,focusRoad,pickR
  window.addEventListener('resize',keepStageControlsVisible);
  window.addEventListener('scroll',keepStageControlsVisible,{capture:true,passive:true});
  const widthTabs=$('#road-width-tabs3');
- let chooseStyle=null;
+ let chooseStyle=null,restoreRepair=null;
  function button(text,onclick,className=''){
   const element=document.createElement('button');element.type='button';setReadingText(element,text);element.onclick=onclick;element.className=className;
   return element;
@@ -40,6 +40,16 @@ export function createRoadEditor({$,getProject,save,rebuild,view,focusRoad,pickR
    pickDemolition();
   }
  };
+ repair.onclick=()=>{
+  const active=repair.getAttribute('aria-pressed')==='true';
+  if(active){closeLiveRangeEditor();return;}
+  beginRepair();
+ };
+ function beginRepair(suggested=[]){
+  if(!host.hidden)closeLiveRangeEditor();
+  $('[data-editor-tool][data-part=select]').click();
+  focusRoad();openRepair(suggested);
+ }
  function refreshMenu(){
   const roads=getProject().roads||[];
   roadLimit.hidden=roads.length<MAX_ROADS;
@@ -117,6 +127,77 @@ export function createRoadEditor({$,getProject,save,rebuild,view,focusRoad,pickR
   project.objects=refitTownParts(updateRoadGateWidths(objects,project.roads||[],next),next,project);
   project.roads=next;save();rebuild();
   return next;
+ }
+ function openRepair(suggested){
+  showCategory(null);
+  const panel=document.createElement('section'),heading=document.createElement('div'),title=document.createElement('h2'),hint=document.createElement('p');
+  heading.className='range-live-heading';hint.className='road-editor-hint';hint.setAttribute('role','status');
+  setReadingText(title,'みちをつなぐ');
+  const same=(a,b)=>!!a&&!!b&&a.id===b.id&&a.index===b.index;
+  let ends=[],pair=[],first=null,press=null;
+  const connect=button('ここをつなぐ',()=>join(pair[1]),'primary');
+  const prompt=()=>ends.length<2?'つなげる道のはしが ２ついるよ':'つなぎたい道の はしを おそう';
+  function update(useSuggestion=false){
+   ends=roadRepairEnds(getProject().roads||[]);
+   pair=useSuggestion?suggested.map(end=>ends.find(candidate=>same(candidate,end))).filter(Boolean):[];
+   if(pair.length!==2)pair=[];
+   first=pair[0]||null;
+   connect.hidden=!pair.length;
+   view.showRepairEnds(pair.length?pair:ends,first);
+   setReadingText(hint,pair.length?'この２つの はしを つなげるよ':prompt());
+  }
+  const finish=mountLiveRangeEditor(panel,()=>{
+   restoreRepair=null;setStageRangePainter(null);view.showRepairEnds([]);view.showTerrainConflicts();
+   repair.setAttribute('aria-pressed','false');
+  },{host});
+  repair.setAttribute('aria-pressed','true');
+  const actions=document.createElement('div');actions.className='road-repair-actions';
+  actions.append(connect,button('とじる',finish));heading.append(title,actions);panel.append(heading,hint);
+  restoreRepair=()=>{press=null;view.showTerrainConflicts();update(true);return true;};
+  update(true);keepStageControlsVisible();
+  function endpoint(event){
+   const marker=pickStylePoint(event);
+   if(marker)return marker;
+   const hit=pickRoad(event);
+   if(!hit)return null;
+   return (pair.length?pair:ends).find(end=>end.id===hit.id&&Math.abs((end.point.y||0)-hit.point.y)<.8&&Math.hypot(end.point.x-hit.point.x,end.point.z-hit.point.z)<4);
+  }
+  function join(end){
+   if(!first||!end)return;
+   const project=getProject(),plan=roadRepairPlan(project,first,end,crypto.randomUUID());
+   if(plan.reason){setReadingText(hint,plan.reason);return;}
+   if(!validRoads(plan.roads,project)){setReadingText(hint,'ここには道をつなげないよ');return;}
+   const conflict=roadTerrainConflicts(plan.roads,project,[plan.road]);
+   if(conflict.length){
+    view.showTerrainConflicts(conflict);setReadingText(hint,'赤いところで地面にぶつかるよ。地面か道の高さを ちょうせいしよう');return;
+   }
+   view.showTerrainConflicts();applyRoads(plan.roads,project.objects,false);
+   update();
+   setReadingText(hint,ends.length>=2?'つないだよ。ほかの はしも えらべるよ':'みちを つないだよ');
+  }
+  setStageRangePainter((kind,id,ground,canceled)=>{
+   if(press&&press.id!==id)return true;
+   const event=ground?.pointerEvent;
+   if(kind==='start'){
+    const end=event&&isOnStage(event)&&endpoint(event);
+    if(!end)return false;
+    press={id,event,end};return true;
+   }
+   if(!press)return false;
+   if(kind!=='end')return true;
+   const {event:down,end}=press;press=null;
+   if(canceled||!event||!isOnStage(event)||Math.hypot(event.clientX-down.clientX,event.clientY-down.clientY)>10||!same(end,endpoint(event)))return true;
+   view.showTerrainConflicts();
+   if(!first||same(first,end)){
+    if(pair.length){update();return true;}
+    first=first?null:end;
+    view.showRepairEnds(ends,first);
+    setReadingText(hint,first?'つなぐ先の はしを おそう':prompt());
+    return true;
+   }
+   join(end);
+   return true;
+  });
  }
  function pickDemolition(){
   showCategory(null);
@@ -644,7 +725,8 @@ export function createRoadEditor({$,getProject,save,rebuild,view,focusRoad,pickR
   focusRoad();refresh();panel.focus({preventScroll:true});
  }
  return {
-  restoreDrawing(){return restoreDrawing?.()??false;},
+  repairGap:beginRepair,
+  restoreDrawing(){return restoreDrawing?.()??restoreRepair?.()??false;},
   finishSelection(){if(!closeSelectedRoad)return false;closeSelectedRoad();return true;},
   editAt(event,objectDistance=Infinity){
    const hit=pickRoad(event);

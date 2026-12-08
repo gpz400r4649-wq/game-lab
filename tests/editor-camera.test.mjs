@@ -3,6 +3,17 @@ import assert from 'node:assert/strict';
 import {MAX_BUILD_Y} from '../limits3d.js';
 import {cityRouteView,CITY_TOP_PITCH,DEFAULT_PLAY_PITCH,recenterCarCamera,editorViewFromPlay,moveEditorCamera,createEditorNavigation} from '../editor-camera3d.js';
 import {PerspectiveCamera,Vector3} from '../vendor/three.module.min.js';
+test('カメラの移動速度をゆっくり・ふつう・はやくに切り替えられる',()=>{
+ const move=(pace,fast=false)=>{
+  const target={x:0,y:0,z:0};
+  moveEditorCamera(target,{x:1,pace,fast},0,120,.02,{template:'car',worldSize:480});
+  return target.x;
+ };
+ const normal=move('normal');
+ assert.ok(Math.abs(move('slow')/normal-.4)<1e-7);
+ assert.ok(Math.abs(move('fast')/normal-2.5)<1e-7);
+ assert.equal(move('slow',true),move('fast'));
+});
 test('車の視点は近い向きからゆっくり戻り、開始時と同じ角度で止まる',()=>{
  const yaw=2*Math.PI-.9,pitch=.72;
  let view=recenterCarCamera(yaw,pitch,1/60);
