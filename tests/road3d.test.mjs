@@ -8,10 +8,36 @@ import {ROAD_BARRIERS,MAX_ROADS,MAX_ROAD_POINTS,courseStart,createRoadBarrierQue
 import {create3D,fresh3D,part,step3D,validate3D} from '../engine3d.js';
 import {fitRaceGate,updateRaceGates,updateRoadGateWidths} from '../race3d.js';
 import {createRoadNetwork} from '../road-network3d.js';
-import {fitRoadRepairTerrain,planRaceRoadRepairs,raceRoadBreak} from '../town-traffic3d.js';
+import {createCourseHeadingQuery,fitRoadRepairTerrain,planRaceRoadRepairs,raceRoadBreak} from '../town-traffic3d.js';
+import {facingBuildRotation} from '../building3d.js';
 import {resizeReason} from '../world3d.js';
 
 const turn=()=>({id:'first',width:8,closed:false,points:[{x:-20,z:0},{x:0,z:0},{x:0,z:-20}]});
+
+test('スロープの向きはスタートとゴールを入れ替えると反転し、曲がった先では道に沿う',()=>{
+ const p=fresh3D('car'),road=turn();
+ p.roads=[road];
+ const endpoints=[{x:-16,y:0,z:0},{x:0,y:0,z:-16}];
+ for(const reverse of [false,true]){
+  p.objects=(reverse?endpoints.slice().reverse():endpoints).map((point,i)=>
+   fitRaceGate({...part('raceGate'),gateRole:i?'finish':'start'},p.roads,point));
+  const heading=createCourseHeadingQuery(p);
+  assert.equal(facingBuildRotation(heading({x:-10,y:0,z:0},road.id)),reverse?90:270);
+  assert.equal(facingBuildRotation(heading({x:0,y:0,z:-10},road.id)),reverse?180:0);
+ }
+});
+
+test('ゴールのないコースでは出発方向を使い、高さが違う道の向きを混ぜない',()=>{
+ const p=fresh3D('car');
+ const upper={id:'upper',width:8,closed:false,points:[{x:-25,y:9,z:0},{x:25,y:9,z:0}]};
+ const lower={id:'lower',width:8,closed:false,points:[{x:0,y:0,z:25},{x:0,y:0,z:-25}]};
+ p.roads=[upper,lower];
+ p.carStart={x:14,y:9,z:0,heading:Math.PI/2,roadId:upper.id};
+ const heading=createCourseHeadingQuery(p);
+ assert.equal(facingBuildRotation(heading({x:0,y:9,z:0},upper.id)),90);
+ assert.equal(facingBuildRotation(heading({x:19,y:0,z:19})),90);
+ assert.equal(facingBuildRotation(heading({x:0,y:0,z:0},lower.id)),0);
+});
 
 test('消した区間のはしをつなぐと、スタートからゴールまでのレースを再開できる',()=>{
  const project=fresh3D('car');

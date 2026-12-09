@@ -167,6 +167,44 @@ export function raceRoute(project,network=createRoadNetwork(project.roads)){
  return shapePath(path);
 }
 
+export function createCourseHeadingQuery(project){
+ const roads=project.roads||[],network=createRoadNetwork(roads),route=raceRoute(project,network)||[];
+ const gate=raceEndpoint(project.objects,project.raceLaps?'lap':'start')??raceEndpoint(project.objects,'start');
+ const start=gate?{...gate,heading:raceGateHeading(gate),roadId:gate.gateRoadId}:courseStart(project);
+ const startRoad=start.roadId??nearestRoad(roads,start,1)?.roadId;
+ let lastPoint=null,lastHeading;
+ function headingAt(point,roadId){
+  const road=roadId?roads.find(item=>item.id===roadId):null;
+  const local=nearestRoad(road?[road]:roads,point,1.5,1);
+  let heading,best=Infinity;
+  for(let i=1;i<route.length;i++){
+   const a=route[i-1],b=route[i],dx=b.x-a.x,dz=b.z-a.z,length2=dx*dx+dz*dz;
+   if(length2<1e-8)continue;
+   const t=Math.max(0,Math.min(1,((point.x-a.x)*dx+(point.z-a.z)*dz)/length2));
+   const center=mix(a,b,t),vertical=Math.abs((point.y||0)-center.y),lateral=gap(center,point);
+   const score=lateral*lateral+vertical*vertical*4;
+   if(vertical>1.5||lateral>(local?.width??6)/2+1||score>=best)continue;
+   heading=direction(a,b);best=score;
+  }
+  if(heading!==undefined)return heading;
+  if(!local)return start.heading??0;
+  const chosen=roads.find(item=>item.id===local.roadId);
+  if(chosen.trafficDirection)return local.heading+(chosen.trafficDirection==='backward'?Math.PI:0);
+  if(startRoad===local.roadId){
+   const approach=nearestRoad([chosen],start,1.5);
+   return local.heading+(approach&&Math.cos(approach.heading-(start.heading??0))<0?Math.PI:0);
+  }
+  const approach=network.route(start,local,{fromRoad:startRoad,toRoad:local.roadId});
+  if(approach?.length>1)return direction(approach.at(-2),approach.at(-1));
+  return local.heading+(Math.cos(local.heading-(start.heading??local.heading))<0?Math.PI:0);
+ }
+ return (point,roadId)=>{
+  const stamp=[point.x,point.y,point.z,roadId].join(',');
+  if(stamp!==lastPoint){lastHeading=headingAt(point,roadId);lastPoint=stamp;}
+  return lastHeading;
+ };
+}
+
 export function raceRoadBreak(project,{checkRepair=()=>true}={}){
  if(project.raceLaps)return null;
  const start=raceEndpoint(project.objects,'start'),finish=raceEndpoint(project.objects,'finish');
