@@ -647,7 +647,7 @@ aside>#group-tools3{padding:0;margin:0;border:0;background:transparent;border-ra
 #car-lap-hud3 strong, #car-lap-hud3 span { text-align:right; }
 #car-settings-open3[hidden] { display:none; }
 .car-workshop #car-settings-open3 { grid-column:1/-1; }
-#car-settings3 { width:min(680px,calc(100% - 24px)); max-width:none; max-height:92dvh; padding:0; }
+#car-settings3 { width:min(1000px,calc(100% - 24px)); max-width:none; max-height:92dvh; padding:0; }
 #car-settings-tabs3 { width:auto; margin:10px 16px 0; grid-template-columns:repeat(2,minmax(0,1fr)); }
 #car-settings-tabs3 button { font-size:13px; text-align:center; }
 #car-appearance3 { display:grid; grid-template-columns:minmax(0, .9fr) minmax(0, 1.1fr); align-items:center; gap:12px; padding:14px 16px; }
@@ -688,20 +688,21 @@ aside>#group-tools3{padding:0;margin:0;border:0;background:transparent;border-ra
 #car-size-note3,#car-reference-note3 { font-size:12px; margin:5px 0 0; line-height:1.5; }
 @media(max-width:540px) { #car-appearance3 { grid-template-columns:1fr; } #car-preview3 { width:min(100%,320px); margin:auto; } }
 .car-tuning-grid3 {
- display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; padding:12px 16px;
+ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; padding:12px 16px;
 }
 .car-tuning-grid3 section { min-width:0; padding:10px; border:1px solid #e2dcf4; border-radius:10px; background:#faf8ff; }
 .car-tuning-grid3 h3 { margin:0 0 6px; font-size:14px; }
 .car-tuning-grid3 .setting-choices { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; }
 .car-tuning-grid3 .setting-choices > button { padding-inline:3px; text-align:center; }
-#car-drift-settings3 { margin:0 16px 12px; border:1px solid #e2dcf4; border-radius:10px; }
-#car-drift-settings3 summary { padding:12px; font-size:13px; font-weight:700; color:#4b3c72; cursor:pointer; }
-#car-drift-tuning3 { padding:0 10px 10px; }
+#car-drift-settings3 { margin:0 16px 12px; }
+#car-drift-settings-title3 { margin:0 0 6px; font-size:14px; color:#4b3c72; }
+#car-drift-tuning3 { padding:0; }
 #car-tuning3 .car-speed-example { display:block; font-size:10px; line-height:1.35; }
 #car-tuning3 .car-setting-note { margin:6px 0 0; font-size:11px; line-height:1.55; }
 #car-speed-note3 { margin:0; padding:0 16px 10px; font-size:12px; }
 .car-settings-actions { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; padding:0 16px 14px; }
 .car-settings-actions button { min-height:44px; }
+@media(max-width:900px) { .car-tuning-grid3 { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:540px) { .car-tuning-grid3 { grid-template-columns:1fr; } }
 .car-workshop #palette3,.car-workshop #palette-extra3 { display:none; }
 .car-workshop [data-editor-tool][data-part=erase] { display:none; }
