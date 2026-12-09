@@ -270,3 +270,20 @@ test('高さ80mまでヘアピンを2回まわり、保存後に上りと下り�
   assert.ok(backwards?game.player.y<1:stopped&&game.player.y>80);
  }
 });
+
+test('峠道の浅いすき間は土台でふさぎ、高い区間には橋脚がある',()=>{
+ const project=createCarTemplate('mountain'),scene=new Scene();
+ const roads=createRoadView(scene),terrain=createTerrainView(scene);
+ roads.sync(project.roads,240,[],project.terrain,project.water);
+ terrain.sync(project.terrain,project.roads,240,project.water);
+ scene.updateMatrixWorld(true);
+ const first=scene.children[0].children[0];
+ const base=first.children.find(mesh=>mesh.userData.roadbed);
+ assert.ok(base);
+ const x=0,z=-104,ground=terrainHeight(project.terrain,x,z);
+ const ray=new Raycaster(new Vector3(x,ground+.1,z-1),new Vector3(0,0,1),0,2);
+ assert.ok(ray.intersectObject(base).length);
+ assert.deepEqual(bridgeRuns(project.terrain,{x:-10,y:12.2,z:-100},{x:10,y:14.2,z:-100}),[]);
+ const piers=scene.children.find(mesh=>mesh.isInstancedMesh&&mesh.material.color.getHex()===0xa2a9ae);
+ assert.ok(piers.count>0);
+});

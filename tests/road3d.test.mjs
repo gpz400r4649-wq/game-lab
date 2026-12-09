@@ -8,7 +8,7 @@ import {ROAD_BARRIERS,MAX_ROADS,MAX_ROAD_POINTS,courseStart,createRoadBarrierQue
 import {create3D,fresh3D,part,step3D,validate3D} from '../engine3d.js';
 import {fitRaceGate,updateRaceGates,updateRoadGateWidths} from '../race3d.js';
 import {createRoadNetwork} from '../road-network3d.js';
-import {planRaceRoadRepairs,raceRoadBreak} from '../town-traffic3d.js';
+import {fitRoadRepairTerrain,planRaceRoadRepairs,raceRoadBreak} from '../town-traffic3d.js';
 import {resizeReason} from '../world3d.js';
 
 const turn=()=>({id:'first',width:8,closed:false,points:[{x:-20,z:0},{x:0,z:0},{x:0,z:-20}]});
@@ -65,6 +65,27 @@ test('一方通行の向きだけで通れない場合は、切れ目として�
   fitRaceGate({...part('raceGate'),gateRole},[road],{x,y:0,z:0}));
  assert.deepEqual(raceRoadBreak(project),{kind:'direction'});
  assert.ok(planRaceRoadRepairs(project).reason);
+});
+
+test('坂の道をつなぐときは小さな出っ張りだけをならしてレースを再開できる',()=>{
+ const project=fresh3D('car');
+ const point=x=>({x,y:2+x/20,z:0});
+ const road=(id,a,b)=>({id,width:8,closed:false,points:[point(a),point(b)]});
+ project.roads=[road('start-side',-35,-8),road('finish-side',8,35)];
+ project.terrain={'-1,0':1.5,'0,0':2.5,'1,0':2.5,'2,0':3};
+ project.objects=[['start',-30],['finish',30]].map(([gateRole,x],i)=>
+  fitRaceGate({...part('raceGate'),gateRole},[project.roads[i]],point(x)));
+ const ends=roadRepairEnds(project.roads),plan=roadRepairPlan(project,ends[1],ends[2],'repair');
+ const fitted=fitRoadRepairTerrain(project,plan);
+ assert.ok(fitted);
+ assert.ok(fitted.terrain['0,0']<2.5);
+ assert.equal(fitted.terrain['2,0'],3);
+ assert.equal(project.terrain['0,0'],2.5);
+ const batch=planRaceRoadRepairs(project);
+ assert.equal(batch.count,1);
+ assert.deepEqual(batch.terrain,fitted.terrain);
+ assert.ok(create3D(validate3D(JSON.parse(JSON.stringify({...project,...batch})))).race);
+ assert.equal(fitRoadRepairTerrain({...project,terrain:{...project.terrain,'0,0':5}},plan),null);
 });
 
 test('切れた周回コースは元の道路IDと区間設定を保ってつなぎ直せる',()=>{

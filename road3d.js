@@ -1,7 +1,7 @@
 import {GRID} from './building3d.js?v=20261207s';
 import {worldHalf,coordinateLimit} from './world3d.js?v=20261119d';
 import {MAX_CAR_ELEVATION} from './limits3d.js?v=20261201f';
-import {TERRAIN_STEP,bridgeRuns,terrainHasWater,terrainHeight} from './terrain3d.js?v=20261201f';
+import {TERRAIN_STEP,bridgeRuns,terrainHasWater,terrainHeight} from './terrain3d.js?v=20261209b';
 
 export const ROAD_WIDTHS=[4,8,12,16];
 export const MAX_ROADS=64;
@@ -709,7 +709,7 @@ export function roadTerrainConflicts(roads,world,check=roads,previousTerrain,vis
  return vertices;
 }
 
-export function cutRoadTerrain(roads,world,road){
+export function cutRoadTerrain(roads,world,road,maxDepth=Infinity){
  const terrain={...world.terrain},caps=new Map(),limit=worldHalf(world)/TERRAIN_STEP;
  roadTerrainConflicts(roads,world,[road],undefined,(point,a,b)=>{
   const gx=point.x/TERRAIN_STEP,gz=point.z/TERRAIN_STEP;
@@ -727,7 +727,10 @@ export function cutRoadTerrain(roads,world,road){
   }
  });
  if(!caps.size)return world.terrain;
- for(const [key,cap] of caps)if(cap)terrain[key]=cap;else delete terrain[key];
+ for(const [key,cap] of caps){
+  const height=Math.max(cap,terrain[key]-maxDepth);
+  if(height)terrain[key]=height;else delete terrain[key];
+ }
  return terrain;
 }
 

@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js';
-import {TOWN_PARTS,houseGarage,townDrivewayProfile,townLocal,visitorParking} from './town3d.js?v=20261208e';
-import {makeCarModel,updateCarModel} from './race-model3d.js?v=20261208m';
+import {TOWN_PARTS,houseGarage,townDrivewayProfile,townLocal,visitorParking} from './town3d.js?v=20261209b';
+import {makeCarModel,updateCarModel} from './race-model3d.js?v=20261209b';
 import {MAX_PARTS} from './limits3d.js?v=20261119d';
 
 const mat=color=>new T.MeshStandardMaterial({color,roughness:.85});

@@ -4,7 +4,7 @@ import {MAX_CAR_ELEVATION} from './limits3d.js?v=20261201f';
 export const TERRAIN_STEP=10;
 export const WATER_LEVEL=-.45;
 export const WATER_MASK_THRESHOLD=.15;
-const BRIDGE_CLEARANCE=.6;
+const BRIDGE_CLEARANCE=1.2;
 
 export function validTerrain(terrain,world,values){
  if(terrain===undefined)return true;
@@ -108,7 +108,14 @@ export function bridgeRuns(terrain,a,b,water){
  return runs;
 }
 
-function terrainIntervals(a,b,terrain,conditions){
+export function roadbedRuns(terrain,a,b){
+ return terrainIntervals(a,b,terrain,(p,q)=>[
+  [p.y-p.ground-.03,q.y-q.ground-.03],
+  [2-(p.y-p.ground),2-(q.y-q.ground)]
+ ],false);
+}
+
+function terrainIntervals(a,b,terrain,conditions,merge=true){
  const cuts=[0,1],runs=[];
  // The grid edges and its diagonals divide the line into parts with linear heights.
  if(terrain)for(const [from,to] of [[a.x,b.x],[a.z,b.z],[a.x+a.z,b.x+b.z]]){
@@ -132,7 +139,7 @@ function terrainIntervals(a,b,terrain,conditions){
   if(high<=low)continue;
   const left=start+(end-start)*low,right=start+(end-start)*high;
   const previous=runs.at(-1);
-  if(previous&&left-previous[1]<1e-8)previous[1]=right;
+  if(merge&&previous&&left-previous[1]<1e-8)previous[1]=right;
   else runs.push([left,right]);
  }
  return runs;
