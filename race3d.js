@@ -122,6 +122,9 @@ export const DEFAULT_CAR_TUNING=Object.freeze(Object.fromEntries(
  Object.entries(CAR_TUNING).map(([key,levels])=>[key,key==='maxSpeed'?120/3.6:levels[1]])
 ));
 export const RACE_LAP_OPTIONS=Object.freeze([0,1,2,3,5]);
+export const DRIFT_TURBO_SECONDS=.72;
+const DRIFT_CHARGE_SECONDS=.68;
+const DRIFT_STEER_GRACE=.14;
 const REVERSE_SPEED=4;
 const STEERING_LIMIT=.42;
 const CORNERING_ACCELERATION=12.5;
@@ -229,7 +232,7 @@ export function createCarRun(objects,heading=0,spawn,tuning=DEFAULT_CAR_TUNING,l
  const markers=circuitPath?circuitMarkers(circuitPath,roads,first):
   !explicit&&road?lapRoadMarkers(road,first,raceGateHeading(first)).map(point=>
    ({x:point.x,y:point.y||0,z:point.z,h:first.h,gateWidth:nearestRoad([road],point)?.width??road.width,gateYaw:point.heading})):[];
- return {tuning:{...DEFAULT_CAR_TUNING,...tuning},speed:0,actualSpeed:0,peakSpeed:0,heading,wheelAngle:0,steering:0,brakePressure:0,slip:0,drifting:false,gates,nextGate:pointToPoint&&gates.length?1:0,pointToPoint,hasStart,hasFinish,startsInFirst:!!(spawn&&gates[0]&&inGate(spawn,gates[0])),
+ return {tuning:{...DEFAULT_CAR_TUNING,...tuning},speed:0,actualSpeed:0,peakSpeed:0,heading,wheelAngle:0,steering:0,brakePressure:0,slip:0,drifting:false,driftCharge:0,driftGrace:0,turboTime:0,gates,nextGate:pointToPoint&&gates.length?1:0,pointToPoint,hasStart,hasFinish,startsInFirst:!!(spawn&&gates[0]&&inGate(spawn,gates[0])),
   laps:lapCount?{count:lapCount,completed:0,startedAt:null,lapStartedAt:null,finishedAt:null,best:null,last:null,autoStart,markers,nextMarker:0,direction:0,explicit,circuitPath}:null};
 }
 
@@ -258,8 +261,19 @@ export function carMotion(car,input,grounded,dt,roadSurface=null){
  const turning=grounded?wheel**2:0;
  const target=brake?0:throttle*(throttle<0?REVERSE_SPEED:maxSpeed)*(1-.36*turning/grip);
  const speed=Math.abs(car.speed);
- const drifting=!!input.drift&&grounded&&!brake&&throttle>=0&&car.speed>=8&&Math.abs(wheel)>.18;
+ const canDrift=grounded&&!brake&&throttle>=0&&car.speed>=8;
+ const drifting=!!input.drift&&canDrift&&Math.abs(wheel)>.18;
  car.drifting=drifting;
+ if(brake||throttle<0)car.turboTime=0;
+ if(drifting){
+  car.driftCharge=Math.min(1,car.driftCharge+dt/DRIFT_CHARGE_SECONDS);
+  car.driftGrace=DRIFT_STEER_GRACE;
+ }else if(input.drift&&canDrift&&car.driftGrace>dt){
+  car.driftGrace-=dt;
+ }else{
+  if(!input.drift&&canDrift&&car.driftCharge===1)car.turboTime=DRIFT_TURBO_SECONDS;
+  car.driftCharge=0;car.driftGrace=0;
+ }
  car.slip=approach(car.slip??0,drifting?wheel*.39:0,dt*(drifting?1.5:2.3));
  car.brakePressure=brake?approach(car.brakePressure,brake,dt/.28):0;
  const incline=grounded&&roadSurface?
@@ -282,6 +296,11 @@ export function carMotion(car,input,grounded,dt,roadSurface=null){
   if(car.speed!==0&&Math.sign(car.speed)!==Math.sign(target))rate=12;
   else if(speed>Math.abs(target))rate=Math.max(.35,2+(2+speed*.05)*turning+6*grade);
   car.speed=approach(car.speed,target,dt*rate);
+ }
+ if(car.turboTime>0){
+  const active=Math.min(dt,car.turboTime),bonus=Math.min(5,maxSpeed*.18);
+  if(grounded&&car.speed>=0)car.speed=Math.max(car.speed,Math.min(maxSpeed+bonus,car.speed+11*active));
+  car.turboTime-=active;
  }
  if(grounded&&car.speed!==0){
   car.heading-=Math.sign(wheel*car.speed)*steeringYawRate(Math.abs(car.speed),car.steering,car.tuning,car.dimensions?.wheelbase)*dt*(drifting?1.32:1);

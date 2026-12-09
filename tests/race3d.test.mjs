@@ -621,6 +621,48 @@ test('走っているときにドリフトを押して曲がると横すべり�
  assert.equal(drift.drifting,false);assert.equal(drift.slip,0);
 });
 
+test('ドリフトの途中では加速せず、ためてからはなすと短いダッシュになる',()=>{
+ const charged=create3D(fresh3D('car')).car;
+ charged.speed=23;
+ const turn={x:1,z:-1,drift:true};
+ for(let i=0;i<14;i++)carMotion(charged,turn,true,.025);
+ assert.ok(charged.driftCharge>0&&charged.driftCharge<1);
+ const short=structuredClone(charged);
+ carMotion(short,{z:-1},true,.025);
+ assert.equal(short.turboTime,0);
+ for(let i=0;i<22;i++)carMotion(charged,turn,true,.025);
+ assert.equal(charged.driftCharge,1);
+ assert.equal(charged.turboTime,0);
+ const normal=structuredClone(charged);
+ normal.driftCharge=0;
+ for(let i=0;i<16;i++){
+  carMotion(charged,{z:-1},true,.025);
+  carMotion(normal,{z:-1},true,.025);
+ }
+ assert.ok(charged.turboTime>0);
+ assert.ok(charged.speed>normal.speed+3);
+ assert.equal(charged.driftCharge,0);
+ for(let i=0;i<30;i++)carMotion(charged,{z:-1},true,.025);
+ assert.equal(charged.turboTime,0);
+});
+
+test('ブレーキ・バック・空中でドリフトをやめてもダッシュは出ない',()=>{
+ const car=create3D(fresh3D('car')).car;
+ car.speed=20;
+ for(let i=0;i<36;i++)carMotion(car,{x:1,z:-1,drift:true},true,.025);
+ assert.equal(car.driftCharge,1);
+ for(const [input,grounded] of [[{brake:1},true],[{z:1},true],[{z:-1},false]]){
+  const canceled=structuredClone(car);
+  carMotion(canceled,input,grounded,.025);
+  assert.equal(canceled.turboTime,0);
+  assert.equal(canceled.driftCharge,0);
+ }
+ carMotion(car,{z:-1},true,.025);
+ assert.ok(car.turboTime>0);
+ carMotion(car,{brake:1},true,.025);
+ assert.equal(car.turboTime,0);
+});
+
 test('ティーガーⅡの履帯は前後の曲がりと横から見える上側が車体に隠れない',()=>{
  const model=makeCarModel({body:'tiger2',paint:'#7563db',size:'vehicle'});
  model.updateMatrixWorld(true);

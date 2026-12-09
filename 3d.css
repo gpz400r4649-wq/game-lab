@@ -857,6 +857,12 @@ main.range-editing #city-build3 { display:none; }
 .speedometer-now small,.speedometer-peak { font-size:10px; text-align:right; }
 .speedometer-track { height:4px; overflow:hidden; border-radius:4px; background:#e2daf3; }
 #speedometer3 #speed-bar3 { display:block; height:100%; background:#785ccc; transform:scaleX(0); transform-origin:left; }
+#drift-turbo3 { display:grid; gap:4px; font-size:11px; font-weight:750; text-align:right; }
+#drift-turbo3[hidden] { display:none; }
+#drift-turbo3[data-state="ready"] { color:#005e7a; }
+#drift-turbo3[data-state="boost"] { color:#804114; }
+#speedometer3 #drift-turbo-bar3 { display:block; height:100%; background:#1783a1; transform-origin:left; }
+#speedometer3 #drift-turbo3[data-state="boost"] #drift-turbo-bar3 { background:#c0651a; }
 #car-sound3 {
  min-height:44px; padding:0 10px; pointer-events:auto; touch-action:manipulation;
  background:#faf9ff; color:#3a315b; border:1px solid #d8cff2; font-size:11px; white-space:nowrap;

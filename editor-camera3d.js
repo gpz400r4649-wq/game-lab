@@ -1,6 +1,6 @@
 import {MAX_BUILD_Y,MAX_CAR_ELEVATION} from './limits3d.js?v=20261201f';
 import {worldHalf} from './world3d.js?v=20261119d';
-import {bindHeldButton} from './input3d.js?v=20261119d';
+import {bindHeldButton} from './input3d.js?v=20261209h';
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const editorCeiling=world=>(world?.template==='car'?MAX_CAR_ELEVATION:MAX_BUILD_Y)+10;
 export const CITY_TOP_PITCH=Math.PI/2-.02;

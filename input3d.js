@@ -51,7 +51,7 @@ export function bindHeldButton(button,press,release){
     e.preventDefault();if(pointers.has(e.pointerId))return;
     pointers.add(e.pointerId);button.setPointerCapture(e.pointerId);press();
   });
-  function up(e){if(!pointers.delete(e.pointerId))return;if(!pointers.size)release();}
+  function up(e){if(!pointers.delete(e.pointerId))return;if(!pointers.size)release(e);}
   for(const type of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(type,up);
   return ()=>{pointers.clear();release();};
 }

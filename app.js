@@ -2,7 +2,7 @@ import {WORLD,TYPES,ACTIONS,UPGRADES,SPAWN_ENEMIES,GOAL_RULES,MAX_UPGRADES,canAd
 import {createEditHistory} from './history3d.js?v=20261118h';
 import {createChoiceControl} from './choices3d.js?v=20261201k';
 import {configureNumericInput} from './numeric3d.js?v=20261118h';
-import {installGameTouchGuard,createGamePageMode,bindHeldButton,bindGameAction} from './input3d.js?v=20261118h';
+import {installGameTouchGuard,createGamePageMode,bindHeldButton,bindGameAction} from './input3d.js?v=20261209h';
 
 const $=selector=>document.querySelector(selector);
 const canvas=$('#stage'),ctx=canvas.getContext('2d'),overview=$('#overview'),mapContext=overview.getContext('2d');
