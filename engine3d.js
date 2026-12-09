@@ -3,7 +3,7 @@ import {terrainHasWater,terrainHeight,validTerrain,WATER_LEVEL} from './terrain3
 import {courseStart,createRoadBarrierQuery,createRoadSurfaceQuery,ROAD_DECK_DEPTH,validRoads} from './road3d.js?v=20261209b';
 import {carDimensions,carMotion,createCarRun,raceEndpoint,raceGateHeading,RACE_ENDPOINT_LABELS,DEFAULT_SIGNAL_GREEN,RACE_LAP_OPTIONS,SIGNAL_GREEN_TIMES,updateRaceGates,upgradeCarTuning,validCarAppearance,validCarTuning,validGateFit} from './race3d.js?v=20261209b';
 import {configureTownPart,upgradeTownDriveway,validTownPart,townSolids,townRoadEntrances,validRivals} from './town3d.js?v=20261209b';
-import {createRaceGrid,createTownTraffic,launchRace,raceCarContact,stepRaceRivals,stepTownTraffic} from './town-traffic3d.js?v=20261209d';
+import {createRaceGrid,createTownTraffic,launchRace,raceCarContact,stepRaceRivals,stepTownTraffic} from './town-traffic3d.js?v=20261209e';
 import {validAssemblies} from './assembly3d.js?v=20261209b';
 import {validSupplyFlight,createSupplyFlight,updateSupplyFlight} from './supply3d.js?v=20261207s';
 import {isFurniture,validFurniture,furnitureSolids} from './furniture3d.js?v=20261119d';
@@ -306,14 +306,15 @@ function advanceCarOnTerrain(game,terrain,dx,dz,dt){
 }
 
 function moveCarWithRoad(game,terrain,dx,dz,dt){
- const p=game.player,heading=game.car.heading;
+ const p=game.player,car=game.car,heading=car.heading;
+ let opponent=null;
  for(let attempt=0;attempt<3;attempt++){
   const before={x:p.x,y:p.y,z:p.z,vy:p.vy,grounded:p.grounded,supportId:p.supportId,roadSurface:p.roadSurface};
   advanceCarOnTerrain(game,terrain,dx,dz,dt);
-  if(p.x===before.x&&p.z===before.z)return;
+  if(p.x===before.x&&p.z===before.z)break;
   const barrier=game.roadBarrierContact(before,p,heading),rival=raceCarContact(game,before,p,heading);
   const hit=rival&&(!barrier||rival.time<barrier.time)?rival:barrier;
-  if(!hit)return;
+  if(!hit)break;
   const movedX=p.x-before.x,movedZ=p.z-before.z;
   Object.assign(p,before);
   const travel=Math.max(0,hit.time-.001);
@@ -322,9 +323,20 @@ function moveCarWithRoad(game,terrain,dx,dz,dt){
    if(game.roadBarrierContact(before,p,heading)||raceCarContact(game,before,p,heading))Object.assign(p,before);
   }
   const into=Math.min(0,movedX*hit.nx+movedZ*hit.nz),remaining=1-travel;
+  if(hit===rival&&into<0){
+   opponent=hit.rival;
+   const opposingVelocity=-opponent.speed*(Math.sin(opponent.heading)*hit.nx+Math.cos(opponent.heading)*hit.nz);
+   const closing=opposingVelocity-into/dt;
+   if(closing>.65&&game.time-(car.raceBump?.time??-Infinity)>=.28){
+    const rebound=Math.min(3.5,1.15+closing*.14);
+    car.raceBump={x:hit.nx*rebound,z:hit.nz*rebound,time:game.time};
+    car.speed*=1-Math.min(.28,.02+closing*.012);
+   }
+  }
   dx=(movedX-into*hit.nx)*remaining;dz=(movedZ-into*hit.nz)*remaining;dt*=remaining;
-  if(Math.hypot(dx,dz)<.00001)return;
+  if(Math.hypot(dx,dz)<.00001)break;
  }
+ return opponent;
 }
 
 function carGroundSlope(player,objects,landHeight){
@@ -398,13 +410,15 @@ export function step3D(g,p,input,dt){
   const yaw=input.yaw||0,beforeDrive={x:player.x,y:player.y,z:player.z},fallBefore={y:player.y,grounded:player.grounded};
   if(g.car){
     const beforeHeading=g.car.heading;
+    const bump=g.car.raceBump,fade=bump?Math.max(0,1-(g.time-bump.time)/.24):0;
+    const bumpX=fade?bump.x*fade*dt:0,bumpZ=fade?bump.z*fade*dt:0;
     const movement=carMotion(g.car,input,player.grounded,dt,carGroundSlope(player,g.objects,g.landHeight));
     if(g.car.heading!==beforeHeading&&g.roadBarrierContact(beforeDrive,beforeDrive,g.car.heading)){
       g.car.heading=beforeHeading;
       movement.x=-Math.sin(beforeHeading+g.car.slip)*g.car.speed*dt;
       movement.z=-Math.cos(beforeHeading+g.car.slip)*g.car.speed*dt;
     }
-    const distance=Math.hypot(movement.x,movement.z);
+    movement.x+=bumpX;movement.z+=bumpZ;
     const {x,z}=beforeDrive;
     const dims=g.car.dimensions,margin=dims?Math.hypot(dims.width,dims.length)/2+.25:2;
     const terrain=nearbyObjects(g,Math.min(x,x+movement.x)-margin,Math.min(z,z+movement.z)-margin,Math.max(x,x+movement.x)+margin,Math.max(z,z+movement.z)+margin);
@@ -412,15 +426,16 @@ export function step3D(g,p,input,dt){
      const turned=carCollisionExtents(dims,g.car.heading);
      if(g.car.heading!==beforeHeading&&solids(terrain).some(o=>overlaps({...player,collisionExtents:turned},o)&&!overlaps(player,o))){
       g.car.heading=beforeHeading;
-      movement.x=-Math.sin(beforeHeading+g.car.slip)*g.car.speed*dt;
-      movement.z=-Math.cos(beforeHeading+g.car.slip)*g.car.speed*dt;
+      movement.x=-Math.sin(beforeHeading+g.car.slip)*g.car.speed*dt+bumpX;
+      movement.z=-Math.cos(beforeHeading+g.car.slip)*g.car.speed*dt+bumpZ;
      }else player.collisionExtents=turned;
     }
     // Sample collisions and gate entry between rendered frames at high speed.
+    const distance=Math.hypot(movement.x,movement.z);
     const steps=Math.max(1,Math.ceil(distance/.6)),stepTime=dt/steps;
-    let elapsed=0,previous=beforeDrive;
+    let elapsed=0,previous=beforeDrive,opponent=null;
     for(let i=0;i<steps;i++){
-      moveCarWithRoad(g,terrain,movement.x/steps,movement.z/steps,stepTime);
+      opponent=moveCarWithRoad(g,terrain,movement.x/steps,movement.z/steps,stepTime)??opponent;
       elapsed+=stepTime;
       updateRaceGates(g,previous,tell,g.time-dt+elapsed);
       if(g.state==='won'&&g.race)g.race.playerFinishedAt=g.time-dt+elapsed;
@@ -428,7 +443,13 @@ export function step3D(g,p,input,dt){
       previous={x:player.x,y:player.y,z:player.z};
     }
     const travelled=Math.hypot(player.x-beforeDrive.x,player.z-beforeDrive.z);
-    if(g.state==='playing'&&distance>.001&&travelled<distance*.35)g.car.speed*=.45;
+    if(g.state==='playing'&&distance>.001&&travelled<distance*.35){
+      if(opponent){
+       const direction=Math.sign(g.car.speed);
+       const ahead=Math.max(0,opponent.speed*direction*Math.cos(g.car.heading-opponent.heading));
+       g.car.speed=direction*Math.min(Math.abs(g.car.speed),ahead+1.5);
+      }else g.car.speed*=.45;
+    }
     g.car.actualSpeed=elapsed>0?travelled/elapsed:0;
     g.car.peakSpeed=Math.max(g.car.peakSpeed,g.car.actualSpeed);
     stepTownTraffic(g,elapsed);

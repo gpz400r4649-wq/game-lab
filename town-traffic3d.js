@@ -474,7 +474,7 @@ export function raceCarContact(game,before,after,heading){
    if(overlap(mid)>initial)high=mid;else low=mid;
   }
   overlap(high);
-  first={...contact,time:high};
+  first={...contact,time:high,rival};
  }
  return first;
 }

@@ -653,7 +653,7 @@ test('せまい周回コースでは周回ラインをまたいでも車間を�
  assert.ok(back.finishedAt>front.finishedAt);
 });
 
-test('横から相手の車にかすっても、車体をすり抜けず前への速度を保つ',()=>{
+test('横から相手の車にかすると、前への速度を保ちながら外側へ軽くはじかれる',()=>{
  const p=fresh3D('car');
  p.roads=[main];
  p.objects=[-20,35].map((x,i)=>({...fitRaceGate(part('raceGate'),p.roads,{x,y:0,z:0}),gateOrder:i+1}));
@@ -672,6 +672,27 @@ test('横から相手の車にかすっても、車体をすり抜けず前へ�
  assert.ok(game.player.z<rival.z+clearance+.019);
  assert.ok(game.player.z>=rival.z+clearance-.001);
  assert.ok(game.car.actualSpeed>13);
+ assert.ok(game.car.speed>14.5&&game.car.speed<15.7);
+ const edge=game.player.z;
+ game.car.heading=-Math.PI/2;
+ step3D(game,p,{coast:true},.025);
+ assert.ok(game.player.z>edge+.02);
+});
+
+test('止まっている相手に後ろからぶつかると、横の接触より大きく減速する',()=>{
+ const p=fresh3D('car');
+ p.roads=[main];
+ p.objects=[-20,35].map((x,i)=>({...fitRaceGate(part('raceGate'),p.roads,{x,y:0,z:0}),gateOrder:i+1}));
+ p.rivals=[{speed:.9,corner:1}];
+ const game=create3D(validate3D(p)),[rival]=game.town.rivals;
+ game.race.startedAt=3;
+ rival.speedFactor=0;
+ const clearance=((game.car.dimensions?.length??2.54)+2.54)/2;
+ Object.assign(game.player,{x:rival.x-clearance-.32,z:rival.z});
+ Object.assign(game.car,{heading:-Math.PI/2,speed:24});
+ step3D(game,p,{coast:true},.025);
+ assert.ok(game.player.x<=rival.x-clearance+.001);
+ assert.ok(game.car.speed>16&&game.car.speed<18);
 });
 
 test('すぐ横から追いぬかれても、車体がかさならなければ相手は減速しない',()=>{
