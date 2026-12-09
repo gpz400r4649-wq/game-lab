@@ -726,6 +726,10 @@ export function createRoadEditor({$,getProject,save,rebuild,view,focusRoad,pickR
  }
  return {
   repairGap:beginRepair,
+  applyRaceRepairs(roads){
+   closeLiveRangeEditor();
+   applyRoads(roads,getProject().objects,false);
+  },
   restoreDrawing(){return restoreDrawing?.()??restoreRepair?.()??false;},
   finishSelection(){if(!closeSelectedRoad)return false;closeSelectedRoad();return true;},
   editAt(event,objectDistance=Infinity){

@@ -8,7 +8,7 @@ import {ROAD_BARRIERS,MAX_ROADS,MAX_ROAD_POINTS,courseStart,createRoadBarrierQue
 import {create3D,fresh3D,part,step3D,validate3D} from '../engine3d.js';
 import {fitRaceGate,updateRaceGates,updateRoadGateWidths} from '../race3d.js';
 import {createRoadNetwork} from '../road-network3d.js';
-import {raceRoadBreak} from '../town-traffic3d.js';
+import {planRaceRoadRepairs,raceRoadBreak} from '../town-traffic3d.js';
 import {resizeReason} from '../world3d.js';
 
 const turn=()=>({id:'first',width:8,closed:false,points:[{x:-20,z:0},{x:0,z:0},{x:0,z:-20}]});
@@ -23,7 +23,7 @@ test('消した区間のはしをつなぐと、スタートからゴールま�
   fitRaceGate({...part('raceGate'),gateRole},[road],{x,y:0,z:0}));
  assert.equal(create3D(project).race,null);
  const ends=roadRepairEnds(project.roads),plan=roadRepairPlan(project,ends[1],ends[2],'repair');
- assert.deepEqual(raceRoadBreak(project),{kind:'break',ends:[ends[1],ends[2]]});
+ assert.deepEqual(raceRoadBreak(project),{kind:'break',ends:[ends[1],ends[2]],pairs:[[ends[1],ends[2]]]});
  assert.deepEqual(plan.road.points,[a.points.at(-1),b.points[0]]);
  assert.equal(plan.road.trafficDirection,'forward');
  assert.equal(plan.road.sidewalk,'both');
@@ -43,6 +43,13 @@ test('道の切れ目が２つある場合はスタート側から順に直す�
   fitRaceGate({...part('raceGate'),gateRole},[r],{x,y:0,z:0}));
  const first=raceRoadBreak(project);
  assert.deepEqual(first.ends.map(end=>end.point.x),[-34,-27]);
+ const original=structuredClone(project);
+ const batch=planRaceRoadRepairs(project);
+ assert.equal(batch.count,2);
+ assert.deepEqual(project,original);
+ const saved=validate3D(JSON.parse(JSON.stringify({...project,roads:batch.roads})));
+ assert.ok(create3D(saved).race);
+ assert.deepEqual(saved.objects,original.objects);
  project.roads=roadRepairPlan(project,...first.ends,'first-repair').roads;
  const next=raceRoadBreak(project);
  assert.deepEqual(next.ends.map(end=>end.point.x),[28,34]);
@@ -57,6 +64,7 @@ test('一方通行の向きだけで通れない場合は、切れ目として�
  project.objects=[['start',-24],['finish',24]].map(([gateRole,x])=>
   fitRaceGate({...part('raceGate'),gateRole},[road],{x,y:0,z:0}));
  assert.deepEqual(raceRoadBreak(project),{kind:'direction'});
+ assert.ok(planRaceRoadRepairs(project).reason);
 });
 
 test('切れた周回コースは元の道路IDと区間設定を保ってつなぎ直せる',()=>{

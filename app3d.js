@@ -1,11 +1,11 @@
 import {paintTerrain,sculptTerrain,legacyTerrainWater,terrainHasWater,terrainHeight} from './terrain3d.js?v=20261201f';
-import {createCarTemplate,riverTownBridgeState} from './car-templates3d.js?v=20261208l';
+import {createCarTemplate,riverTownBridgeState} from './car-templates3d.js?v=20261209a';
 import {createRoadNetwork} from './road-network3d.js?v=20261208e';
 import {createTerrainView} from './terrain-view3d.js?v=20261208e';
 import {createCarAudio} from './car-audio3d.js?v=20261119g';
 import {alignRoadEndpoints,courseStart,nearestRoad,roadTerrainConflicts} from './road3d.js?v=20261208e';
 import {createRoadView} from './road-model3d.js?v=20261208m';
-import {createRoadEditor} from './road-ui3d.js?v=20261208l';
+import {createRoadEditor} from './road-ui3d.js?v=20261209a';
 import {createCarPreview,createLapGateView,disposeCarModel,makeCarModel,makeDriverView,updateCarModel,updateDriverView,makeRaceGateModel,updateRaceGateModel,updateRaceGateNumber,makeTrafficSignal,updateTrafficSignal} from './race-model3d.js?v=20261208m';
 import {CAR_BODY_REFERENCES,SHARED_BIKE_REFERENCE,CAR_BODY_STYLES,COMPACT_REAR_STYLES,CAR_PAINTS,CAR_WHEEL_COLORS,WHEEL_RECESS_LEVELS,CAR_TIRE_SIZES,CAR_TIRE_STYLES,CAR_SPOKE_WIDTHS,CAR_TUNING,DEFAULT_CAR_APPEARANCE,DEFAULT_CAR_TUNING,carDimensions,carSpokeLayout,carTireAppearance,carTurnRadius,isTrackedCarBody,usesTankWheels,RACE_LAP_OPTIONS,RACE_ENDPOINT_LABELS,fitRaceGate,lapCircuit,orderedRaceGates,raceEndpoint,raceGateHeading,reverseLapGate,turnRaceGate,updateRoadGateWidths} from './race3d.js?v=20261208l';
 import {assemblyCandidate,assemblyCopies,saveAssembly,temporarySpawn} from './assembly3d.js?v=20261207s';
@@ -19,7 +19,7 @@ import {createPlayerRulesUI} from './player-rules-ui3d.js?v=20261201k';
 import {fencePresetKey,floorPresetKey,FLOOR_PRESETS,configureBuildingPart,FENCE_PRESETS,RAMP_PRESETS,ROOF_PRESETS} from './architecture3d.js?v=20261119o';
 import {makeHalfFloorGeometries,makeDiagonalWallGeometry,makeCornerRampGeometry,makeFenceModel,fenceGeometry,makeRoofSlopeGeometry,makeGableGeometry} from './architecture-model3d.js?v=20261119d';
 import {createChoiceControl,enhanceChoiceControl} from './choices3d.js?v=20261201k';
-import {groupSteps,groupCandidate,commitGroup,copyGroupNearby} from './group-edit3d.js?v=20261208l';
+import {groupSteps,groupCandidate,commitGroup,copyGroupNearby} from './group-edit3d.js?v=20261209a';
 import {initializeCharacterDefaults,synchronizeCharacterDefaults,inheritNewCharacter} from './character-defaults3d.js?v=20261207s';
 import {nearbyActor,trade,companionsAt} from './actor3d.js?v=20261207s';
 import {giveAllyGun,giftableGun,recruitTarget,allyAttackDistance} from './ally3d.js?v=20261207s';
@@ -48,15 +48,15 @@ import {installGameTouchGuard,bindHeldButton,bindGameAction,createCarControls,cr
 import {actionsFor} from './events3d.js?v=20261207s';
 import {LIMITS,DESTRUCTIBLE_TYPES} from './weapons3d.js?v=20261119d';
 import {rotatePiece,BUILD_TYPES,placement,GRID_PARTS,snapEditorPiece,topAt,editorPlacementReason,editorPlacementBlocker,blockPlacement} from './building3d.js?v=20261207s';
-import {createToolsUI} from './tools3d.js?v=20261208l';
+import {createToolsUI} from './tools3d.js?v=20261209a';
 import * as T from './vendor/three.module.min.js';
-import {enemyWeapon,PARTS,BEHAVIORS,clamp,part,fresh3D,validate3D,create3D,step3D,solids,conditionMet,nearbyChair} from './engine3d.js?v=20261208l';
+import {enemyWeapon,PARTS,BEHAVIORS,clamp,part,fresh3D,validate3D,create3D,step3D,solids,conditionMet,nearbyChair} from './engine3d.js?v=20261209a';
 import {TOWN_PARTS,addTownStroke,configureTownPart,fitTownPart,isTownLotKind,refitTownParts,townLots,townPlacementReason,townRoadEntrances} from './town3d.js?v=20261208e';
 import {createTownView,makeTownModel} from './town-model3d.js?v=20261208m';
-import {advanceTownPreview,refreshTownPreview,raceRoadBreak,raceStandings,townRaceRank} from './town-traffic3d.js?v=20261208l';
+import {advanceTownPreview,planRaceRoadRepairs,refreshTownPreview,raceRoadBreak,raceStandings,townRaceRank} from './town-traffic3d.js?v=20261209a';
 import {createTownTrafficMap} from './town-traffic-map3d.js?v=20261208e';
-import {installTownUI,renderRivalSettings} from './town-ui3d.js?v=20261208l';
-import {createWorkshop,confirmReplace} from './workshop3d.js?v=20261208l';
+import {installTownUI,renderRivalSettings} from './town-ui3d.js?v=20261209a';
+import {createWorkshop,confirmReplace} from './workshop3d.js?v=20261209a';
 document.querySelectorAll('.setting-choices').forEach(enhanceChoiceControl);
 const $=s=>document.querySelector(s),view=$('#viewport');
 const seatButton=$('#use-seat3');
@@ -138,6 +138,7 @@ lapArrowHit.position.z=-4.5;lapArrow.add(lapArrowHit);
 lapArrow.visible=lapEndMark.visible=false;scene.add(lapArrow,lapEndMark);
 let lapSetup=null;
 const raceGapGuide=$('#race-gap-guide3'),raceGapJump=$('#race-gap-jump3');
+const raceGapConnect=$('#race-gap-connect3');
 let raceGapCache=null;
 const roadView=carTemplate?createRoadView(scene):null;
 const townView=carTemplate?createTownView(scene):null;
@@ -346,8 +347,16 @@ function syncRaceGapGuide(){
  if(note.dataset.kind!==gap.kind){note.dataset.kind=gap.kind;setReadingText(note,notes[gap.kind]);}
  if(raceGapJump.dataset.label!==label){raceGapJump.dataset.label=label;setReadingText(raceGapJump,label);}
  raceGapJump.hidden=!gap.ends?.length&&!gap.point;
+ raceGapConnect.hidden=!gap.pairs?.length;
  raceGapGuide.hidden=false;
 }
+raceGapConnect.onclick=()=>{
+ if(raceGapGuide.hidden||raceGapConnect.hidden||!roadEditor)return;
+ const plan=planRaceRoadRepairs(project);
+ if(plan.reason){toast(plan.reason);return;}
+ roadEditor.applyRaceRepairs(plan.roads);
+ toast(plan.count>1?plan.count+'かしょ つないだよ。レースを ためそう！':'みちを つないだよ。レースを ためそう！');
+};
 raceGapJump.onclick=()=>{
  const gap=raceGapCache?.result;
  if(raceGapGuide.hidden||!gap)return;
@@ -358,6 +367,15 @@ raceGapJump.onclick=()=>{
  const focus=cityRouteView(points,camera.aspect,camera.fov,project);
  editTarget.set(focus.x,focus.y,focus.z);editDistance=focus.distance*1.1;editYaw=0;editPitch=CITY_TOP_PITCH;
 };
+function tryCourse(){
+ if(carTemplate&&!raceGapGuide.hidden){
+  toast($('#race-gap-note3').textContent);
+  const action=!raceGapConnect.hidden?raceGapConnect:!raceGapJump.hidden?raceGapJump:null;
+  action?.focus({preventScroll:true});
+  return;
+ }
+ setMode('play');
+}
 function syncLapEditor(){
  const gate=mode==='edit'&&project.raceLaps&&raceEndpoint(project.objects,'lap');
  lapArrow.visible=!!gate;lapEndMark.visible=false;lapSetup=null;
@@ -588,7 +606,7 @@ if(carTemplate){
  opener.hidden=false;
  opener.onclick=()=>{dialog.showModal();syncPage();};
  reset.onclick=()=>{delete project.carTuning;save();sync();};
- $('#car-tuning-try3').onclick=()=>{dialog.close();setMode('play');};
+ $('#car-tuning-try3').onclick=()=>{dialog.close();tryCourse();};
 
  const raceOpener=$('#race-rules-open3'),raceDialog=$('#race-rules3');
  const lapChoices=enhanceChoiceControl($('#race-lap-choices3'));
@@ -643,7 +661,7 @@ function restoreHistory(direction){
  toast(direction==='undo'?'ひとつ前にもどしたよ':'もどした編集をやりなおしたよ');
 }
 $('#undo3').onclick=()=>restoreHistory('undo');$('#redo3').onclick=()=>restoreHistory('redo');syncHistoryButtons();
-$('#edit3').onclick=()=>setMode('edit');$('#play3').onclick=()=>setMode('play');$('#retry3').onclick=()=>{if(townObserving)startTownPreview();setMode('play',{spawn:testSpawn,observe:townObserving});};function setPerspective(value){perspective=value;$('#tps3').classList.toggle('active',value==='tps');$('#fps3').classList.toggle('active',value==='fps');if(mode==='play')setReadingText($('#mode3'),value==='fps'?'自分の目で見る世界':'うしろから見る世界');}$('#tps3').onclick=()=>setPerspective('tps');$('#fps3').onclick=()=>setPerspective('fps');$('#reset-camera').onclick=()=>{if(mode==='play'&&!townObserving){yaw=0;pitch=DEFAULT_PLAY_PITCH;}else if(commonPreview){editYaw=0;editPitch=1.4;editDistance=38;editTarget.set(commonPreview.x,commonPreview.y,commonPreview.z);}else{const start=courseStart(project);editYaw=.55;editPitch=.7;editDistance=30;editTarget.set(start.x,start.y,start.z);}};
+$('#edit3').onclick=()=>setMode('edit');$('#play3').onclick=tryCourse;$('#retry3').onclick=()=>{if(townObserving)startTownPreview();setMode('play',{spawn:testSpawn,observe:townObserving});};function setPerspective(value){perspective=value;$('#tps3').classList.toggle('active',value==='tps');$('#fps3').classList.toggle('active',value==='fps');if(mode==='play')setReadingText($('#mode3'),value==='fps'?'自分の目で見る世界':'うしろから見る世界');}$('#tps3').onclick=()=>setPerspective('tps');$('#fps3').onclick=()=>setPerspective('fps');$('#reset-camera').onclick=()=>{if(mode==='play'&&!townObserving){yaw=0;pitch=DEFAULT_PLAY_PITCH;}else if(commonPreview){editYaw=0;editPitch=1.4;editDistance=38;editTarget.set(commonPreview.x,commonPreview.y,commonPreview.z);}else{const start=courseStart(project);editYaw=.55;editPitch=.7;editDistance=30;editTarget.set(start.x,start.y,start.z);}};
 const ray=new T.Raycaster(),pointer=new T.Vector2();ray.layers.enable(1);function hits(event,objects){const r=renderer.domElement.getBoundingClientRect();pointer.set((event.clientX-r.left)/r.width*2-1,-(event.clientY-r.top)/r.height*2+1);ray.setFromCamera(pointer,camera);return ray.intersectObjects(objects,true);}function objectId(object){while(object&&!object.userData.id)object=object.parent;return object?.userData.id;}
 const surface=renderer.domElement;
 let placementLook=false,placementUIStamp='';

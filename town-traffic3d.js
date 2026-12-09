@@ -1,5 +1,5 @@
 import {createRoadNetwork} from './road-network3d.js?v=20261208e';
-import {courseStart,nearestRoad,roadRepairEnds,roadRepairPlan,savedRoadPath} from './road3d.js?v=20261208e';
+import {courseStart,nearestRoad,roadRepairEnds,roadRepairPlan,roadTerrainConflicts,savedRoadPath,validRoads} from './road3d.js?v=20261208e';
 import {lapCircuit,raceCourseGates,raceEndpoint,raceGateHeading,raceGateWidth,trafficSignalPhase} from './race3d.js?v=20261208l';
 import {AUTO_TOWN_DESTINATION,MAX_TOWN_CARS,TOWN_PARTS,townDrivewayProfile,townFleetSettings,townLocal,townParkingCapacity,visitorParking} from './town3d.js?v=20261208e';
 
@@ -119,7 +119,7 @@ export function raceRoute(project,network=createRoadNetwork(project.roads)){
  return shapePath(path);
 }
 
-export function raceRoadBreak(project){
+export function raceRoadBreak(project,{checkRepair=()=>true}={}){
  if(project.raceLaps)return null;
  const start=raceEndpoint(project.objects,'start'),finish=raceEndpoint(project.objects,'finish');
  if(!start||!finish)return null;
@@ -146,11 +146,11 @@ export function raceRoadBreak(project){
   const {x,z}=end.point;
   return ((x-near.x)*(other.point.x-x)+(z-near.z)*(other.point.z-z))/(gap(near,end.point)*span);
  }
- const remaining=new Set(groups.keys()),costs=groups.map((_,i)=>i?Infinity:0),firstGap=[];
+ const remaining=new Set(groups.keys()),costs=groups.map((_,i)=>i?Infinity:0),routes=[[]];
  while(remaining.size){
   const current=[...remaining].reduce((best,i)=>costs[i]<costs[best]?i:best);
   if(costs[current]===Infinity)break;
-  if(current===1)return {kind:'break',ends:firstGap[1]};
+  if(current===1)return {kind:'break',ends:routes[1][0],pairs:routes[1]};
   remaining.delete(current);
   for(const next of remaining)for(const a of groups[current])for(const b of groups[next]){
    const span=gap(a.point,b.point);
@@ -159,12 +159,32 @@ export function raceRoadBreak(project){
    if(rise>span)continue;
    const turn=2-facing(a,b,span)-facing(b,a,span);
    const cost=costs[current]+span*(1+turn*.65)+rise*2;
-   if(cost>=costs[next]||roadRepairPlan(project,a,b,'repair-check').reason)continue;
-   costs[next]=cost;firstGap[next]=firstGap[current]||[a,b];
+   if(cost>=costs[next])continue;
+   const plan=roadRepairPlan(project,a,b,'repair-check');
+   if(plan.reason||!checkRepair(plan,a,b))continue;
+   costs[next]=cost;routes[next]=[...routes[current],[a,b]];
   }
  }
  const nearest=groups[0].reduce((best,end)=>gap(end.point,finish)<gap(best.point,finish)?end:best);
  return {kind:'break',ends:[],point:nearest.point};
+}
+
+export function planRaceRoadRepairs(project){
+ const hasTerrain=Object.values(project.terrain||{}).some(height=>height>0);
+ const candidate=raceRoadBreak(project,{checkRepair:({roads,road})=>
+  road.trafficDirection!=='backward'&&(!hasTerrain||!roadTerrainConflicts(roads,project,[road]).length)});
+ if(!candidate?.pairs)return {reason:'地面や一方通行のむきで、まとめてつなげないよ。「とぎれた場所へ」でたしかめよう'};
+ let roads=project.roads;
+ const added=[];
+ for(const [first,second] of candidate.pairs){
+  const plan=roadRepairPlan({...project,roads},first,second,crypto.randomUUID());
+  if(plan.reason)return {reason:plan.reason};
+  roads=plan.roads;added.push(plan.road);
+ }
+ if(!validRoads(roads,project)||roadTerrainConflicts(roads,project,added).length)
+  return {reason:'このままでは道をおけないよ。「とぎれた場所へ」でたしかめよう'};
+ if(!raceRoute({...project,roads}))return {reason:'スタートからゴールまで はしれる道が見つからないよ。一方通行のむきもたしかめよう'};
+ return {roads,count:added.length};
 }
 
 function pathInfo(points){

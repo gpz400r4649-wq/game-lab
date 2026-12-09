@@ -613,7 +613,7 @@ aside>#group-tools3{padding:0;margin:0;border:0;background:transparent;border-ra
 #river-town-guide3,#lap-guide3 { max-width:230px; background:#fff8e5ef; color:#69532f; letter-spacing:0; line-height:1.5; }
 #race-gap-guide3:not([hidden]) { display:flex; flex-wrap:wrap; align-items:center; gap:4px; max-width:280px; padding:6px; border-radius:8px; background:#fff8e5ef; color:#69532f; letter-spacing:0; }
 #race-gap-guide3 span { background:none; padding:2px 3px; }
-#race-gap-jump3 { pointer-events:auto; padding:6px 8px; min-height:36px; }
+#race-gap-jump3,#race-gap-connect3 { pointer-events:auto; padding:6px 8px; min-height:36px; }
 .road-repair-actions { display:flex; gap:5px; }
 .car-workshop #fire3 { background:#785ccc; }
 .car-workshop #fire3:active { background:#573ca6; }
