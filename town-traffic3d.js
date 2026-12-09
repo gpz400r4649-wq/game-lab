@@ -366,7 +366,7 @@ function setLeg(car,phase,path,waitUntil){
  car.phase=phase;car.path=path;car.distance=0;car.speed=0;car.waitUntil=waitUntil;
 }
 
-function drive(car,limit,stop,dt,{brakeAt=stop,throughEnd=false}={}){
+function drive(car,limit,stop,dt,{brakeAt=stop,throughEnd=false,contactSpeed}={}){
  const room=Math.max(0,stop-car.distance);
  const target=Math.min(limit,Math.sqrt(12*Math.max(0,brakeAt-car.distance)));
  car.braking=target+.1<car.speed;
@@ -377,7 +377,10 @@ function drive(car,limit,stop,dt,{brakeAt=stop,throughEnd=false}={}){
  car.steering=Math.max(-.42,Math.min(.42,-turn));
  car.heading+=Math.max(-dt*3.5,Math.min(dt*3.5,turn));
  Object.assign(car,{x:position.x,y:position.y,z:position.z,pitch:position.pitch});
- if((room<=.03||delta>=room)&&(!throughEnd||stop<car.path.length))car.speed=0;
+ if((room<=.03||delta>=room)&&(!throughEnd||stop<car.path.length)){
+  if(contactSpeed!==undefined&&car.speed>contactSpeed+.1)car.braking=true;
+  car.speed=Math.min(car.speed,contactSpeed??0);
+ }
 }
 
 function townStops(car,cars,player,time,signalGreen){
@@ -463,7 +466,7 @@ function raceFollowing(rival,traffic,dt,continues){
  const {path,distance,speed}=rival;
  const horizon=distance+Math.max(9,speed*.5+speed**2/12+4),to=Math.min(path.length,horizon);
  const wrapped=continues&&horizon>path.length?Math.min(distance,horizon-path.length):0;
- let stop=path.length,limit=Infinity;
+ let limit=Infinity;
  for(const other of traffic){
   const options=[projectRaceDistance(path,other,distance,to)];
   if(wrapped>0)options.push(projectRaceDistance(path,other,0,wrapped)+path.length);
@@ -471,24 +474,33 @@ function raceFollowing(rival,traffic,dt,continues){
    const position=sample(path,at>path.length?at-path.length:at);
    if(position.y+RACE_BODY.height<=other.y||other.y+other.body.height<=position.y)continue;
    const ahead=at-distance,cos=Math.abs(Math.cos(position.heading-other.heading)),sin=Math.abs(Math.sin(position.heading-other.heading));
-   if(ahead<=0||gap(other,position)>=(RACE_BODY.width+other.body.width*cos+other.body.length*sin)/2+.08)continue;
+   if(ahead<=0||gap(other,position)>=(RACE_BODY.width+other.body.width*cos+other.body.length*sin)/2)continue;
    const room=Math.max(0,ahead-(RACE_BODY.length+other.body.length*cos+other.body.width*sin)/2-.4);
    const leaderSpeed=Math.max(0,other.speed*Math.cos(position.heading-other.heading));
    limit=Math.min(limit,leaderSpeed+Math.sqrt(12*Math.max(0,room-leaderSpeed*.3)));
-   stop=Math.min(stop,distance+room);
   }
  }
- const travel=Math.min(stop-distance,(speed+4*dt)*dt),before={...rival,body:RACE_BODY};
- const blocked=delta=>{
+ // Only actual body contact can clamp travel. The following gap controls speed.
+ const travel=Math.min(path.length-distance,(speed+4*dt)*dt),before={...rival,body:RACE_BODY};
+ const bodies=traffic.map(other=>({other,overlap:raceBodyOverlap(before,other)}));
+ const blockingCar=delta=>{
   const next={...sample(path,distance+delta),body:RACE_BODY};
-  return traffic.some(other=>raceBodyOverlap(next,other)>raceBodyOverlap(before,other)+.0001);
+  return bodies.find(({other,overlap})=>raceBodyOverlap(next,other)>overlap+.0001)?.other;
  };
- if(travel>0&&blocked(travel)){
-  let low=0,high=travel;
-  for(let i=0;i<6;i++){const mid=(low+high)/2;if(blocked(mid))high=mid;else low=mid;}
-  stop=distance+low;
+ const steps=Math.ceil(travel/.5);
+ for(let i=1;i<=steps;i++){
+  let low=travel*(i-1)/steps,high=travel*i/steps;
+  let obstacle=blockingCar(high);
+  if(!obstacle)continue;
+  for(let j=0;j<7;j++){
+   const mid=(low+high)/2,hit=blockingCar(mid);
+   if(hit){high=mid;obstacle=hit;}
+   else low=mid;
+  }
+  const heading=sample(path,distance+low).heading;
+  return {stop:distance+low,limit,contactSpeed:Math.max(0,obstacle.speed*Math.cos(heading-obstacle.heading))};
  }
- return {stop,limit};
+ return {stop:path.length,limit,contactSpeed:0};
 }
 
 export function stepRaceRivals(game,dt,time=game.time){
@@ -507,7 +519,8 @@ export function stepRaceRivals(game,dt,time=game.time){
   if(playerTraffic)traffic.push(playerTraffic);
   const continues=rival.laps+1<lapCount;
   const following=raceFollowing(rival,traffic,dt,continues);
-  drive(rival,Math.min(limit,following.limit),following.stop,dt,{brakeAt:Infinity,throughEnd:continues});
+  drive(rival,Math.min(limit,following.limit),following.stop,dt,
+   {brakeAt:Infinity,throughEnd:continues,contactSpeed:following.contactSpeed});
   if(rival.distance<rival.path.length-.035)continue;
   rival.laps++;
   if(rival.laps<lapCount){rival.distance=0;}

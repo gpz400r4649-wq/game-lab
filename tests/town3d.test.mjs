@@ -8,7 +8,7 @@ import {makeTownModel} from '../town-model3d.js';
 import {alignRoadEndpoints,createRoadFootprintQuery,reverseOpenRoad,roadArcPlacement,roadConnection,roadStartConnection,roadDemolitionSection,roadPiecePlacement,roadStrokeAim,roadStrokePlacement,sampleRoad,roadSections,roadVertex,splitRoadAt,splitRoadSection,traceRoadPoints,validRoads} from '../road3d.js';
 import {fitRaceGate,SIGNAL_GREEN_TIMES,trafficSignalPhase} from '../race3d.js';
 import {DEFAULT_FLEET,configureTownPart,fitTownPart,houseGarage,refitTownParts,townLocal,townPlacementReason,townSolids,visitorParking} from '../town3d.js';
-import {advanceTownPreview,createTownTraffic,raceStandings,reachableTownDestinations,refreshTownPreview,resolveTownTrip,stepTownTraffic,townConnectionPreview,townRaceRank,townRoute} from '../town-traffic3d.js';
+import {advanceTownPreview,createTownTraffic,raceStandings,reachableTownDestinations,refreshTownPreview,resolveTownTrip,stepRaceRivals,stepTownTraffic,townConnectionPreview,townRaceRank,townRoute} from '../town-traffic3d.js';
 import {createTownTrafficMap} from '../town-traffic-map3d.js';
 import {addTownStroke,townLots} from '../town-lots3d.js';
 
@@ -651,6 +651,46 @@ test('せまい周回コースでは周回ラインをまたいでも車間を�
  assert.ok(minimum>=2.54);
  assert.equal(back.laps,2);
  assert.ok(back.finishedAt>front.finishedAt);
+});
+
+test('すぐ横から追いぬかれても、車体がかさならなければ相手は減速しない',()=>{
+ const p=fresh3D('car');
+ p.roads=[road('straight',-100,0,100,0)];
+ p.objects=[-50,80].map((x,i)=>({...fitRaceGate(part('raceGate'),p.roads,{x,y:0,z:0}),gateOrder:i+1}));
+ p.rivals=[{speed:.9,corner:1}];
+ const game=create3D(validate3D(p)),[rival]=game.town.rivals;
+ game.race.startedAt=3;
+ game.car.tuning.maxSpeed=40;
+ const gap=((game.car.dimensions?.width??1.7)+1.7)/2+.04;
+ Object.assign(rival,{speed:20});
+ Object.assign(game.player,{x:rival.x-3,z:rival.z+gap});
+ Object.assign(game.car,{actualSpeed:28,speed:28});
+ for(let i=0;i<25;i++){
+  game.player.x+=game.car.actualSpeed*.025;
+  stepRaceRivals(game,.025);
+  assert.ok(rival.speed>=20);
+  assert.equal(rival.braking,false);
+ }
+ assert.ok(game.player.x>rival.x);
+});
+
+test('前の車との間が詰まっても、走っている相手に合わせて追走する',()=>{
+ const p=fresh3D('car');
+ p.roads=[road('straight',-100,0,100,0)];
+ p.objects=[-50,80].map((x,i)=>({...fitRaceGate(part('raceGate'),p.roads,{x,y:0,z:0}),gateOrder:i+1}));
+ p.rivals=[{speed:.9,corner:1}];
+ const game=create3D(validate3D(p)),[rival]=game.town.rivals;
+ game.race.startedAt=3;
+ const gap=((game.car.dimensions?.length??2.54)+2.54)/2;
+ Object.assign(rival,{speed:12});
+ Object.assign(game.player,{x:rival.x+gap+.02,z:rival.z});
+ Object.assign(game.car,{actualSpeed:12,speed:12});
+ for(let i=0;i<25;i++){
+  game.player.x+=game.car.actualSpeed*.025;
+  stepRaceRivals(game,.025);
+  assert.ok(game.player.x-rival.x>=gap-.0001);
+  assert.ok(rival.speed>11.9);
+ }
 });
 
 test('走行中の位置で順位が入れ替わり、先にゴールした後も全車の着順とタイムがそろう',()=>{
