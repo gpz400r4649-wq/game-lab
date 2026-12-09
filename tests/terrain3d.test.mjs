@@ -95,6 +95,29 @@ test('丘に接する車道の端と歩道を、中心に当たらなくても�
  assert.equal(roadTerrainConflicts([road],p,[road],{...p.terrain}).length,0);
 });
 
+test('ブラシの色が付く地面は、坂とマップの端でも編集で変わる範囲とそろう',()=>{
+ const p={...fresh3D('car'),worldSize:60},scene=new Scene(),view=createTerrainView(scene);
+ const terrain={'2,-1':5,'3,0':8};
+ view.sync(terrain,[],30);
+ const brush=scene.getObjectByName('terrain-brush');
+ for(const [tool,radius,point] of [['hill',0,{x:21,z:-8}],['dig',2,{x:29,z:2}],['hill',5,{x:0,z:0}]]){
+  const edited={...terrain};
+  sculptTerrain(edited,point,point,p,{tool,radius});
+  view.showBrush(point,terrain,30,radius,tool);
+  scene.updateMatrixWorld(true);
+  const fill=brush.children[0];
+  for(let x=-30;x<30;x+=10)for(let z=-30;z<30;z+=10)for(const offset of [3,7]){
+   const sampleX=x+offset,sampleZ=z+offset,ground=terrainHeight(terrain,sampleX,sampleZ);
+   const ray=new Raycaster(new Vector3(sampleX,20,sampleZ),new Vector3(0,-1,0));
+   const hits=ray.intersectObject(fill);
+   assert.equal(!!hits.length,Math.abs(terrainHeight(edited,sampleX,sampleZ)-ground)>1e-6);
+   if(hits.length)assert.ok(Math.abs(hits[0].point.y-ground-.035)<1e-5);
+  }
+ }
+ view.showBrush(null);
+ assert.equal(brush.visible,false);
+});
+
 test('高い地面だけを車道と歩道の高さに合わせて削り、他の地形は残せる',()=>{
  const p=fresh3D('car');p.terrain={'8,8':50,'0,-4':-3};
  for(let x=-4;x<=4;x++)for(let z=-2;z<=2;z++)p.terrain[x+','+z]=x===0||x===1?39:34;

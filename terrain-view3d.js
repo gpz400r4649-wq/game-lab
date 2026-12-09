@@ -1,6 +1,20 @@
 import * as T from './vendor/three.module.min.js';
-import {TERRAIN_STEP,WATER_LEVEL,WATER_MASK_THRESHOLD,bridgeRuns,legacyTerrainWater,terrainHeight} from './terrain3d.js?v=20261209b';
-import {createRoadFootprintQuery,createRoadSectionQuery} from './road3d.js?v=20261209b';
+import {TERRAIN_STEP,WATER_LEVEL,WATER_MASK_THRESHOLD,bridgeRuns,forEachTerrainBrushSite,legacyTerrainWater,terrainBrushAnchor,terrainHeight} from './terrain3d.js?v=20261209f';
+import {createRoadFootprintQuery,createRoadSectionQuery} from './road3d.js?v=20261209f';
+
+function clipWater(points,axis,limit){
+ const result=[];
+ for(let i=0;i<points.length;i++){
+  const a=points[i],b=points[(i+1)%points.length],u=a[axis]-limit,v=b[axis]-limit;
+  if(u>0)result.push(a);
+  if((u>0)!==(v>0))result.push(a.map((value,k)=>value+(b[k]-value)*u/(u-v)));
+ }
+ return result;
+}
+
+function waterPolygon(triangle){
+ return clipWater(clipWater(triangle,2,-WATER_LEVEL),3,WATER_MASK_THRESHOLD);
+}
 
 export function createTerrainView(scene){
  const materials={land:new T.MeshStandardMaterial({vertexColors:true,roughness:1}),
@@ -8,10 +22,60 @@ export function createTerrainView(scene){
   pier:new T.MeshStandardMaterial({color:0xa2a9ae,roughness:.9})};
  const land=new T.Mesh(new T.BufferGeometry(),materials.land),water=new T.Mesh(new T.BufferGeometry(),materials.water);
  const pier=new T.InstancedMesh(new T.BoxGeometry(1,1,1),materials.pier,64*64);
- pier.count=0;scene.add(land,water,pier);
+ const brushFill=new T.Mesh(new T.BufferGeometry(),new T.MeshBasicMaterial({
+  transparent:true,opacity:.27,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2
+ }));
+ const brushLine=new T.LineSegments(new T.BufferGeometry(),new T.LineBasicMaterial({transparent:true,opacity:.92,depthWrite:false}));
+ const brush=new T.Group();
+ brush.name='terrain-brush';brush.visible=false;brushFill.renderOrder=1;brushLine.renderOrder=2;brush.add(brushFill,brushLine);
+ pier.count=0;scene.add(land,water,pier,brush);
  const flat=new T.Color(0xbcd5ac),hill=new T.Color(0x87b377),summit=new T.Color(0x9caa90),bed=new T.Color(0x91ab91);
  const tint=new T.Color(),matrix=new T.Matrix4();
  let previous=null,extent=0,previousRoads,previousWater;
+ let brushStamp='',brushTerrain,brushWater;
+ function showBrush(point,terrain,half,radius,tool){
+  brush.visible=!!point;
+  if(!point)return;
+  const center=terrainBrushAnchor(point),limit=half/TERRAIN_STEP;
+  const stamp=[center.x,center.z,limit,radius,tool].join(',');
+  if(stamp===brushStamp&&terrain===brushTerrain&&previousWater===brushWater)return;
+  brushStamp=stamp;brushTerrain=terrain;brushWater=previousWater;
+  const sites=new Set(),cells=new Map(),outline=new Map(),fill=[],lines=[];
+  const key=([x,z])=>x+','+z;
+  forEachTerrainBrushSite(center,limit,radius,(x,z)=>{
+   sites.add(key([x,z]));
+   for(const i of [x-1,x])for(const j of [z-1,z])
+    if(i>=-limit&&j>=-limit&&i<limit&&j<limit)cells.set(key([i,j]),[i,j]);
+  });
+  // Any triangle touching an edited vertex changes with that vertex.
+  const vertex=([x,z],lift)=>[x*TERRAIN_STEP,(terrain?.[key([x,z])]||0)+lift,z*TERRAIN_STEP];
+  const wetVertex=point=>{
+   const [x,y,z]=vertex(point,0),coverage=brushWater?brushWater[key(point)]||0:Number(y<0);
+   return [x,z,-y,coverage];
+  };
+  for(const [x,z] of cells.values()){
+   const a=[x,z],b=[x+1,z],c=[x,z+1],d=[x+1,z+1];
+   for(const triangle of [[a,c,b],[c,d,b]]){
+    if(!triangle.some(point=>sites.has(key(point))))continue;
+    for(const [i,point] of triangle.entries()){
+     fill.push(...vertex(point,.035));
+     const next=triangle[(i+1)%3],edge=[key(point),key(next)].sort().join(':');
+     if(outline.has(edge))outline.delete(edge);else outline.set(edge,[point,next]);
+    }
+    if(water.visible){
+     const wet=waterPolygon(triangle.map(wetVertex));
+     for(let i=2;i<wet.length;i++)for(const [x,z] of [wet[0],wet[i-1],wet[i]])fill.push(x,WATER_LEVEL+.035,z);
+    }
+   }
+  }
+  for(const edge of outline.values())for(const point of edge)lines.push(...vertex(point,.055));
+  const color=tool==='hill'?0xffc16a:tool==='dig'?0x62d9ff:0xc2a3ff;
+  for(const [mesh,data] of [[brushFill,fill],[brushLine,lines]]){
+   mesh.geometry.dispose();mesh.geometry=new T.BufferGeometry();
+   mesh.geometry.setAttribute('position',new T.Float32BufferAttribute(data,3));
+   mesh.material.color.setHex(color);
+  }
+ }
  function drawLand(terrain,half){
   land.geometry.dispose();
   const geometry=new T.PlaneGeometry(half*2,half*2,half*2/TERRAIN_STEP,half*2/TERRAIN_STEP);
@@ -32,21 +96,12 @@ export function createTerrainView(scene){
    for(const i of [x-1,x])for(const j of [z-1,z])
     if(i>=-limit&&i<limit&&j>=-limit&&j<limit)cells.add(i+','+j);
   }
-  function clip(points,axis,limit){
-   const result=[];
-   for(let i=0;i<points.length;i++){
-    const a=points[i],b=points[(i+1)%points.length],u=a[axis]-limit,v=b[axis]-limit;
-    if(u>0)result.push(a);
-    if((u>0)!==(v>0))result.push(a.map((value,k)=>value+(b[k]-value)*u/(u-v)));
-   }
-   return result;
-  }
   for(const key of cells){
    const [x,z]=key.split(',').map(Number);
    const point=(x,z)=>[x*TERRAIN_STEP,z*TERRAIN_STEP,-(terrain[x+','+z]||0),coverage[x+','+z]||0];
    const a=point(x,z),b=point(x+1,z),c=point(x,z+1),d=point(x+1,z+1);
    for(const triangle of [[a,c,b],[c,d,b]]){
-    const clipped=clip(clip(triangle,2,-WATER_LEVEL),3,WATER_MASK_THRESHOLD);
+    const clipped=waterPolygon(triangle);
     for(let i=2;i<clipped.length;i++)for(const [x,z] of [clipped[0],clipped[i-1],clipped[i]])vertices.push(x,WATER_LEVEL,z);
    }
   }
@@ -92,7 +147,7 @@ export function createTerrainView(scene){
   }
   pier.count=count;pier.visible=count>0;pier.instanceMatrix.needsUpdate=true;pier.computeBoundingSphere();
  }
- return {land,water,sync(terrain,roads,half,mask){
+ return {land,water,showBrush,sync(terrain,roads,half,mask){
   land.visible=!!terrain&&Object.keys(terrain).length>0;
   const dirty=previous!==terrain||extent!==half;
   if(!land.visible)water.visible=false;

@@ -62,27 +62,37 @@ export function paintTerrain(terrain,from,to,height,world,accept=()=>true){
  return changed;
 }
 
+export function terrainBrushAnchor(point){
+ return {x:Math.round(point.x/TERRAIN_STEP),z:Math.round(point.z/TERRAIN_STEP)};
+}
+
+export function forEachTerrainBrushSite(center,extent,radius,visit){
+ for(let dx=-radius;dx<=radius;dx++)for(let dz=-radius;dz<=radius;dz++){
+  const distance=Math.hypot(dx,dz),x=center.x+dx,z=center.z+dz;
+  if(distance>radius||Math.abs(x)>extent||Math.abs(z)>extent)continue;
+  visit(x,z,radius?1-.8*distance/(radius+1):1);
+ }
+}
+
 export function sculptTerrain(terrain,from,to,world,{tool,radius=0,strength=6,level=0,visited=new Map()}){
  const extent=worldHalf(world)/TERRAIN_STEP,steps=Math.max(1,Math.ceil(Math.hypot(from.x-to.x,from.z-to.z)/(TERRAIN_STEP/2)));
+ const difference=tool==='hill'?strength:tool==='dig'?-strength:0;
  let changed=false;
  for(let i=0;i<=steps;i++){
-  const x=Math.round((from.x+(to.x-from.x)*i/steps)/TERRAIN_STEP),z=Math.round((from.z+(to.z-from.z)*i/steps)/TERRAIN_STEP);
-  for(let dx=-radius;dx<=radius;dx++)for(let dz=-radius;dz<=radius;dz++){
-   const distance=Math.hypot(dx,dz),gx=x+dx,gz=z+dz;
-   if(distance>radius||Math.abs(gx)>extent||Math.abs(gz)>extent)continue;
-   const key=gx+','+gz,weight=radius?1-.8*distance/(radius+1):1;
+  const center=terrainBrushAnchor({x:from.x+(to.x-from.x)*i/steps,z:from.z+(to.z-from.z)*i/steps});
+  forEachTerrainBrushSite(center,extent,radius,(x,z,weight)=>{
+   const key=x+','+z;
    const height=terrain[key]||0;
    const prior=visited.get(key);
-   if(prior?.weight>=weight)continue;
+   if(prior?.weight>=weight)return;
    const original=prior?.original??height;
    visited.set(key,{original,weight});
-   const difference=tool==='hill'?strength:tool==='dig'?-strength:0;
    const target=tool==='flat'?0:tool==='level'?level:original+difference*weight;
    const y=Math.round(Math.max(-3,Math.min(MAX_CAR_ELEVATION,target))*2)/2;
-   if(y===height)continue;
+   if(y===height)return;
    if(y)terrain[key]=y;else delete terrain[key];
    changed=true;
-  }
+  });
  }
  return changed;
 }
