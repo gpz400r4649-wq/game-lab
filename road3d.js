@@ -930,11 +930,11 @@ export function createRoadSurfaceQuery(roads=[],world){
  return createPavementQuery(roads,worldHalf(world),false,!!world?.terrain&&Object.keys(world.terrain).length>0);
 }
 
-export function createRoadFootprintQuery(roads,half){
- return createPavementQuery(roads,half,true);
+export function createRoadFootprintQuery(roads,half,{sidewalks=true}={}){
+ return createPavementQuery(roads,half,true,false,sidewalks);
 }
 
-function createPavementQuery(roads,half,allRoads,terrain=false){
+function createPavementQuery(roads,half,allRoads,terrain=false,sidewalks=allRoads){
  const cell=16,buckets=new Map(),long=[];
  const sectionsFor=createRoadSectionQuery(roads);
  for(const road of roads){
@@ -943,7 +943,7 @@ function createPavementQuery(roads,half,allRoads,terrain=false){
   for(let i=1;i<path.length;i++){
    const a=path[i-1],b=path[i];
    const style=roadSegmentStyle(road,b.incomingSegment);
-   const edge=(point,side,name)=>side*(roadHalfWidth(road,point)+(allRoads&&roadHasSidewalk(style,name)?roadSidewalkWidth(point,name):0));
+   const edge=(point,side,name)=>side*(roadHalfWidth(road,point)+(sidewalks&&roadHasSidewalk(style,name)?roadSidewalkWidth(point,name):0));
    const p=roadVertex(a,edge(a,-1,'left'),half),q=roadVertex(a,edge(a,1,'right'),half);
    const r=roadVertex(b,edge(b,1,'right'),half),s=roadVertex(b,edge(b,-1,'left'),half);
    for(const [first,second,third] of [[p,q,r],[p,r,s]]){

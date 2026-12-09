@@ -1,7 +1,8 @@
-import {createRoadNetwork} from './road-network3d.js?v=20261209f';
-import {courseStart,cutRoadTerrain,nearestRoad,roadRepairEnds,roadRepairPlan,roadTerrainConflicts,savedRoadPath,validRoads} from './road3d.js?v=20261209f';
-import {lapCircuit,raceCourseGates,raceEndpoint,raceGateHeading,raceGateWidth,trafficSignalPhase} from './race3d.js?v=20261209f';
-import {AUTO_TOWN_DESTINATION,MAX_TOWN_CARS,TOWN_PARTS,townDrivewayProfile,townFleetSettings,townLocal,townParkingCapacity,townPlacementReason,visitorParking} from './town3d.js?v=20261209f';
+import {createRoadNetwork} from './road-network3d.js?v=20261209g';
+import {courseStart,createRoadFootprintQuery,cutRoadTerrain,nearestRoad,roadRepairEnds,roadRepairPlan,roadTerrainConflicts,savedRoadPath,validRoads} from './road3d.js?v=20261209g';
+import {lapCircuit,raceCourseGates,raceEndpoint,raceGateHeading,raceGateWidth,trafficSignalPhase} from './race3d.js?v=20261209g';
+import {AUTO_TOWN_DESTINATION,MAX_TOWN_CARS,TOWN_PARTS,townDrivewayProfile,townFleetSettings,townLocal,townParkingCapacity,townPlacementReason,visitorParking} from './town3d.js?v=20261209g';
+import {worldHalf} from './world3d.js?v=20261119d';
 
 const gap=(a,b)=>Math.hypot(b.x-a.x,b.z-a.z);
 const near=(a,b)=>gap(a,b)<.01&&Math.abs(a.y-b.y)<.04;
@@ -29,6 +30,53 @@ function setLane(points,amount){
  return points.map((point,i)=>{
   const a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)],yaw=direction(a,b);
   return {...point,x:point.x-Math.cos(yaw)*amount,z:point.z+Math.sin(yaw)*amount};
+ });
+}
+
+function raceLanes(path,project,spread){
+ const footprint=createRoadFootprintQuery(project.roads,worldHalf(project),{sidewalks:false});
+ const points=[path.points[0]];
+ for(const [i,b] of path.points.slice(1).entries()){
+  const a=path.points[i],steps=Math.max(1,Math.ceil(gap(a,b)/2));
+  for(let j=1;j<=steps;j++)points.push(mix(a,b,j/steps));
+ }
+ const line=pathInfo(points);
+ const normals=points.map((point,i)=>{
+  const a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)],yaw=direction(a,b);
+  return {x:-Math.cos(yaw),z:Math.sin(yaw)};
+ });
+ const loop=points.length>2&&near(points[0],points.at(-1));
+ if(loop){
+  const yaw=direction(points.at(-2),points[1]);
+  normals[0]=normals[normals.length-1]={x:-Math.cos(yaw),z:Math.sin(yaw)};
+ }
+ const offset=(point,normal,value)=>({...point,x:point.x+normal.x*value,z:point.z+normal.z*value});
+ return [-1,1].map(side=>{
+  const limits=points.map((point,i)=>{
+   const normal=normals[i],edge=(spread+RACE_BODY.width/2+.28)*side;
+   const paved=[edge*.45,spread*side,edge].every(value=>{
+    const position=offset(point,normal,value);
+    return footprint(position.x,position.z).some(surface=>Math.abs(point.y-surface.y)<.75);
+   });
+   return paved?spread:0;
+  });
+  // Ease cars back into the middle before a narrow stretch.
+  function taper(start,end,step){
+   for(let i=start+step;i!==end+step;i+=step){
+    const adjacent=i-step,run=Math.abs(line.cumulative[i]-line.cumulative[adjacent]);
+    limits[i]=Math.min(limits[i],limits[adjacent]+.23*run);
+   }
+  }
+  const end=limits.length-1;
+  taper(0,end,1);
+  if(loop)limits[0]=Math.min(limits[0],limits[end]);
+  taper(end,0,-1);
+  if(loop){
+   limits[end]=Math.min(limits[0],limits[end]);
+   taper(0,end,1);
+   taper(end,0,-1);
+  }
+  return {...line,points:points.map((point,i)=>offset(point,normals[i],side*limits[i]))};
  });
 }
 
@@ -280,7 +328,7 @@ function projectRaceDistance(path,point,from=0,to=path.length){
   if(end<from)continue;
   if(start>to&&i!==1)break;
   const a=path.points[i-1],b=path.points[i],dx=b.x-a.x,dz=b.z-a.z,span=end-start;
-  const dot=((point.x-a.x)*dx+(point.z-a.z)*dz)/(span*span);
+  const dot=((point.x-a.x)*dx+(point.z-a.z)*dz)/Math.max(1e-10,dx*dx+dz*dz);
   const t=Math.max(i===1?(from-start)/span:Math.max(0,(from-start)/span),Math.min(1,(to-start)/span,dot));
   const fit=mix(a,b,t),score=(fit.x-point.x)**2+(fit.z-point.z)**2+4*(fit.y-(point.y||0))**2;
   if(score<best){best=score;distance=start+span*t;}
@@ -298,7 +346,11 @@ export function createRaceGrid(project,network,car){
  const checkpoints=[0,...splitGates.map(gate=>last=projectRaceDistance(path,gate,Math.min(path.length,last+.001)))];
  if(car.laps)checkpoints.push(path.length);
  const width=nearestRoad(project.roads,first,1.25)?.width??raceGateWidth(first);
- const twoWide=entrants.length>0&&width>=(car.dimensions?.width??1.9)+2.45,columns=twoWide?2:1;
+ const spread=Math.max(1.9,((car.dimensions?.width??1.9)+RACE_BODY.width)/2+.24);
+ const lanes=entrants.length?raceLanes(path,project,spread):[];
+ const twoWide=lanes.length>0&&width>=(car.dimensions?.width??1.9)+2.45&&
+  gap(sample(lanes[0],0),sample(lanes[1],0))>=spread*1.65;
+ const columns=twoWide?2:1;
  const spacing=Math.max(3.25,((car.dimensions?.length??2.54)+2.54)/2+.75);
  const rows=Math.ceil((entrants.length+1)/columns);
  const heading=sample(path,Math.min(1,path.length)).heading,gateHeading=raceGateHeading(first);
@@ -307,19 +359,24 @@ export function createRaceGrid(project,network,car){
   const point=sample(path,-.85-row*spacing),fit=nearestRoad(approach,point,.85,0);
   return fit&&gap(point,fit)<.42;
  }).every(Boolean);
+ const laneHasApproach=twoWide&&canStartBehind&&lanes.every(lane=>Array.from({length:rows},(_,row)=>{
+  const point=sample(lane,-.85-row*spacing),fit=nearestRoad(approach,point,.85,-RACE_BODY.width/2-.2);
+  return !!fit;
+ }).every(Boolean));
  const gridEnd=Math.max(0,Math.min((rows-1)*spacing+.35,(checkpoints[1]??path.length)-1));
  const rowDistance=row=>canStartBehind?-.85-row*spacing:gridEnd-row*(rows>1?gridEnd/(rows-1):0);
- const lane=index=>twoWide?(index%2===0?-1:1)*Math.min(width*.25,Math.max(1.12,(car.dimensions?.width??1.9)*.55)):0;
+ const lane=index=>twoWide?lanes[index%2]:path;
  const playerDistance=entrants.length?rowDistance(0):0;
- const player=entrants.length?sample(pathInfo(setLane(path.points,lane(0))),playerDistance):
+ const startOffset=twoWide?-Math.min(width*.25,Math.max(1.12,(car.dimensions?.width??1.9)*.55)):0;
+ const player=entrants.length?sample(pathInfo(setLane(path.points,startOffset)),playerDistance):
   {x:first.x,y:first.y,z:first.z,heading:car.pointToPoint?heading:first.gateYaw??heading};
  const rivals=entrants.map((rival,i)=>{
-  const index=i+1,line=pathInfo(setLane(path.points,lane(index)));
+  const index=i+1,line=lane(index);
   const distance=rowDistance(Math.floor(index/columns));
   return {...vehicle(line,{speedFactor:rival.speed,corner:rival.corner,rival:true,laps:0,finishedAt:null,index:i+1}),
    ...sample(line,distance),distance};
  });
- return {path,checkpoints,player,playerDistance,rivals,startsAt:3,startedAt:null,playerFinishedAt:null,
+ return {path,lanes,laneHasApproach,checkpoints,player,playerDistance,rivals,startsAt:3,startedAt:null,playerFinishedAt:null,
   direction:Math.cos(heading-gateHeading)>=0?-1:1};
 }
 
@@ -366,14 +423,14 @@ function setLeg(car,phase,path,waitUntil){
  car.phase=phase;car.path=path;car.distance=0;car.speed=0;car.waitUntil=waitUntil;
 }
 
-function drive(car,limit,stop,dt,{brakeAt=stop,throughEnd=false,contactSpeed}={}){
+function drive(car,limit,stop,dt,{brakeAt=stop,throughEnd=false,contactSpeed,positionAt}={}){
  const room=Math.max(0,stop-car.distance);
  const target=Math.min(limit,Math.sqrt(12*Math.max(0,brakeAt-car.distance)));
  car.braking=target+.1<car.speed;
  car.speed=stepTowards(car.speed,target,(car.braking?7:4)*dt);
  const delta=Math.min(car.speed*dt,room);
  car.distance+=delta;car.wheelAngle-=delta/.36;
- const position=sample(car.path,car.distance),turn=angle(position.heading-car.heading);
+ const position=positionAt?positionAt(car.distance):sample(car.path,car.distance),turn=angle(position.heading-car.heading);
  car.steering=Math.max(-.42,Math.min(.42,-turn));
  car.heading+=Math.max(-dt*3.5,Math.min(dt*3.5,turn));
  Object.assign(car,{x:position.x,y:position.y,z:position.z,pitch:position.pitch});
@@ -479,8 +536,8 @@ export function raceCarContact(game,before,after,heading){
  return first;
 }
 
-function raceFollowing(rival,traffic,dt,continues){
- const {path,distance,speed}=rival;
+function raceLaneLimit(path,rival,traffic,continues){
+ const {distance,speed}=rival;
  const horizon=distance+Math.max(9,speed*.5+speed**2/12+4),to=Math.min(path.length,horizon);
  const wrapped=continues&&horizon>path.length?Math.min(distance,horizon-path.length):0;
  let limit=Infinity;
@@ -497,13 +554,59 @@ function raceFollowing(rival,traffic,dt,continues){
    limit=Math.min(limit,leaderSpeed+Math.sqrt(12*Math.max(0,room-leaderSpeed*.3)));
   }
  }
- // Only actual body contact can clamp travel. The following gap controls speed.
- const travel=Math.min(path.length-distance,(speed+4*dt)*dt),before={...rival,body:RACE_BODY};
+ return limit;
+}
+
+function passingLane(rival,race,traffic){
+ const {distance,speed,path}=rival,look=Math.max(8,Math.min(24,5+speed*.8));
+ if((distance<0&&!race.laneHasApproach)||distance+look>=path.length)return null;
+ for(const lane of race.lanes){
+  if(lane===path)continue;
+  if([0,look/2,look].some(ahead=>gap(sample(lane,distance+ahead),sample(path,distance+ahead))<1.7))continue;
+  const clear=traffic.every(other=>{
+   const rear=Math.max(4.5,Math.min(18,4.5+(other.speed-speed)*.6));
+   const at=projectRaceDistance(lane,other,distance-rear,distance+look);
+   const position=sample(lane,at),yaw=angle(position.heading-other.heading);
+   const width=(RACE_BODY.width+other.body.width*Math.abs(Math.cos(yaw))+other.body.length*Math.abs(Math.sin(yaw)))/2;
+   return position.y+RACE_BODY.height<=other.y||other.y+other.body.height<=position.y||gap(other,position)>=width+.19;
+  });
+  if(clear)return lane;
+ }
+ return null;
+}
+
+function raceLanePose(path,lane,distance,progress){
+ const from=sample(path,distance);
+ if(!lane)return from;
+ const to=sample(lane,distance),blend=progress*progress*(3-2*progress);
+ return {...mix(from,to,blend),heading:from.heading+angle(to.heading-from.heading)*blend,
+  pitch:from.pitch+(to.pitch-from.pitch)*blend};
+}
+
+function raceMovement(rival,traffic,dt){
+ const {path,distance,speed,laneChange}=rival;
+ let progress=laneChange?Math.min(1,laneChange.progress+dt/.95):0;
+ const positionAt=at=>{
+  const pose=raceLanePose(path,laneChange?.lane,at,progress);
+  if(laneChange&&at-distance>.04){
+   const turn=angle(direction(rival,pose)-pose.heading);
+   pose.heading+=Math.max(-.28,Math.min(.28,turn));
+  }
+  return pose;
+ };
+ const before={...rival,body:RACE_BODY};
  const bodies=traffic.map(other=>({other,overlap:raceBodyOverlap(before,other)}));
  const blockingCar=delta=>{
-  const next={...sample(path,distance+delta),body:RACE_BODY};
+  const next={...positionAt(distance+delta),body:RACE_BODY};
   return bodies.find(({other,overlap})=>raceBodyOverlap(next,other)>overlap+.0001)?.other;
  };
+ if(laneChange){
+  // Leave room for side-by-side traffic even when the car has stopped moving forward.
+  if(blockingCar(0))progress=laneChange.progress;
+  laneChange.progress=progress;
+ }
+ // Only actual body contact can clamp travel. The following gap controls speed.
+ const travel=Math.min(path.length-distance,(speed+4*dt)*dt);
  const steps=Math.ceil(travel/.5);
  for(let i=1;i<=steps;i++){
   let low=travel*(i-1)/steps,high=travel*i/steps;
@@ -514,10 +617,10 @@ function raceFollowing(rival,traffic,dt,continues){
    if(hit){high=mid;obstacle=hit;}
    else low=mid;
   }
-  const heading=sample(path,distance+low).heading;
-  return {stop:distance+low,limit,contactSpeed:Math.max(0,obstacle.speed*Math.cos(heading-obstacle.heading))};
+  const heading=positionAt(distance+low).heading;
+  return {stop:distance+low,positionAt,contactSpeed:Math.max(0,obstacle.speed*Math.cos(heading-obstacle.heading))};
  }
- return {stop:path.length,limit,contactSpeed:0};
+ return {stop:path.length,positionAt,contactSpeed:0};
 }
 
 export function stepRaceRivals(game,dt,time=game.time){
@@ -535,9 +638,21 @@ export function stepRaceRivals(game,dt,time=game.time){
   const traffic=moving.filter(other=>other!==rival&&other.finishedAt===null).map(other=>({...other,body:RACE_BODY}));
   if(playerTraffic)traffic.push(playerTraffic);
   const continues=rival.laps+1<lapCount;
-  const following=raceFollowing(rival,traffic,dt,continues);
-  drive(rival,Math.min(limit,following.limit),following.stop,dt,
-   {brakeAt:Infinity,throughEnd:continues,contactSpeed:following.contactSpeed});
+  const currentLimit=raceLaneLimit(rival.path,rival,traffic,continues);
+  if(!rival.laneChange&&time>=(rival.nextLaneChange??0)&&limit>currentLimit+1.5){
+   const lane=passingLane(rival,race,traffic);
+   if(lane)rival.laneChange={lane,progress:0};
+  }
+  const target=rival.laneChange?.lane;
+  const laneLimit=target?raceLaneLimit(target,rival,traffic,continues):currentLimit;
+  const following=raceMovement(rival,traffic,dt);
+  drive(rival,Math.min(limit,laneLimit),following.stop,dt,
+   {brakeAt:Infinity,throughEnd:continues,contactSpeed:following.contactSpeed,positionAt:following.positionAt});
+  if(rival.laneChange?.progress>=1){
+   rival.path=target;
+   rival.laneChange=null;
+   rival.nextLaneChange=time+1.35;
+  }
   if(rival.distance<rival.path.length-.035)continue;
   rival.laps++;
   if(rival.laps<lapCount){rival.distance=0;}

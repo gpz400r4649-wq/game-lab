@@ -623,10 +623,10 @@ test('となりの列は進み、プレイヤーも相手をすりぬけず横�
  p.objects=[-20,35].map((x,i)=>({...fitRaceGate(part('raceGate'),p.roads,{x,y:0,z:0}),gateOrder:i+1}));
  p.rivals=Array.from({length:2},()=>({speed:.9,corner:1}));
  const game=create3D(validate3D(p)),[adjacent,behind]=game.town.rivals;
+ behind.speedFactor=0;
  advance(game,p,5,{coast:true});
  assert.ok(adjacent.x>game.player.x+4);
  assert.ok(behind.x<game.player.x-2.54);
- behind.speedFactor=0;
  Object.assign(game.player,{x:behind.x-6,z:behind.z});
  advance(game,p,3,{z:-1,coast:true});
  assert.ok(game.player.x>behind.x-4&&game.player.x<=behind.x-2.53);
@@ -718,7 +718,7 @@ test('すぐ横から追いぬかれても、車体がかさならなければ�
 
 test('前の車との間が詰まっても、走っている相手に合わせて追走する',()=>{
  const p=fresh3D('car');
- p.roads=[road('straight',-100,0,100,0)];
+ p.roads=[{...road('straight',-100,0,100,0),width:4}];
  p.objects=[-50,80].map((x,i)=>({...fitRaceGate(part('raceGate'),p.roads,{x,y:0,z:0}),gateOrder:i+1}));
  p.rivals=[{speed:.9,corner:1}];
  const game=create3D(validate3D(p)),[rival]=game.town.rivals;
@@ -733,6 +733,54 @@ test('前の車との間が詰まっても、走っている相手に合わせ�
   assert.ok(game.player.x-rival.x>=gap-.0001);
   assert.ok(rival.speed>11.9);
  }
+});
+
+test('追い抜ける幅があってもとなりに車がいる間は待ち、空くと横から抜く',()=>{
+ const p=fresh3D('car');
+ p.roads=[road('straight',-100,0,100,0)];
+ p.objects=[-50,80].map((x,i)=>({...fitRaceGate(part('raceGate'),p.roads,{x,y:0,z:0}),gateOrder:i+1}));
+ p.rivals=[{speed:.9,corner:1},{speed:.9,corner:1}];
+ const game=create3D(validate3D(p)),[rival,alongside]=game.town.rivals;
+ game.race.startedAt=3;
+ const originalZ=rival.z;
+ Object.assign(rival,{distance:25,x:-25,speed:4});
+ Object.assign(alongside,{distance:26,x:-24,speedFactor:0});
+ Object.assign(game.player,{x:-19,z:originalZ});
+ let time=3;
+ for(let i=0;i<80;i++)stepRaceRivals(game,.025,time+=.025);
+ assert.ok(Math.abs(rival.z-originalZ)<.01);
+ assert.ok(rival.x<game.player.x-2.5);
+ assert.ok(rival.speed<.15);
+ alongside.finishedAt=time;
+ let sideTravel=0,steered=false;
+ for(let i=0;i<140;i++){
+  const z=rival.z;
+  stepRaceRivals(game,.025,time+=.025);
+  assert.ok(Math.abs(rival.z-z)<.2);
+  sideTravel=Math.max(sideTravel,Math.abs(rival.z-originalZ));
+  steered||=Math.abs(rival.steering)>.1;
+ }
+ assert.ok(sideTravel>3);
+ assert.ok(steered);
+ assert.ok(rival.x>game.player.x+3);
+});
+
+test('追い抜きのあと道がせまくなると車は中央に戻る',()=>{
+ const p=fresh3D('car');
+ p.roads=[{...road('straight',-100,0,100,0),points:[{x:-100,z:0},{x:30,z:0},{x:100,z:0}],
+  segmentStyles:{1:{width:4,sidewalk:'both'}}}];
+ p.objects=[-50,85].map((x,i)=>({...fitRaceGate(part('raceGate'),p.roads,{x,y:0,z:0}),gateOrder:i+1}));
+ p.rivals=[{speed:.9,corner:1}];
+ const game=create3D(validate3D(p)),[rival]=game.town.rivals;
+ game.race.startedAt=3;
+ const startZ=rival.z;
+ Object.assign(rival,{distance:25,x:-25,speed:8});
+ Object.assign(game.player,{x:-17,z:startZ});
+ let time=3;
+ for(let i=0;i<280&&rival.x<45;i++)stepRaceRivals(game,.025,time+=.025);
+ assert.ok(rival.x>=45);
+ assert.ok(Math.abs(rival.z)<.05);
+ assert.ok(rival.path===game.race.lanes[0]);
 });
 
 test('走行中の位置で順位が入れ替わり、先にゴールした後も全車の着順とタイムがそろう',()=>{
