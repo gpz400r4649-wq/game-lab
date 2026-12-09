@@ -437,29 +437,46 @@ export function stepTownTraffic(game,dt,{observe=false}={}){
  }
 }
 
-function raceBodyOverlap(a,b){
+function raceBodyOverlap(a,b,contact){
  const {width:aw,length:al,height:ah}=a.body,{width:bw,length:bl,height:bh}=b.body;
  if(a.y+ah<=b.y||b.y+bh<=a.y)return 0;
  const dx=b.x-a.x,dz=b.z-a.z;
  if(Math.hypot(dx,dz)>(Math.hypot(aw,al)+Math.hypot(bw,bl))/2)return 0;
  const as=Math.sin(a.heading),ac=Math.cos(a.heading),bs=Math.sin(b.heading),bc=Math.cos(b.heading);
  const along=Math.abs(as*bs+ac*bc),across=Math.abs(as*bc-ac*bs);
- return Math.max(0,Math.min(
-  (al+bl*along+bw*across)/2-Math.abs(dx*as+dz*ac),
-  (aw+bw*along+bl*across)/2-Math.abs(dx*ac-dz*as),
-  (bl+al*along+aw*across)/2-Math.abs(dx*bs+dz*bc),
-  (bw+aw*along+al*across)/2-Math.abs(dx*bc-dz*bs)
- ));
+ const af=dx*as+dz*ac,ar=dx*ac-dz*as,bf=dx*bs+dz*bc,br=dx*bc-dz*bs;
+ const frontA=(al+bl*along+bw*across)/2-Math.abs(af),sideA=(aw+bw*along+bl*across)/2-Math.abs(ar);
+ const frontB=(bl+al*along+aw*across)/2-Math.abs(bf),sideB=(bw+aw*along+al*across)/2-Math.abs(br);
+ const depth=Math.min(frontA,sideA,frontB,sideB);
+ if(contact&&depth>0){
+  const [nx,nz,projection]=depth===frontA?[as,ac,af]:depth===sideA?[ac,-as,ar]:
+   depth===frontB?[bs,bc,bf]:[bc,-bs,br];
+  const outward=projection<0?1:-1;
+  contact.nx=nx*outward;contact.nz=nz*outward;
+ }
+ return Math.max(0,depth);
 }
 
 export function raceCarContact(game,before,after,heading){
- if(!game.race||!game.town.rivals.length)return false;
+ if(!game.race||!game.town.rivals.length)return null;
  const body=game.car.dimensions??RACE_BODY;
- return game.town.rivals.some(rival=>{
-  if(rival.finishedAt!==null)return false;
+ let first=null;
+ for(const rival of game.town.rivals){
+  if(rival.finishedAt!==null)continue;
   const other={...rival,body:RACE_BODY};
-  return raceBodyOverlap({...after,heading,body},other)>raceBodyOverlap({...before,heading,body},other)+.0001;
- });
+  const initial=raceBodyOverlap({...before,heading,body},other)+.0001;
+  const contact={};
+  const overlap=t=>raceBodyOverlap({...mix(before,after,t),heading,body},other,contact);
+  if(overlap(first?.time??1)<=initial)continue;
+  let low=0,high=first?.time??1;
+  for(let i=0;i<9;i++){
+   const mid=(low+high)/2;
+   if(overlap(mid)>initial)high=mid;else low=mid;
+  }
+  overlap(high);
+  first={...contact,time:high};
+ }
+ return first;
 }
 
 function raceFollowing(rival,traffic,dt,continues){

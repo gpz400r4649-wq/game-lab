@@ -5,7 +5,7 @@ import {closeLiveRangeEditor,mountLiveRangeEditor} from './range-panel3d.js?v=20
 import {setStageRangePainter} from './stage-range3d.js?v=20261207s';
 import {refitTownParts,townPlacementReason} from './town3d.js?v=20261209b';
 import {terrainHeight} from './terrain3d.js?v=20261209b';
-import {fitRoadRepairTerrain} from './town-traffic3d.js?v=20261209c';
+import {fitRoadRepairTerrain} from './town-traffic3d.js?v=20261209d';
 
 export function createRoadEditor({$,getProject,save,rebuild,view,focusRoad,pickRoad,pickLand,pickPart,erasePart,pickHandle,pickStylePoint,pointerAtHeight,isOnStage,focusHeight,toast}){
  const bar=$('#city-build3'),demolish=$('#city-demolish3'),repair=$('#road-repair3'),presets=$('#road-presets3'),host=$('#road-draft3');

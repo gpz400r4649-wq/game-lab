@@ -3,7 +3,7 @@ import {terrainHasWater,terrainHeight,validTerrain,WATER_LEVEL} from './terrain3
 import {courseStart,createRoadBarrierQuery,createRoadSurfaceQuery,ROAD_DECK_DEPTH,validRoads} from './road3d.js?v=20261209b';
 import {carDimensions,carMotion,createCarRun,raceEndpoint,raceGateHeading,RACE_ENDPOINT_LABELS,DEFAULT_SIGNAL_GREEN,RACE_LAP_OPTIONS,SIGNAL_GREEN_TIMES,updateRaceGates,upgradeCarTuning,validCarAppearance,validCarTuning,validGateFit} from './race3d.js?v=20261209b';
 import {configureTownPart,upgradeTownDriveway,validTownPart,townSolids,townRoadEntrances,validRivals} from './town3d.js?v=20261209b';
-import {createRaceGrid,createTownTraffic,launchRace,raceCarContact,stepRaceRivals,stepTownTraffic} from './town-traffic3d.js?v=20261209c';
+import {createRaceGrid,createTownTraffic,launchRace,raceCarContact,stepRaceRivals,stepTownTraffic} from './town-traffic3d.js?v=20261209d';
 import {validAssemblies} from './assembly3d.js?v=20261209b';
 import {validSupplyFlight,createSupplyFlight,updateSupplyFlight} from './supply3d.js?v=20261207s';
 import {isFurniture,validFurniture,furnitureSolids} from './furniture3d.js?v=20261119d';
@@ -311,8 +311,8 @@ function moveCarWithRoad(game,terrain,dx,dz,dt){
   const before={x:p.x,y:p.y,z:p.z,vy:p.vy,grounded:p.grounded,supportId:p.supportId,roadSurface:p.roadSurface};
   advanceCarOnTerrain(game,terrain,dx,dz,dt);
   if(p.x===before.x&&p.z===before.z)return;
-  if(raceCarContact(game,before,p,heading)){Object.assign(p,before);return;}
-  const hit=game.roadBarrierContact(before,p,heading);
+  const barrier=game.roadBarrierContact(before,p,heading),rival=raceCarContact(game,before,p,heading);
+  const hit=rival&&(!barrier||rival.time<barrier.time)?rival:barrier;
   if(!hit)return;
   const movedX=p.x-before.x,movedZ=p.z-before.z;
   Object.assign(p,before);

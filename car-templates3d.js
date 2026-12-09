@@ -1,4 +1,4 @@
-import {fresh3D,part} from './engine3d.js?v=20261209c';
+import {fresh3D,part} from './engine3d.js?v=20261209d';
 import {roadArcPlacement,roadStrokePlacement} from './road3d.js?v=20261209b';
 import {createRoadNetwork} from './road-network3d.js?v=20261209b';
 import {legacyTerrainWater,riverTerrain,TERRAIN_STEP} from './terrain3d.js?v=20261209b';
