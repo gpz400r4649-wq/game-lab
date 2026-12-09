@@ -1,13 +1,13 @@
 import {paintTerrain,sculptTerrain,legacyTerrainWater,terrainHasWater,terrainHeight} from './terrain3d.js?v=20261209f';
-import {createCarTemplate,riverTownBridgeState} from './car-templates3d.js?v=20261209h';
+import {createCarTemplate,riverTownBridgeState} from './car-templates3d.js?v=20261209i';
 import {createRoadNetwork} from './road-network3d.js?v=20261209g';
 import {createTerrainView} from './terrain-view3d.js?v=20261209g';
 import {createCarAudio} from './car-audio3d.js?v=20261119g';
 import {alignRoadEndpoints,courseStart,nearestRoad,roadTerrainConflicts} from './road3d.js?v=20261209g';
-import {createRoadView} from './road-model3d.js?v=20261209h';
-import {createRoadEditor} from './road-ui3d.js?v=20261209h';
-import {createCarPreview,createLapGateView,disposeCarModel,makeCarModel,makeDriverView,updateCarModel,updateDriverView,makeRaceGateModel,updateRaceGateModel,updateRaceGateNumber,makeTrafficSignal,updateTrafficSignal} from './race-model3d.js?v=20261209h';
-import {DRIFT_TURBO_SECONDS,CAR_BODY_REFERENCES,SHARED_BIKE_REFERENCE,CAR_BODY_STYLES,COMPACT_REAR_STYLES,CAR_PAINTS,CAR_WHEEL_COLORS,WHEEL_RECESS_LEVELS,CAR_TIRE_SIZES,CAR_TIRE_STYLES,CAR_SPOKE_WIDTHS,CAR_TUNING,DEFAULT_CAR_APPEARANCE,DEFAULT_CAR_TUNING,carDimensions,carSpokeLayout,carTireAppearance,carTurnRadius,isTrackedCarBody,usesTankWheels,RACE_LAP_OPTIONS,RACE_ENDPOINT_LABELS,fitRaceGate,lapCircuit,orderedRaceGates,raceEndpoint,raceGateHeading,reverseLapGate,turnRaceGate,updateRoadGateWidths} from './race3d.js?v=20261209h';
+import {createRoadView} from './road-model3d.js?v=20261209i';
+import {createRoadEditor} from './road-ui3d.js?v=20261209i';
+import {createCarPreview,createLapGateView,disposeCarModel,makeCarModel,makeDriverView,updateCarModel,updateDriverView,makeRaceGateModel,updateRaceGateModel,updateRaceGateNumber,makeTrafficSignal,updateTrafficSignal} from './race-model3d.js?v=20261209i';
+import {CAR_BODY_REFERENCES,SHARED_BIKE_REFERENCE,CAR_BODY_STYLES,COMPACT_REAR_STYLES,CAR_PAINTS,CAR_WHEEL_COLORS,WHEEL_RECESS_LEVELS,CAR_TIRE_SIZES,CAR_TIRE_STYLES,CAR_SPOKE_WIDTHS,CAR_TUNING,DEFAULT_CAR_APPEARANCE,DEFAULT_CAR_TUNING,carDimensions,carSpokeLayout,carTireAppearance,carTurnRadius,isTrackedCarBody,usesTankWheels,RACE_LAP_OPTIONS,RACE_ENDPOINT_LABELS,fitRaceGate,lapCircuit,orderedRaceGates,raceEndpoint,raceGateHeading,reverseLapGate,turnRaceGate,updateRoadGateWidths} from './race3d.js?v=20261209i';
 import {assemblyCandidate,assemblyCopies,saveAssembly,temporarySpawn} from './assembly3d.js?v=20261209f';
 import {createSupplyUI,createSupplyView} from './supply-ui3d.js?v=20261207s';
 import {FURNITURE_PRESETS,configureFurniture,isFurniture} from './furniture3d.js?v=20261119d';
@@ -19,7 +19,7 @@ import {createPlayerRulesUI} from './player-rules-ui3d.js?v=20261201k';
 import {fencePresetKey,floorPresetKey,FLOOR_PRESETS,configureBuildingPart,FENCE_PRESETS,RAMP_PRESETS,ROOF_PRESETS} from './architecture3d.js?v=20261119o';
 import {makeHalfFloorGeometries,makeDiagonalWallGeometry,makeCornerRampGeometry,makeFenceModel,fenceGeometry,makeRoofSlopeGeometry,makeGableGeometry} from './architecture-model3d.js?v=20261119d';
 import {createChoiceControl,enhanceChoiceControl} from './choices3d.js?v=20261201k';
-import {groupSteps,groupCandidate,commitGroup,copyGroupNearby} from './group-edit3d.js?v=20261209h';
+import {groupSteps,groupCandidate,commitGroup,copyGroupNearby} from './group-edit3d.js?v=20261209i';
 import {initializeCharacterDefaults,synchronizeCharacterDefaults,inheritNewCharacter} from './character-defaults3d.js?v=20261207s';
 import {nearbyActor,trade,companionsAt} from './actor3d.js?v=20261207s';
 import {giveAllyGun,giftableGun,recruitTarget,allyAttackDistance} from './ally3d.js?v=20261207s';
@@ -31,7 +31,7 @@ import {stageRangePointer} from './stage-range3d.js?v=20261207s';
 import {createEnemyMessages} from './enemy-messages3d.js?v=20261207s';
 import {createPlayRanges} from './play-ranges3d.js?v=20261207s';
 import {closeLiveRangeEditor,isLiveRangeEditing} from './enemy-range-ui3d.js?v=20261207s';
-import {dragCandidate} from './editor-drag3d.js?v=20261209h';
+import {dragCandidate} from './editor-drag3d.js?v=20261209i';
 import {rangeWorldCells,enemyYaw,defaultEnemyRanges,MOVE_MAX_CELLS} from './enemy-range3d.js?v=20261207s';
 import {ROBOT_BARREL,TPS_GUN_MOUNT} from './muzzle3d.js?v=20261119d';
 import {DOOR_PRESETS,configureDoor,doorInteraction,isSlidingDoor,nearbyDoor} from './doors3d.js?v=20261119d';
@@ -48,15 +48,15 @@ import {installGameTouchGuard,bindHeldButton,bindGameAction,createCarControls,cr
 import {actionsFor} from './events3d.js?v=20261207s';
 import {LIMITS,DESTRUCTIBLE_TYPES} from './weapons3d.js?v=20261119d';
 import {rotatePiece,BUILD_TYPES,placement,GRID_PARTS,snapEditorPiece,topAt,editorPlacementReason,editorPlacementBlocker,blockPlacement} from './building3d.js?v=20261207s';
-import {createToolsUI} from './tools3d.js?v=20261209h';
+import {createToolsUI} from './tools3d.js?v=20261209i';
 import * as T from './vendor/three.module.min.js';
-import {enemyWeapon,PARTS,BEHAVIORS,clamp,part,fresh3D,validate3D,create3D,step3D,solids,conditionMet,nearbyChair} from './engine3d.js?v=20261209h';
+import {enemyWeapon,PARTS,BEHAVIORS,clamp,part,fresh3D,validate3D,create3D,step3D,solids,conditionMet,nearbyChair} from './engine3d.js?v=20261209i';
 import {TOWN_PARTS,addTownStroke,configureTownPart,fitTownPart,isTownLotKind,refitTownParts,townLots,townPlacementReason,townRoadEntrances} from './town3d.js?v=20261209g';
-import {createTownView,makeTownModel} from './town-model3d.js?v=20261209h';
-import {advanceTownPreview,planRaceRoadRepairs,refreshTownPreview,raceRoadBreak,raceStandings,townRaceRank} from './town-traffic3d.js?v=20261209h';
+import {createTownView,makeTownModel} from './town-model3d.js?v=20261209i';
+import {advanceTownPreview,planRaceRoadRepairs,refreshTownPreview,raceRoadBreak,raceStandings,townRaceRank} from './town-traffic3d.js?v=20261209i';
 import {createTownTrafficMap} from './town-traffic-map3d.js?v=20261209g';
-import {installTownUI,renderRivalSettings} from './town-ui3d.js?v=20261209h';
-import {createWorkshop,confirmReplace} from './workshop3d.js?v=20261209h';
+import {installTownUI,renderRivalSettings} from './town-ui3d.js?v=20261209i';
+import {createWorkshop,confirmReplace} from './workshop3d.js?v=20261209i';
 document.querySelectorAll('.setting-choices').forEach(enhanceChoiceControl);
 const $=s=>document.querySelector(s),view=$('#viewport');
 const seatButton=$('#use-seat3');
@@ -565,6 +565,11 @@ if(carTemplate){
   ['mass','くるまのおもさ',['かるい','ふつう','おもい'],null,'おもいと、走り出しや上り坂でゆっくり加速するよ。'],
   ['grip','タイヤのグリップ',['よわい','ふつう','つよい'],null,'つよいと、カーブでタイヤが道をつかみやすいよ。']
  ];
+ const driftRows=[
+  ['driftChargeSeconds','ためるじかん',CAR_TUNING.driftChargeSeconds.map(seconds=>seconds+'びょう')],
+  ['driftTurboPower','ダッシュのつよさ',['なし','よわい','ふつう','つよい','とてもつよい']],
+  ['driftTurboSeconds','ダッシュのながさ',CAR_TUNING.driftTurboSeconds.map(seconds=>seconds+'びょう')]
+ ];
  const sync=()=>{
   const tuning={...DEFAULT_CAR_TUNING,...project.carTuning};
   for(const [key,control] of Object.entries(controls))control.value=tuning[key];
@@ -579,7 +584,7 @@ if(carTemplate){
    setReadingText(note,`この速さまで出すには、平らな直線が約 ${length} m いるよ。ハンドルをいっぱいに切ると、曲がる半径は約 ${radius} m。${entry}`);
   }
  };
- for(const [key,label,options,examples,description] of rows){
+ for(const [key,label,options,examples,description] of [...rows,...driftRows]){
   const card=document.createElement('section'),title=document.createElement('h3'),choice=createChoiceControl();
   title.id='car-setting-'+key;
   setReadingText(title,label);
@@ -606,7 +611,7 @@ if(carTemplate){
    setReadingText(hint,description);
    card.append(hint);
   }
-  panel.append(card);
+  (key.startsWith('drift')?$('#car-drift-tuning3'):panel).append(card);
  }
  opener.hidden=false;
  opener.onclick=()=>{dialog.showModal();syncPage();};
@@ -1361,7 +1366,7 @@ function driveFrame(dt){
   const note=$('#drift-turbo-note3');
   if(note.textContent!==label)setReadingText(note,label);
   turbo.dataset.state=boosting?'boost':ready?'ready':'charging';
-  $('#drift-turbo-bar3').style.transform=`scaleX(${boosting?car.turboTime/DRIFT_TURBO_SECONDS:car.driftCharge})`;
+  $('#drift-turbo-bar3').style.transform=`scaleX(${boosting?car.turboTime/car.tuning.driftTurboSeconds:car.driftCharge})`;
  }
  townView.sync([...game.town.cars,...game.town.rivals]);
  const speedFraction=car.actualSpeed/car.tuning.maxSpeed;

@@ -663,6 +663,37 @@ test('ブレーキ・バック・空中でドリフトをやめてもダッシ�
  assert.equal(car.turboTime,0);
 });
 
+test('保存したドリフトのため時間・強さ・長さが別々に効き、以前の設定も読み込める',()=>{
+ const project=fresh3D('car');
+ const {driftChargeSeconds,driftTurboSeconds,driftTurboPower,...legacy}=DEFAULT_CAR_TUNING;
+ const old=create3D(validate3D({...project,carTuning:legacy})).car;
+ assert.deepEqual(old.tuning,DEFAULT_CAR_TUNING);
+ const tuned=(settings)=>{
+  const carTuning={...legacy,...settings};
+  const saved=validate3D(JSON.parse(JSON.stringify({...project,carTuning})));
+  assert.deepEqual(saved.carTuning,carTuning);
+  const {car}=create3D(saved);
+  car.speed=24;
+  return car;
+ };
+ const quick=tuned({driftChargeSeconds:.4,driftTurboSeconds:.35,driftTurboPower:.65});
+ const strong=tuned({driftChargeSeconds:.4,driftTurboSeconds:1.3,driftTurboPower:1.6});
+ const slow=tuned({driftChargeSeconds:1.2});
+ const off=tuned({driftTurboPower:0});
+ for(let i=0;i<22;i++)for(const car of [quick,strong,slow,off])
+  carMotion(car,{x:1,z:-1,drift:true},true,.025);
+ assert.equal(quick.driftCharge,1);
+ assert.ok(slow.driftCharge<.5);
+ assert.ok(off.drifting);
+ assert.equal(off.driftCharge,0);
+ for(const car of [quick,strong,slow,off])carMotion(car,{z:-1},true,.025);
+ assert.ok(strong.speed>quick.speed);
+ assert.equal(quick.turboTime,.35-.025);
+ assert.equal(strong.turboTime,1.3-.025);
+ assert.equal(slow.turboTime,0);
+ assert.equal(off.turboTime,0);
+});
+
 test('ティーガーⅡの履帯は前後の曲がりと横から見える上側が車体に隠れない',()=>{
  const model=makeCarModel({body:'tiger2',paint:'#7563db',size:'vehicle'});
  model.updateMatrixWorld(true);

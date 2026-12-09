@@ -1,4 +1,4 @@
-import {fitRaceGate} from './race3d.js?v=20261209h';
+import {fitRaceGate} from './race3d.js?v=20261209i';
 import {courseStart} from './road3d.js?v=20261209g';
 import {alignPiece,gridStep,GRID_PARTS,editorPlacementReason} from './building3d.js?v=20261207s';
 import {coordinateLimit,worldHalf} from './world3d.js?v=20261119d';

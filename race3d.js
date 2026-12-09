@@ -116,14 +116,15 @@ export const CAR_TUNING=Object.freeze({
  highSpeedSteering:Object.freeze([1.45,1.6,1.8]),
  braking:Object.freeze([12,22,32]),
  mass:Object.freeze([.75,1,1.35]),
- grip:Object.freeze([.72,1,1.24])
+ grip:Object.freeze([.72,1,1.24]),
+ driftChargeSeconds:Object.freeze([.4,.55,.68,.9,1.2]),
+ driftTurboSeconds:Object.freeze([.35,.5,.72,1,1.3]),
+ driftTurboPower:Object.freeze([0,.65,1,1.3,1.6])
 });
 export const DEFAULT_CAR_TUNING=Object.freeze(Object.fromEntries(
- Object.entries(CAR_TUNING).map(([key,levels])=>[key,key==='maxSpeed'?120/3.6:levels[1]])
+ Object.entries(CAR_TUNING).map(([key,levels])=>[key,key==='maxSpeed'?120/3.6:levels[key.startsWith('drift')?2:1]])
 ));
 export const RACE_LAP_OPTIONS=Object.freeze([0,1,2,3,5]);
-export const DRIFT_TURBO_SECONDS=.72;
-const DRIFT_CHARGE_SECONDS=.68;
 const DRIFT_STEER_GRACE=.14;
 const REVERSE_SPEED=4;
 const STEERING_LIMIT=.42;
@@ -150,8 +151,8 @@ export function upgradeCarTuning(tuning){
 
 export function validCarTuning(tuning){
  if(!tuning)return false;
- const {mass,grip,highSpeedSteering}=DEFAULT_CAR_TUNING;
- const settings={mass,grip,highSpeedSteering,...tuning};
+ const {mass,grip,highSpeedSteering,driftChargeSeconds,driftTurboSeconds,driftTurboPower}=DEFAULT_CAR_TUNING;
+ const settings={mass,grip,highSpeedSteering,driftChargeSeconds,driftTurboSeconds,driftTurboPower,...tuning};
  return Object.entries(CAR_TUNING).every(([key,levels])=>levels.includes(settings[key]));
 }
 
@@ -255,7 +256,7 @@ export function carMotion(car,input,grounded,dt,roadSurface=null){
  const throttle=Math.max(-1,Math.min(1,-(input.z||0)));
  const pedal=Math.abs(throttle),brake=Math.max(0,Math.min(1,Number(input.brake)||0));
  const steer=Math.max(-1,Math.min(1,input.x||0));
- const {maxSpeed,acceleration,braking,mass,grip}=car.tuning;
+ const {maxSpeed,acceleration,braking,mass,grip,driftChargeSeconds,driftTurboSeconds,driftTurboPower}=car.tuning;
  car.steering=approach(car.steering,steer*STEERING_LIMIT,dt*(steer?2.1:2.7));
  const wheel=car.steering/STEERING_LIMIT;
  const turning=grounded?wheel**2:0;
@@ -264,14 +265,14 @@ export function carMotion(car,input,grounded,dt,roadSurface=null){
  const canDrift=grounded&&!brake&&throttle>=0&&car.speed>=8;
  const drifting=!!input.drift&&canDrift&&Math.abs(wheel)>.18;
  car.drifting=drifting;
- if(brake||throttle<0)car.turboTime=0;
- if(drifting){
-  car.driftCharge=Math.min(1,car.driftCharge+dt/DRIFT_CHARGE_SECONDS);
+ if(!driftTurboPower||brake||throttle<0)car.turboTime=0;
+ if(driftTurboPower&&drifting){
+  car.driftCharge=Math.min(1,car.driftCharge+dt/driftChargeSeconds);
   car.driftGrace=DRIFT_STEER_GRACE;
- }else if(input.drift&&canDrift&&car.driftGrace>dt){
+ }else if(driftTurboPower&&input.drift&&canDrift&&car.driftGrace>dt){
   car.driftGrace-=dt;
  }else{
-  if(!input.drift&&canDrift&&car.driftCharge===1)car.turboTime=DRIFT_TURBO_SECONDS;
+  if(driftTurboPower&&!input.drift&&canDrift&&car.driftCharge===1)car.turboTime=driftTurboSeconds;
   car.driftCharge=0;car.driftGrace=0;
  }
  car.slip=approach(car.slip??0,drifting?wheel*.39:0,dt*(drifting?1.5:2.3));
@@ -299,7 +300,8 @@ export function carMotion(car,input,grounded,dt,roadSurface=null){
  }
  if(car.turboTime>0){
   const active=Math.min(dt,car.turboTime),bonus=Math.min(5,maxSpeed*.18);
-  if(grounded&&car.speed>=0)car.speed=Math.max(car.speed,Math.min(maxSpeed+bonus,car.speed+11*active));
+  if(grounded&&car.speed>=0)car.speed=Math.max(car.speed,
+   Math.min(maxSpeed+bonus*driftTurboPower,car.speed+11*driftTurboPower*active));
   car.turboTime-=active;
  }
  if(grounded&&car.speed!==0){

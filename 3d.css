@@ -687,19 +687,22 @@ aside>#group-tools3{padding:0;margin:0;border:0;background:transparent;border-ra
 .car-size-options3 .setting-choices { grid-template-columns:repeat(2,minmax(0,1fr)); }
 #car-size-note3,#car-reference-note3 { font-size:12px; margin:5px 0 0; line-height:1.5; }
 @media(max-width:540px) { #car-appearance3 { grid-template-columns:1fr; } #car-preview3 { width:min(100%,320px); margin:auto; } }
-#car-tuning3 {
+.car-tuning-grid3 {
  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; padding:12px 16px;
 }
-#car-tuning3 section { min-width:0; padding:10px; border:1px solid #e2dcf4; border-radius:10px; background:#faf8ff; }
-#car-tuning3 h3 { margin:0 0 6px; font-size:14px; }
-#car-tuning3 .setting-choices { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; }
-#car-tuning3 .setting-choices > button { padding-inline:3px; text-align:center; }
+.car-tuning-grid3 section { min-width:0; padding:10px; border:1px solid #e2dcf4; border-radius:10px; background:#faf8ff; }
+.car-tuning-grid3 h3 { margin:0 0 6px; font-size:14px; }
+.car-tuning-grid3 .setting-choices { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; }
+.car-tuning-grid3 .setting-choices > button { padding-inline:3px; text-align:center; }
+#car-drift-settings3 { margin:0 16px 12px; border:1px solid #e2dcf4; border-radius:10px; }
+#car-drift-settings3 summary { padding:12px; font-size:13px; font-weight:700; color:#4b3c72; cursor:pointer; }
+#car-drift-tuning3 { padding:0 10px 10px; }
 #car-tuning3 .car-speed-example { display:block; font-size:10px; line-height:1.35; }
 #car-tuning3 .car-setting-note { margin:6px 0 0; font-size:11px; line-height:1.55; }
 #car-speed-note3 { margin:0; padding:0 16px 10px; font-size:12px; }
 .car-settings-actions { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; padding:0 16px 14px; }
 .car-settings-actions button { min-height:44px; }
-@media(max-width:540px) { #car-tuning3 { grid-template-columns:1fr; } }
+@media(max-width:540px) { .car-tuning-grid3 { grid-template-columns:1fr; } }
 .car-workshop #palette3,.car-workshop #palette-extra3 { display:none; }
 .car-workshop [data-editor-tool][data-part=erase] { display:none; }
 .city-camera3 { display:none; }
