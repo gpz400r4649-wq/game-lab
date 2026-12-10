@@ -1,7 +1,7 @@
-import {createRoadNetwork} from './road-network3d.js?v=20261209g';
-import {courseStart,createRoadFootprintQuery,cutRoadTerrain,nearestRoad,roadRepairEnds,roadRepairPlan,roadTerrainConflicts,savedRoadPath,validRoads} from './road3d.js?v=20261209g';
-import {lapCircuit,raceCourseGates,raceEndpoint,raceGateHeading,raceGateWidth,trafficSignalPhase} from './race3d.js?v=20261209i';
-import {AUTO_TOWN_DESTINATION,MAX_TOWN_CARS,TOWN_PARTS,townDrivewayProfile,townFleetSettings,townLocal,townParkingCapacity,townPlacementReason,visitorParking} from './town3d.js?v=20261209g';
+import {createRoadNetwork} from './road-network3d.js?v=20261210c';
+import {courseStart,createRoadFootprintQuery,cutRoadTerrain,nearestRoad,roadRepairEnds,roadRepairPlan,roadTerrainConflicts,savedRoadPath,validRoads} from './road3d.js?v=20261210c';
+import {lapCircuit,raceCourseGates,raceEndpoint,raceGateHeading,raceGateWidth,trafficSignalPhase} from './race3d.js?v=20261210c';
+import {AUTO_TOWN_DESTINATION,MAX_TOWN_CARS,TOWN_PARTS,townDrivewayProfile,townFleetSettings,townLocal,townParkingCapacity,townPlacementReason,visitorParking} from './town3d.js?v=20261210c';
 import {worldHalf} from './world3d.js?v=20261119d';
 
 const gap=(a,b)=>Math.hypot(b.x-a.x,b.z-a.z);

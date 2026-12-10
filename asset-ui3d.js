@@ -1,4 +1,4 @@
-import {saveEnemyAsset} from './assets3d.js?v=20261207s';
+import {saveEnemyAsset} from './assets3d.js?v=20261210c';
 import {setReadingText} from './readings3d.js?v=20261201k';
 export function openSaveEnemy(p,o,{save,onSaved}){
  const d=document.createElement('dialog');d.className='asset-dialog';const title=document.createElement('h2'),note=document.createElement('p'),name=document.createElement('input'),status=document.createElement('p'),submit=document.createElement('button'),cancel=document.createElement('button');

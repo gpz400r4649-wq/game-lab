@@ -1,5 +1,5 @@
 import {WORLD,TYPES,ACTIONS,UPGRADES,SPAWN_ENEMIES,GOAL_RULES,MAX_UPGRADES,canAddSpawner,goalReady,enemySettings,enemyUsesDefaults,clamp,makeObject,freshProject,validateProject,createGame,stepGame} from './engine.js?v=20261118-2d-enemies-labels';
-import {createEditHistory} from './history3d.js?v=20261118h';
+import {createEditHistory} from './history3d.js?v=20261210c';
 import {createChoiceControl} from './choices3d.js?v=20261201k';
 import {configureNumericInput} from './numeric3d.js?v=20261118h';
 import {installGameTouchGuard,createGamePageMode,bindHeldButton,bindGameAction} from './input3d.js?v=20261209h';

@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Matrix4,Raycaster,Scene,Vector3} from '../vendor/three.module.min.js';
 import {create3D,fresh3D,part,step3D,validate3D} from '../engine3d.js';
-import {editorPlacementReason} from '../building3d.js';
-import {MAX_BUILD_Y,MAX_CAR_ELEVATION} from '../limits3d.js';
+import {editorPlacementReason,snapEditorPiece} from '../building3d.js';
+import {COURSE_PART_TYPES,MAX_BUILD_Y,MAX_CAR_ELEVATION} from '../limits3d.js';
 import {fitRaceGate} from '../race3d.js';
 import {createRoadView} from '../road-model3d.js';
 import {createTerrainView} from '../terrain-view3d.js';
@@ -31,6 +31,22 @@ test('峠道の高い区間にゴールを置いて保存し直せる',()=>{
  assert.equal(saved.objects[1].y,goal.y);
  assert.equal(saved.objects[1].gateOrder,2);
  assert.deepEqual(saved.roads,project.roads);
+});
+
+test('高いコースに置いたパーツを保存でき、動く足場も元の高さから動く',()=>{
+ const p=fresh3D('car');
+ p.objects=COURSE_PART_TYPES.map((type,i)=>({...part(type,i*8-24,12),y:80}));
+ for(const piece of p.objects)assert.equal(editorPlacementReason(piece,[],null,p),'');
+ const saved=validate3D(JSON.parse(JSON.stringify(p)));
+ assert.ok(saved.objects.every(piece=>piece.y===80));
+ const platform=saved.objects.find(piece=>piece.type==='moving');
+ platform.settings.axis='y';
+ const game=create3D(saved);
+ step3D(game,saved,{coast:true},.025);
+ assert.ok(game.objects.find(piece=>piece.id===platform.id).y>80);
+ const floor=saved.objects.find(piece=>piece.type==='floor'),point={x:floor.x,y:80.25,z:floor.z};
+ const stacked=snapEditorPiece(part('box'),point,floor,{x:0,y:1,z:0},saved);
+ assert.ok(stacked.y>80);
 });
 
 test('かわのあるまちは橋を引くと、家の車が学校と店へ通い始める',()=>{

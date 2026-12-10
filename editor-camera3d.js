@@ -1,4 +1,4 @@
-import {MAX_BUILD_Y,MAX_CAR_ELEVATION} from './limits3d.js?v=20261201f';
+import {MAX_BUILD_Y,MAX_CAR_ELEVATION} from './limits3d.js?v=20261210c';
 import {worldHalf} from './world3d.js?v=20261119d';
 import {bindHeldButton} from './input3d.js?v=20261209h';
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));

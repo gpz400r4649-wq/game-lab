@@ -1,32 +1,32 @@
-import {moveRaceGate,orderedRaceGates,RACE_ENDPOINT_LABELS} from './race3d.js?v=20261209i';
+import {moveRaceGate,orderedRaceGates,RACE_ENDPOINT_LABELS} from './race3d.js?v=20261210c';
 import {FURNITURE_PRESETS,isFurniture,furnitureIcon} from './furniture3d.js?v=20261119d';
-import {prepareEnemyDropWeapon} from './enemy-loot3d.js?v=20261207s';
+import {prepareEnemyDropWeapon} from './enemy-loot3d.js?v=20261210c';
 import {fencePresetKey,floorPresetKey,FLOOR_PRESETS,RAMP_PRESETS,FENCE_PRESETS,ROOF_PRESETS,architectureIcon} from './architecture3d.js?v=20261119o';
-import {renderAllyRangePreview} from './ally-range-preview3d.js?v=20261207s';
+import {renderAllyRangePreview} from './ally-range-preview3d.js?v=20261210c';
 import {createChoiceControl} from './choices3d.js?v=20261201k';
-import {sharedDefaultsType,applyBlockDefaults,sharedKeys,synchronizeCharacterDefaults,useCharacterDefaults,inheritNewCharacter,writeCharacterDefaults} from './character-defaults3d.js?v=20261207s';
-import {copyEnemySettings,ENEMY_COPY_GROUPS} from './enemy-batch3d.js?v=20261210b';
-import {ACTOR_HATS} from './actor3d.js?v=20261207s';
-import {makeTool} from './building3d.js?v=20261207s';
-import {findDuplicatePosition} from './editor-drag3d.js?v=20261209i';
-import {chaseGraceSeconds} from './enemy-ai3d.js?v=20261207s';
-import {openWaypointEditor} from './waypoint-ui3d.js?v=20261207s';
-import {openPatrolEditor} from './patrol-ui3d.js?v=20261207s';
-import {enemyRoutineChoices,setEnemyRoutineChoice,lostChoiceLabels,routineFlow} from './enemy-behavior-presets3d.js?v=20261207s';
-import {renderBehaviorExamples} from './enemy-behavior-ui3d.js?v=20261207s';
-import {inGridRange,fitRoamingEnemy} from './enemy-range3d.js?v=20261207s';
-import {closeLiveRangeEditor,renderEnemyRange as renderEnemyRangeBase} from './enemy-range-ui3d.js?v=20261207s';
+import {sharedDefaultsType,applyBlockDefaults,sharedKeys,synchronizeCharacterDefaults,useCharacterDefaults,inheritNewCharacter,writeCharacterDefaults} from './character-defaults3d.js?v=20261210c';
+import {copyEnemySettings,ENEMY_COPY_GROUPS} from './enemy-batch3d.js?v=20261210c';
+import {ACTOR_HATS} from './actor3d.js?v=20261210c';
+import {makeTool} from './building3d.js?v=20261210c';
+import {findDuplicatePosition} from './editor-drag3d.js?v=20261210c';
+import {chaseGraceSeconds} from './enemy-ai3d.js?v=20261210c';
+import {openWaypointEditor} from './waypoint-ui3d.js?v=20261210c';
+import {openPatrolEditor} from './patrol-ui3d.js?v=20261210c';
+import {enemyRoutineChoices,setEnemyRoutineChoice,lostChoiceLabels,routineFlow} from './enemy-behavior-presets3d.js?v=20261210c';
+import {renderBehaviorExamples} from './enemy-behavior-ui3d.js?v=20261210c';
+import {inGridRange,fitRoamingEnemy} from './enemy-range3d.js?v=20261210c';
+import {closeLiveRangeEditor,renderEnemyRange as renderEnemyRangeBase} from './enemy-range-ui3d.js?v=20261210c';
 import {gunPreviewSVG} from './appearance3d.js?v=20261119d';
 import {DOOR_PRESETS,doorUsesGlass,doorCanOpen,isSlidingDoor,doorDimensions} from './doors3d.js?v=20261119d';
-import {MAX_PARTS,MAX_BUILD_Y} from './limits3d.js?v=20261119d';
+import {COURSE_PART_TYPES,MAX_PARTS,partHeightLimit} from './limits3d.js?v=20261210c';
 import {coordinateLimit} from './world3d.js?v=20261119d';
 import {setReadingText,applyReadings,kanaText} from './readings3d.js?v=20261201k';
-import {actionsFor} from './events3d.js?v=20261207s';
-import {renderEventEditor} from './event-editor3d.js?v=20261207s';
+import {actionsFor} from './events3d.js?v=20261210c';
+import {renderEventEditor} from './event-editor3d.js?v=20261210c';
 import {DESTRUCTIBLE_TYPES,LIMITS} from './weapons3d.js?v=20261119d';
-import {alignPiece,gridStep,editorPlacementReason} from './building3d.js?v=20261207s';
-import {part,ENEMY_SCALES,PARTS,WEAPON_PRESETS,CONDITION_NAMES,clamp} from './engine3d.js?v=20261210b';
-import {TOWN_PARTS} from './town3d.js?v=20261209g';
+import {alignPiece,gridStep,editorPlacementReason} from './building3d.js?v=20261210c';
+import {part,ENEMY_SCALES,PARTS,WEAPON_PRESETS,CONDITION_NAMES,clamp} from './engine3d.js?v=20261210c';
+import {TOWN_PARTS} from './town3d.js?v=20261210c';
 
 const ICONS={trafficSignal:'🚦',raceGate:'🏁',actor:'💬',plate:'▣',ally:'🛡',weapon:'🔫',select:'↖',ramp:'◩',wall:'▥',floor:'▱',roof:'⌂',box:'▧',platform:'▰',ladder:'🪜',moving:'↔',bounce:'⇧',enemy:'🤖',star:'✦',key:'⚿',door:'▣',heal:'♥',checkpoint:'⚑',hazard:'⚠',goal:'🏁',erase:'⌫'};
 const DESCRIPTIONS={trafficSignal:'90°まわして道に向けよう。たしかめると、あお・きいろ・あかに切りかわるよ。',raceGate:'数字が小さいゲートからじゅんばんにとおるよ。ぜんぶとおるとゴール！',actor:'名前とせりふを書こう。交換する品を置くとお店になるよ。',plate:'踏んでいる間、えらんだドアが開くよ。',ally:'近くで「ついてきて」と呼ぶと、一緒に戦うよ。',weapon:'地面に置いて、ふれると拾える銃。持ちもの・銃づくりで用意した銃をえらぼう。',ramp:'低いほうから歩くと、そのまま登れるスロープ。回して好きな向きにつなげよう。',wall:'家を囲う壁。向きを変えてつなげよう。',floor:'家の床と天井に使える板。壁の内側にぴったり合うよ。',roof:'壁の上にのせる三角屋根。向きを変えて家を仕上げよう。',
@@ -386,10 +386,10 @@ export function createWorkshop(api){
     const label=document.createElement('div');label.className='small-heading placement-controls';setReadingText(label,'置く場所をちょうせい');if(!commonObject)el.append(label);
     const nudges=document.createElement('div');nudges.className='nudge-grid placement-controls';
     for(const [name,key,amount] of [['← 左','x',-1],['奥へ ↑','z',-1],['右 →','x',1],['下げる','y',-.5],['手前 ↓','z',1],['上げる','y',.5]]){
-      const button=document.createElement('button');setReadingText(button,name);button.onclick=()=>{const before={x:o.x,y:o.y,z:o.z};o[key]=clamp(o[key]+Math.sign(amount)*gridStep(o,key),key==='y'?0:-coordinateLimit(p),key==='y'?MAX_BUILD_Y:coordinateLimit(p));alignPiece(o,p);const reason=editorPlacementReason(o,p.objects.filter(x=>x.id!==o.id),p.spawn,p);if(reason){Object.assign(o,before);api.toast(reason);return;}save();rebuild();inspect();};nudges.append(button);
+      const button=document.createElement('button');setReadingText(button,name);button.onclick=()=>{const before={x:o.x,y:o.y,z:o.z};o[key]=clamp(o[key]+Math.sign(amount)*gridStep(o,key),key==='y'?0:-coordinateLimit(p),key==='y'?partHeightLimit(o.type,p):coordinateLimit(p));alignPiece(o,p);const reason=editorPlacementReason(o,p.objects.filter(x=>x.id!==o.id),p.spawn,p);if(reason){Object.assign(o,before);api.toast(reason);return;}save();rebuild();inspect();};nudges.append(button);
     }if(!commonObject)el.append(nudges);
     const fine=document.createElement('div'),positions=document.createElement('div');positions.className='position-fields';
-    for(const [key,name,min,max] of [['x','横 X',-coordinateLimit(p),coordinateLimit(p)],['y','高さ Y',0,MAX_BUILD_Y],['z','奥行 Z',-coordinateLimit(p),coordinateLimit(p)]])field(positions,name,o[key],min,max,gridStep(o,key),n=>{o[key]=n;alignPiece(o,p);return o[key];});fine.append(positions);
+    for(const [key,name,min,max] of [['x','横 X',-coordinateLimit(p),coordinateLimit(p)],['y','高さ Y',0,partHeightLimit(o.type,p)],['z','奥行 Z',-coordinateLimit(p),coordinateLimit(p)]])field(positions,name,o[key],min,max,gridStep(o,key),n=>{o[key]=n;alignPiece(o,p);return o[key];});fine.append(positions);
     if(!isFurniture(o)&&['box','platform','moving','door','bounce','hazard','wall','floor','roof','ramp'].includes(o.type))for(const [key,name] of [['w','はば'],['h','たかさ'],['d','おくゆき']].filter(([key])=>!o.floorQuarter||key==='h'))field(fine,name,o[key],['wall','floor','roof','bounce','hazard'].includes(o.type)?.2:.5,10,.5,n=>o[key]=n);
     const positionDetails=details(isFurniture(o)?'位置を数字でちょうせい':'位置・大きさを数字でちょうせい',[fine]);positionDetails.className='placement-controls';if(!commonObject)el.append(positionDetails);
     if(!commonObject&&!o.gateRole){
@@ -441,7 +441,7 @@ export function createWorkshop(api){
     const project=getProject(),car=project.template==='car',variants=$('#city-variants3');
     if(car)renderTownParts();
     const rows=car?
-      [['#palette3',[]],['#palette-extra3',[]],['#city-parts3',[...(project.raceLaps?['lap']:['start','finish','lap']),'floor','ramp','wall','box','platform','moving','bounce']]]:
+      [['#palette3',[]],['#palette-extra3',[]],['#city-parts3',[...(project.raceLaps?['lap']:['start','finish','lap']),...COURSE_PART_TYPES]]]:
       [['#palette3',['wall','floor','roof','ramp','box','platform','ladder','moving','bounce','hazard','door']],['#palette-extra3',['enemy','ally','actor','weapon','star','key','heal','checkpoint','plate','goal']]];
     const shortNames={wall:'かべ・まど',floor:'ゆか',roof:'やね',ramp:'スロープ',box:'ブロック・かぐ',moving:'うごく',platform:'あしば',bounce:'ジャンプ',hazard:'ダメージ',enemy:'てき',ally:'みかた',actor:'やくしゃ',weapon:'じゅう',star:'ほし',key:'カギ',heal:'かいふく',checkpoint:'セーブ',plate:'スイッチ',goal:'ゴール'};
     for(const [selector,types]of rows){

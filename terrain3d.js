@@ -1,5 +1,5 @@
 import {worldHalf} from './world3d.js?v=20261119d';
-import {MAX_CAR_ELEVATION} from './limits3d.js?v=20261201f';
+import {MAX_CAR_ELEVATION} from './limits3d.js?v=20261210c';
 
 export const TERRAIN_STEP=10;
 export const WATER_LEVEL=-.45;

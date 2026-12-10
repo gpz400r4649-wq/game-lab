@@ -1,8 +1,8 @@
 import {isFurniture,isDesk,furnitureTopAt} from './furniture3d.js?v=20261119d';
 import {halfFloorMask,ROOF_SHELL_RATIO,isDiagonal,diagonalContains,footprintsIntersect,narrowWall,shortWall} from './architecture3d.js?v=20261119o';
-import {inheritNewCharacter} from './character-defaults3d.js?v=20261207s';
+import {inheritNewCharacter} from './character-defaults3d.js?v=20261210c';
 import {DEFAULT_APPEARANCE,validAppearance} from './appearance3d.js?v=20261119d';
-import {MAX_PARTS,MAX_BUILD_Y,MAX_BUILD_LEVEL,partHeightLimit} from './limits3d.js?v=20261207q';
+import {MAX_PARTS,MAX_BUILD_Y,MAX_BUILD_LEVEL,partHeightLimit} from './limits3d.js?v=20261210c';
 import {worldHalf,coordinateLimit} from './world3d.js?v=20261119d';
 import {SHOT_DEFAULTS,LIMITS,PROJECTILES,IMPACTS,DESTRUCTIBLE_TYPES,validImpacts,validHandling} from './weapons3d.js?v=20261119d';
 // Shared by editor, gameplay and placement preview. No browser dependency.
@@ -82,6 +82,7 @@ function floorSupportHeight(target,point){
  return target.type==='roof'||target.wallGable?snap(top,HALF_LAYER):top;
 }
 export function snapEditorPiece(o,point,target=null,normal=null,world=60){
+  const maxHeight=partHeightLimit(o.type,world);
   if(o.type==='ladder')return snapLadder(o,point,target,normal,world);
   o.x=point.x;o.z=point.z;
   if(isFurniture(o)){
@@ -92,7 +93,7 @@ export function snapEditorPiece(o,point,target=null,normal=null,world=60){
     if(side||Math.max(edgeX,edgeZ)>=.5){const axis=side?(Math.abs(normal.x)>.5?'x':'z'):edgeX>edgeZ?'x':'z',size=axis==='x'?'w':'d',direction=side?Math.sign(normal[axis]):Math.sign(axis==='x'?dx:dz);o.x=target.x;o.z=target.z;o[axis]+=direction*(target[size]+o[size])/2;o.y=target.y;return alignPiece(o,world);}
    }
    if(side){if(Math.abs(normal.x)>.5)o.x=target.x+normal.x*(target.w+o.w)/2;if(Math.abs(normal.z)>.5)o.z=target.z+normal.z*(target.d+o.d)/2;}
-   o.y=target&&normal?.y>.5?topAt(target,point.x,point.z):target&&normal?.y<-.5?Math.max(0,target.y-o.h):side?target.y:Math.max(0,point.y||0);o.y=Math.min(MAX_BUILD_Y,o.y);return alignPiece(o,world);
+   o.y=target&&normal?.y>.5?topAt(target,point.x,point.z):target&&normal?.y<-.5?Math.max(0,target.y-o.h):side?target.y:Math.max(0,point.y||0);o.y=Math.min(maxHeight,o.y);return alignPiece(o,world);
   }
   if(isDiagonal(o)){
    if(isDiagonal(target)){o.rotation=target.rotation||0;if(normal?.y>.5||normal?.y<-.5){o.x=target.x;o.z=target.z;o.y=normal.y>0?target.y+target.h:Math.max(0,target.y-o.h);}else{const sign=(target.rotation||0)%180===90?-1:1,direction=Math.sign(point.x-target.x+sign*(point.z-target.z))||1;o.x=target.x+direction*4;o.z=target.z+direction*sign*4;o.y=target.y;}}
@@ -116,14 +117,14 @@ export function snapEditorPiece(o,point,target=null,normal=null,world=60){
   // Use the existing piece's orientation instead of guessing from a thin frame's hit point.
   if(borderPart(o)&&borderPart(target)&&normal&&Math.abs(normal.y)>.5){
     orientBorder(o,target.rotation||0);const axis=(o.rotation||0)%180===90?'z':'x',other=axis==='x'?'z':'x',room=Math.max(0,(target[axis==='x'?'w':'d']-o[axis==='x'?'w':'d'])/2);
-    o[axis]=target[axis]+Math.max(-room,Math.min(room,point[axis]-target[axis]));o[other]=target[other];o.y=Math.max(0,Math.min(MAX_BUILD_Y,normal.y>0?target.y+target.h:target.y-o.h));return alignPiece(o,world);
+    o[axis]=target[axis]+Math.max(-room,Math.min(room,point[axis]-target[axis]));o[other]=target[other];o.y=Math.max(0,Math.min(maxHeight,normal.y>0?target.y+target.h:target.y-o.h));return alignPiece(o,world);
   }
   if(borderPart(o)&&borderPart(target)&&normal&&Math.abs(normal.y)<.5){
     orientBorder(o,target.rotation||0);const axis=(o.rotation||0)%180===90?'z':'x',other=axis==='x'?'z':'x',size=axis==='x'?'w':'d',direction=Math.abs(normal[axis])>.5?Math.sign(normal[axis]):Math.sign(point[axis]-target[axis])||1;
     o[axis]=target[axis]+direction*(target[size]+o[size])/2;o[other]=target[other];o.y=target.y;return alignPiece(o,world);
   }
   if(o.type==='floor'&&target?.type==='ramp'){Object.assign(o,rampFloorAnchor(target,normal,o,point));return alignPiece(o,world);}
-  if(!GRID_PARTS.has(o.type)){o.x=Math.max(-coordinateLimit(world),Math.min(coordinateLimit(world),Math.round(o.x)));o.z=Math.max(-coordinateLimit(world),Math.min(coordinateLimit(world),Math.round(o.z)));if(target&&normal?.y>.5)o.y=Math.max(0,Math.min(MAX_BUILD_Y,topAt(target,point.x,point.z)));return o;}
+  if(!GRID_PARTS.has(o.type)){o.x=Math.max(-coordinateLimit(world),Math.min(coordinateLimit(world),Math.round(o.x)));o.z=Math.max(-coordinateLimit(world),Math.min(coordinateLimit(world),Math.round(o.z)));if(target&&normal?.y>.5)o.y=Math.max(0,Math.min(maxHeight,topAt(target,point.x,point.z)));return o;}
   const side=target&&normal&&Math.abs(normal.y)<.5;
   if(borderPart(o)){
     orientBorder(o,side?(Math.abs(normal.x)>.5?90:0):Math.abs(point.x-snap(point.x,o.wallHalf?2:4,o.wallHalf?0:2))<Math.abs(point.z-snap(point.z,o.wallHalf?2:4,o.wallHalf?0:2))?90:0);
@@ -139,7 +140,7 @@ export function snapEditorPiece(o,point,target=null,normal=null,world=60){
   }else if(target&&normal?.y<-.5)o.y=Math.max(0,target.y-o.h);
   else if(side)o.y=target.y;
   else o.y=o.type==='roof'?3:['wall','floor','box'].includes(o.type)?0:o.y;
-  o.y=Math.max(0,Math.min(MAX_BUILD_Y,o.y));return alignPiece(o,world);
+  o.y=Math.max(0,Math.min(maxHeight,o.y));return alignPiece(o,world);
 }
 function joins(a,b){
   if(!intersects(a,b))return true;
