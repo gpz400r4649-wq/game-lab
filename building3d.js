@@ -1,8 +1,9 @@
 import {isFurniture,isDesk,furnitureTopAt} from './furniture3d.js?v=20261119d';
 import {halfFloorMask,ROOF_SHELL_RATIO,isDiagonal,diagonalContains,footprintsIntersect,narrowWall,shortWall} from './architecture3d.js?v=20261119o';
-import {inheritNewCharacter} from './character-defaults3d.js?v=20261210c';
+import {inheritNewCharacter} from './character-defaults3d.js?v=20261210d';
 import {DEFAULT_APPEARANCE,validAppearance} from './appearance3d.js?v=20261119d';
 import {MAX_PARTS,MAX_BUILD_Y,MAX_BUILD_LEVEL,partHeightLimit} from './limits3d.js?v=20261210c';
+import {roadPartSpan} from './road-part3d.js?v=20261210d';
 import {worldHalf,coordinateLimit} from './world3d.js?v=20261119d';
 import {SHOT_DEFAULTS,LIMITS,PROJECTILES,IMPACTS,DESTRUCTIBLE_TYPES,validImpacts,validHandling} from './weapons3d.js?v=20261119d';
 // Shared by editor, gameplay and placement preview. No browser dependency.
@@ -225,6 +226,7 @@ export function rotatePiece(o,world=60){
  const anchor={x:o.x-(o.type==='wall'&&o.rotation===90?2:0),z:o.z-(o.type==='wall'&&o.rotation!==90?2:0)};[o.w,o.d]=[o.d,o.w];o.rotation=o.type==='ramp'||o.roofStyle==='slope'?((o.rotation||0)+90)%360:o.rotation===90?0:90;if(o.type==='wall'){o.x=anchor.x+(o.rotation===90?2:0);o.z=anchor.z+(o.rotation===0?2:0);}alignPiece(o,world);
 }
 export function topAt(o,x,z){
+  if(o.roadSlope&&!o.furnitureKind)return roadPartSpan(o,x,z)?.top??o.y+o.h;
   if(isFurniture(o))return furnitureTopAt(o,x,z);
   if(o.roofStyle==='slope'){const angle=(o.rotation||0)*Math.PI/180,localZ=Math.sin(angle)*(x-o.x)+Math.cos(angle)*(z-o.z),depth=(o.rotation||0)%180===90?o.w:o.d;return o.y+o.h*Math.max(0,Math.min(1,.5-localZ/depth));}
   if(o.wallGable){const angle=(o.rotation||0)*Math.PI/180,localX=Math.cos(angle)*(x-o.x)-Math.sin(angle)*(z-o.z),width=(o.rotation||0)%180===90?o.d:o.w;return o.y+o.h*Math.max(0,Math.min(1,.5+(o.wallGable==='gableLeft'?1:-1)*localX/width));}
@@ -232,7 +234,10 @@ export function topAt(o,x,z){
   const turned=(o.rotation||0)%180===90,offset=turned?z-o.z:x-o.x,width=turned?o.d:o.w;
   return o.y+o.h*Math.max(0,1-Math.abs(offset)/(width/2));
 }
-export function bottomAt(o,x,z){return o.roofStyle==='slope'?o.y+(topAt(o,x,z)-o.y)*(1-ROOF_SHELL_RATIO):o.y;}
+export function bottomAt(o,x,z){
+ if(o.roadSlope)return roadPartSpan(o,x,z)?.bottom??o.y;
+ return o.roofStyle==='slope'?o.y+(topAt(o,x,z)-o.y)*(1-ROOF_SHELL_RATIO):o.y;
+}
 function intersects(a,b){return Math.abs(a.x-b.x)<(a.w+b.w)/2-.015&&Math.abs(a.z-b.z)<(a.d+b.d)/2-.015&&a.y<b.y+b.h-.015&&a.y+a.h>b.y+.015;}
 // Camera yaw and ramps share the same forward vector (-sin(yaw), -cos(yaw)).
 // The wall's matching edge is the near edge, facing the player.

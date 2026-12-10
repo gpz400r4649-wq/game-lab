@@ -1,0 +1,45 @@
+export function roadPartNormal({x,z}){
+ const scale=1/Math.hypot(x,1,z);
+ return {x:-x*scale,y:scale,z:-z*scale};
+}
+
+function roadPartAxes(slope){
+ const {x,y,z}=roadPartNormal(slope),k=1/(1+y);
+ return [[1-x*x*k,-x,-x*z*k],[x,y,z],[-x*z*k,-z,1-z*z*k]];
+}
+
+export function roadPartOffset(slope,x,y,z){
+ const [right,up,back]=roadPartAxes(slope);
+ return {
+  x:right[0]*x+up[0]*y+back[0]*z,
+  y:right[1]*x+up[1]*y+back[1]*z,
+  z:right[2]*x+up[2]*y+back[2]*z
+ };
+}
+
+export function roadPartSpan(part,x,z,padX=0,padZ=0){
+ const axes=roadPartAxes(part.roadSlope),dx=x-part.x,dz=z-part.z;
+ const bounds=[[-part.w/2,part.w/2],[0,part.h],[-part.d/2,part.d/2]];
+ if(part.type==='wall'&&part.wallStyle==='diagonal'){
+  const [right,,back]=axes,length=Math.hypot(part.w,part.d),c=part.w/length;
+  const s=(part.rotation===90?-1:1)*part.d/length;
+  axes[0]=right.map((value,i)=>value*c+back[i]*s);
+  axes[2]=right.map((value,i)=>back[i]*c-value*s);
+  bounds[0]=[-length/2,length/2];
+  const halfThickness=.125*Math.max(part.w,part.d)/4;
+  bounds[2]=[-halfThickness,halfThickness];
+ }
+ let bottom=-Infinity,top=Infinity;
+ for(const [i,[ax,ay,az]] of axes.entries()){
+  const offset=ax*dx+az*dz,pad=Math.abs(ax)*padX+Math.abs(az)*padZ;
+  const low=bounds[i][0]-pad-offset,high=bounds[i][1]+pad-offset;
+  if(Math.abs(ay)<1e-8){
+   if(low>0||high<0)return null;
+   continue;
+  }
+  bottom=Math.max(bottom,(ay>0?low:high)/ay);
+  top=Math.min(top,(ay>0?high:low)/ay);
+  if(top<=bottom)return null;
+ }
+ return {bottom:part.y+bottom,top:part.y+top};
+}

@@ -1,5 +1,5 @@
-import {fitRoamingEnemy} from './enemy-range3d.js?v=20261210c';
-import {ENEMY_BEHAVIOR_EXAMPLES,enemyBehaviorExampleKey,applyEnemyBehaviorExample,enemyBehaviorFlow} from './enemy-behavior-presets3d.js?v=20261210c';
+import {fitRoamingEnemy} from './enemy-range3d.js?v=20261210d';
+import {ENEMY_BEHAVIOR_EXAMPLES,enemyBehaviorExampleKey,applyEnemyBehaviorExample,enemyBehaviorFlow} from './enemy-behavior-presets3d.js?v=20261210d';
 import {setReadingText} from './readings3d.js?v=20261201k';
 export function renderBehaviorExamples(parent,o,{save,rebuild,inspect,getProject}){
  const box=document.createElement('div'),button=document.createElement('button'),summary=document.createElement('p');box.className='enemy-behavior-launcher';button.className='enemy-behavior-open';setReadingText(button,`▦ 動きの見本をえらぶ（${Object.keys(ENEMY_BEHAVIOR_EXAMPLES).length}種類）`);summary.className='enemy-behavior-summary';summary.setAttribute('aria-live','polite');box.append(button,summary);parent.append(box);

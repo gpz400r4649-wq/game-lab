@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Matrix4,Raycaster,Scene,Vector3} from '../vendor/three.module.min.js';
-import {create3D,fresh3D,part,step3D,validate3D} from '../engine3d.js';
+import {create3D,fresh3D,movePlayer,part,step3D,validate3D} from '../engine3d.js';
 import {editorPlacementReason,snapEditorPiece} from '../building3d.js';
 import {COURSE_PART_TYPES,MAX_BUILD_Y,MAX_CAR_ELEVATION} from '../limits3d.js';
 import {fitRaceGate} from '../race3d.js';
@@ -13,6 +13,7 @@ import {advanceTownPreview,createTownTraffic,refreshTownPreview} from '../town-t
 import {townPlacementReason} from '../town3d.js';
 import {editorViewFromPlay} from '../editor-camera3d.js';
 import {bridgeRuns,paintTerrain,riverTerrain,sculptTerrain,terrainHasWater,terrainHeight,validTerrain,WATER_LEVEL,waterRuns} from '../terrain3d.js';
+import {roadPartOffset,roadPartSpan} from '../road-part3d.js';
 
 test('峠道の高い区間にゴールを置いて保存し直せる',()=>{
  const project=validate3D(createCarTemplate('mountain'));
@@ -47,6 +48,24 @@ test('高いコースに置いたパーツを保存でき、動く足場も元�
  const floor=saved.objects.find(piece=>piece.type==='floor'),point={x:floor.x,y:80.25,z:floor.z};
  const stacked=snapEditorPiece(part('box'),point,floor,{x:0,y:1,z:0},saved);
  assert.ok(stacked.y>80);
+});
+
+test('道路に沿う床の底は坂に重なり、走る車の高さも傾いた床に沿う',()=>{
+ const project=fresh3D('car');
+ const roadSlope={x:.4,z:.12},floor={...part('floor',8,0),y:9,roadSlope};
+ project.objects=[floor];
+ const saved=validate3D(JSON.parse(JSON.stringify(project)));
+ assert.deepEqual(saved.objects[0].roadSlope,roadSlope);
+ assert.throws(()=>validate3D({...project,objects:[{...floor,roadSlope:{x:3,z:0}}]}));
+ for(const [x,z] of [[-2,-2],[2,-2],[2,2],[-2,2]]){
+  const offset=roadPartOffset(roadSlope,x,0,z);
+  assert.ok(Math.abs(offset.y-offset.x*roadSlope.x-offset.z*roadSlope.z)<1e-8);
+ }
+ const player={x:7,y:roadPartSpan(floor,7,0).top,z:0,vy:0,grounded:true,supportId:floor.id,
+  collisionExtents:{x:.85,z:1.27,height:1.37}};
+ for(let i=0;i<8;i++)movePlayer(player,saved.objects,.12,0,.025,false,saved);
+ assert.ok(player.x>7.9);
+ assert.ok(Math.abs(player.y-roadPartSpan(floor,player.x,player.z).top)<.001);
 });
 
 test('かわのあるまちは橋を引くと、家の車が学校と店へ通い始める',()=>{
