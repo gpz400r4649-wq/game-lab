@@ -262,16 +262,18 @@ function updateChair(game,useSeat,yaw,tell){
 }
 export function movePlayer(p,objects,dx,dz,dt,jump,world=60){
  const support=p.grounded?objects.find(o=>o.id===p.supportId):null,onSlope=!!support&&(support.roadSlope||['roof','ramp'].includes(support.type)),walls=solids(objects);let steppedOntoOther=false;
- const canStep=(o,top)=>{
+ const canStep=(o,top,rampRise)=>{
   const landing=onSlope&&o.type==='floor'&&o.h<=.4&&Math.abs(o.y-support.y-support.h)<=.3&&topAt(support,p.x,p.z)>support.y+support.h-.8;
   // Include the capsule radius on a slope, and legacy floor-thickness offsets.
-  const height=landing ? .95 : .4;
+  const height=(landing ? .95 : .4)+rampRise;
   return (['floor','roof','ramp'].includes(o.type)||onSlope||['wall','floor'].includes(support?.type))&&p.grounded&&top-p.y<height&&!walls.some(ceiling=>ceiling!==o&&bottomAt(ceiling,p.x,p.z)>=p.y+bodyHeight(p)-.02&&overlaps({...p,y:top},ceiling));
  };
  function moveAxis(axis,amount){
   if(!amount)return;const start=p[axis],margin=Math.max(1,p.collisionExtents?.[axis]||0);p[axis]=clamp(start+amount,-worldHalf(world)+margin,worldHalf(world)-margin);
   for(const o of walls){if(!overlaps(p,o))continue;const top=o.roadSlope?roadPartContact(p,o).top:topAt(o,p.x,p.z);
-   if(canStep(o,top)){p.y=top;if(!['roof','ramp'].includes(o.type))steppedOntoOther=true;continue;}
+   const rampRise=world.car&&p===world.player&&o.type==='ramp'?
+    Math.max(0,top-topAt(o,axis==='x'?start:p.x,axis==='z'?start:p.z)):0;
+   if(canStep(o,top,rampRise)){p.y=top;if(!['roof','ramp'].includes(o.type))steppedOntoOther=true;continue;}
    if(o.roadSlope){
     let free=start,hit=p[axis];
     for(let i=0;i<8;i++){
@@ -314,14 +316,41 @@ export function movePlayer(p,objects,dx,dz,dt,jump,world=60){
  if(p.y<=ground){p.y=ground;p.vy=0;p.grounded=true;p.supportId=null;}
 }
 
+function launchFromRamp(player,before,ramp,surfaces,land,dt){
+ if(!ramp||dt<=0)return false;
+ const dx=player.x-before.x,dz=player.z-before.z,travel=Math.hypot(dx,dz);
+ if(travel/dt<3)return false;
+ let edge=1;
+ for(const [axis,delta,size] of [['x',dx,ramp.w],['z',dz,ramp.d]]){
+  const offset=before[axis]-ramp[axis],half=size/2;
+  if(Math.abs(offset)>half+.001)return false;
+  if(delta)edge=Math.min(edge,(Math.sign(delta)*half-offset)/delta);
+ }
+ if(edge>=1)return false;
+ const x=before.x+edge*dx,z=before.z+edge*dz,lip=topAt(ramp,x,z);
+ if(lip<ramp.y+ramp.h-.08)return false;
+ const aheadOfRamp=player.grounded&&player.supportId!==ramp.id&&player.y>=lip-.22;
+ if(aheadOfRamp||Math.abs(land-lip)<=.22||surfaces.some(surface=>Math.abs(surface.y-lip)<=.22))return false;
+ const approach=topAt(ramp,x-dx/travel*.12,z-dz/travel*.12);
+ const riseSpeed=(lip-approach)/.12*travel/dt;
+ if(riseSpeed<1)return false;
+ const launchSpeed=Math.min(9,riseSpeed*.78),airTime=dt*(1-Math.max(0,edge));
+ player.y=lip+launchSpeed*airTime-9.5*airTime**2;
+ player.vy=launchSpeed-19*airTime;
+ player.grounded=false;player.supportId=null;player.roadSurface=null;player.rampAirborne=true;
+ return true;
+}
+
 function advanceCarOnTerrain(game,terrain,dx,dz,dt){
  const p=game.player;
- const before={x:p.x,y:p.y,z:p.z,vy:p.vy,grounded:p.grounded,supportId:p.supportId,roadSurface:p.roadSurface};
+ const before={x:p.x,y:p.y,z:p.z,vy:p.vy,grounded:p.grounded,supportId:p.supportId,roadSurface:p.roadSurface,rampAirborne:p.rampAirborne};
  movePlayer(p,terrain,dx,dz,dt,false,game);
  const rise=Math.hypot(p.x-before.x,p.z-before.z)*1.5+.07;
  const land=game.landHeight?.(p.x,p.z)??0;
  let support=null;
  const surfaces=game.roadSurfaces(p.x,p.z);
+ const ramp=before.grounded&&before.supportId&&terrain.find(o=>o.id===before.supportId&&o.type==='ramp');
+ if(launchFromRamp(p,before,ramp,surfaces,land,dt))return;
  for(const surface of surfaces){
   const height=surface.y;
   if(height+.035<land)continue;
@@ -343,13 +372,14 @@ function advanceCarOnTerrain(game,terrain,dx,dz,dt){
   Object.assign(p,{y:land,vy:0,grounded:true});
  if(!support&&!p.supportId&&game.isWater?.(p.x,p.z)&&
   (before.grounded||p.y<WATER_LEVEL+.07))Object.assign(p,before);
+ if(p.grounded)p.rampAirborne=false;
 }
 
 function moveCarWithRoad(game,terrain,dx,dz,dt){
  const p=game.player,car=game.car,heading=car.heading;
  let opponent=null;
  for(let attempt=0;attempt<3;attempt++){
-  const before={x:p.x,y:p.y,z:p.z,vy:p.vy,grounded:p.grounded,supportId:p.supportId,roadSurface:p.roadSurface};
+  const before={x:p.x,y:p.y,z:p.z,vy:p.vy,grounded:p.grounded,supportId:p.supportId,roadSurface:p.roadSurface,rampAirborne:p.rampAirborne};
   advanceCarOnTerrain(game,terrain,dx,dz,dt);
   if(p.x===before.x&&p.z===before.z)break;
   const barrier=game.roadBarrierContact(before,p,heading),rival=raceCarContact(game,before,p,heading);

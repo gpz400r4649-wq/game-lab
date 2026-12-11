@@ -334,10 +334,33 @@ test('車は低い側からスロープを登り、続く床を走れる',()=>{
  let usedRamp=false,usedFloor=false;
  for(let i=0;i<160;i++){
   step3D(g,p,{z:-1},.02);
+  assert.ok(!g.player.rampAirborne);
   if(g.player.supportId===p.objects[0].id&&g.player.y>1)usedRamp=true;
   if(g.player.supportId===p.objects[1].id&&g.player.y>3)usedFloor=true;
  }
  assert.ok(usedRamp);assert.ok(usedFloor);
+});
+
+test('スロープを勢いよく登ると、先端から上へ飛んで着地まで前進する',()=>{
+ const p=fresh3D('car'),ramp=part('ramp',0,0);
+ p.objects=[ramp];
+ const g=create3D(p,{testSpawn:{x:0,y:0,z:6,heading:0}});
+ g.car.speed=20;
+ let started,peak=0;
+ for(let i=0;i<108;i++){
+  step3D(g,p,{z:-1,coast:true},.025);
+  peak=Math.max(peak,g.player.y);
+  if(!started&&g.player.rampAirborne){
+   assert.ok(g.car.actualSpeed>=20);
+   assert.ok(!g.player.grounded&&g.player.vy>4);
+   assert.ok(g.player.y>=ramp.h);
+   started={z:g.player.z};
+  }
+  if(started&&g.player.grounded)break;
+ }
+ assert.ok(started&&peak>ramp.h+1.5);
+ assert.ok(g.player.grounded&&g.player.y<.01);
+ assert.ok(g.player.z<started.z-12);
 });
 
 test('ゲートの順ばんを入れ替えられ、飛ばすとクリアにならない',()=>{
