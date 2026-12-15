@@ -1,10 +1,10 @@
-import {createRoadNetwork} from './road-network3d.js?v=20261216a';
-import {terrainHasWater,terrainHeight,validTerrain,WATER_LEVEL} from './terrain3d.js?v=20261216a';
-import {courseStart,createRoadBarrierQuery,createRoadSurfaceQuery,ROAD_DECK_DEPTH,validRoads} from './road3d.js?v=20261216a';
-import {carDimensions,carMotion,createCarRun,raceEndpoint,raceGateHeading,RACE_ENDPOINT_LABELS,DEFAULT_SIGNAL_GREEN,RACE_LAP_OPTIONS,SIGNAL_GREEN_TIMES,updateRaceGates,upgradeCarTuning,validCarAppearance,validCarTuning,validGateFit} from './race3d.js?v=20261216a';
-import {configureTownPart,upgradeTownDriveway,validTownPart,townSolids,townRoadEntrances,validRivals} from './town3d.js?v=20261216a';
-import {createRaceGrid,createTownTraffic,launchRace,raceCarContact,stepRaceRivals,stepTownTraffic} from './town-traffic3d.js?v=20261216a';
-import {validAssemblies} from './assembly3d.js?v=20261216a';
+import {createRoadNetwork} from './road-network3d.js?v=20261216b';
+import {SAND_HEIGHT,terrainHasWater,terrainHeight,validTerrain,WATER_LEVEL} from './terrain3d.js?v=20261216b';
+import {courseStart,createRoadBarrierQuery,createRoadFootprintQuery,createRoadSurfaceQuery,ROAD_DECK_DEPTH,validRoads} from './road3d.js?v=20261216b';
+import {carDimensions,carMotion,createCarRun,raceEndpoint,raceGateHeading,RACE_ENDPOINT_LABELS,DEFAULT_SIGNAL_GREEN,RACE_LAP_OPTIONS,SIGNAL_GREEN_TIMES,updateRaceGates,upgradeCarTuning,validCarAppearance,validCarTuning,validGateFit} from './race3d.js?v=20261216b';
+import {configureTownPart,upgradeTownDriveway,validTownPart,townSolids,townRoadEntrances,validRivals} from './town3d.js?v=20261216b';
+import {createRaceGrid,createTownTraffic,launchRace,raceCarContact,stepRaceRivals,stepTownTraffic} from './town-traffic3d.js?v=20261216b';
+import {validAssemblies} from './assembly3d.js?v=20261216b';
 import {validSupplyFlight,createSupplyFlight,updateSupplyFlight} from './supply3d.js?v=20261216a';
 import {isFurniture,validFurniture,furnitureSolids} from './furniture3d.js?v=20261119d';
 import {FALL_DEFAULTS,validFallDamage,updatePlayerFall,resetPlayerFall} from './fall-damage3d.js?v=20261119d';
@@ -342,6 +342,42 @@ function launchFromRamp(player,before,ramp,surfaces,land,dt){
  return true;
 }
 
+const CAR_RECOVERY_DROP=5;
+
+function carPavementAt(game,{x,y,z}){
+ return game.carPavement?.(x,z).find(surface=>Math.abs(surface.y-y)<=.25);
+}
+
+function carSurfaceSpeed(game){
+ const p=game.player;
+ if(!game.carPavement||!p.grounded||p.supportId||carPavementAt(game,p))return 1;
+ return p.y<SAND_HEIGHT ? .42 : .60;
+}
+
+function updateCarRecovery(game,before){
+ if(!game.carPavement)return false;
+ const {car,player:p}=game;
+ const surface=p.grounded&&carPavementAt(game,p);
+ if(surface){
+  // Keep the nose of the car clear of the end or edge of the road on recovery.
+  const reach=Math.max(1.5,(car.dimensions?.length??4)/2);
+  const dx=-Math.sin(car.heading)*reach,dz=-Math.cos(car.heading)*reach;
+  if(carPavementAt(game,{x:p.x+dx,z:p.z+dz,y:surface.y+surface.slopeX*dx+surface.slopeZ*dz}))
+   car.safeRoad={x:p.x,y:p.y,z:p.z,heading:car.heading};
+ }
+ // Compare to the start of the fall so a long downhill drive on grass is safe.
+ const fallStart=car.fallStartY??before.y;
+ car.fallStartY=p.grounded?null:fallStart;
+ const inWater=p.y<WATER_LEVEL+.07&&game.isWater?.(p.x,p.z);
+ if(!car.safeRoad||surface||(!p.grounded&&!inWater)||fallStart-p.y<CAR_RECOVERY_DROP)return false;
+ const {x,y,z,heading}=car.safeRoad;
+ Object.assign(p,{x,y,z,vy:0,grounded:true,supportId:null,rampAirborne:false,roadSurface:game.roadSurfaces(x,z).find(road=>Math.abs(road.y-y)<=.25)??null});
+ if(car.dimensions)p.collisionExtents=carCollisionExtents(car.dimensions,heading);
+ Object.assign(car,{heading,speed:0,steering:0,brakePressure:0,slip:0,drifting:false,driftCharge:0,driftGrace:0,
+  turboTime:0,dashPadTime:0,raceBump:null,fallStartY:null});
+ return true;
+}
+
 function advanceCarOnTerrain(game,terrain,dx,dz,dt){
  const p=game.player;
  const before={x:p.x,y:p.y,z:p.z,vy:p.vy,grounded:p.grounded,supportId:p.supportId,roadSurface:p.roadSurface,rampAirborne:p.rampAirborne};
@@ -372,7 +408,11 @@ function advanceCarOnTerrain(game,terrain,dx,dz,dt){
  else if(game.landHeight&&!p.supportId&&before.grounded&&!before.supportId&&Math.abs(land-before.y)<=rise)
   Object.assign(p,{y:land,vy:0,grounded:true});
  if(!support&&!p.supportId&&game.isWater?.(p.x,p.z)&&
-  (before.grounded||p.y<WATER_LEVEL+.07))Object.assign(p,before);
+  (before.grounded||p.y<WATER_LEVEL+.07)){
+  const fellIntoWater=game.car.safeRoad&&!before.grounded&&
+   (game.car.fallStartY??before.y)-p.y>=CAR_RECOVERY_DROP;
+  if(!fellIntoWater)Object.assign(p,before);
+ }
  if(p.grounded)p.rampAirborne=false;
 }
 
@@ -440,6 +480,7 @@ export function create3D(p,{testSpawn,observe=false}={}){synchronizeCharacterDef
    game.isWater=(x,z)=>terrainHasWater(p.terrain,p.water,x,z);
   }
   game.roadSurfaces=createRoadSurfaceQuery(p.roads,p);
+  if(p.roads?.length)game.carPavement=createRoadFootprintQuery(p.roads,worldHalf(p),{sidewalks:false});
   const entrances=[...townRoadEntrances(p.objects,p.roads),...network.barrierEntrances];
   game.roadBarrierContact=createRoadBarrierQuery(p.roads,p,entrances,dimensions);
   game.town=createTownTraffic(p,network);
@@ -450,6 +491,10 @@ export function create3D(p,{testSpawn,observe=false}={}){synchronizeCharacterDef
     game.town.rivals=game.race.rivals;game.car.heading=game.race.player.heading;
     if(dimensions)game.player.collisionExtents=carCollisionExtents(dimensions,game.car.heading);
    }
+  }
+  if(carPavementAt(game,game.player)){
+   const {x,y,z}=game.player;
+   game.car.safeRoad={x,y,z,heading:game.car.heading};
   }
  }
  return game;
@@ -484,7 +529,7 @@ export function step3D(g,p,input,dt){
     const beforeHeading=g.car.heading;
     const bump=g.car.raceBump,fade=bump?Math.max(0,1-(g.time-bump.time)/.24):0;
     const bumpX=fade?bump.x*fade*dt:0,bumpZ=fade?bump.z*fade*dt:0;
-    const movement=carMotion(g.car,input,player.grounded,dt,carGroundSlope(player,g.objects,g.landHeight));
+    const movement=carMotion(g.car,input,player.grounded,dt,carGroundSlope(player,g.objects,g.landHeight),carSurfaceSpeed(g));
     if(g.car.heading!==beforeHeading&&g.roadBarrierContact(beforeDrive,beforeDrive,g.car.heading)){
       g.car.heading=beforeHeading;
       movement.x=-Math.sin(beforeHeading+g.car.slip)*g.car.speed*dt;
@@ -505,9 +550,14 @@ export function step3D(g,p,input,dt){
     // Sample collisions and gate entry between rendered frames at high speed.
     const distance=Math.hypot(movement.x,movement.z);
     const steps=Math.max(1,Math.ceil(distance/.6)),stepTime=dt/steps;
-    let elapsed=0,previous=beforeDrive,opponent=null;
+    let elapsed=0,previous=beforeDrive,opponent=null,recovered=false;
     for(let i=0;i<steps;i++){
       opponent=moveCarWithRoad(g,terrain,movement.x/steps,movement.z/steps,stepTime)??opponent;
+      if(updateCarRecovery(g,previous)){
+       recovered=true;elapsed=dt;
+       tell('コースにもどったよ');
+       break;
+      }
       if(player.grounded&&movement.x**2+movement.z**2>0&&!input.brake&&(input.z||0)<=0&&g.car.speed>0&&
        terrain.some(part=>part.type==='dashPad'&&dashPadCrossed(part,previous,player)))g.car.dashPadTime=DASH_PAD_SECONDS;
       elapsed+=stepTime;
@@ -516,8 +566,8 @@ export function step3D(g,p,input,dt){
       if(g.state!=='playing')break;
       previous={x:player.x,y:player.y,z:player.z};
     }
-    const travelled=Math.hypot(player.x-beforeDrive.x,player.z-beforeDrive.z);
-    if(g.state==='playing'&&distance>.001&&travelled<distance*.35){
+    const travelled=recovered?0:Math.hypot(player.x-beforeDrive.x,player.z-beforeDrive.z);
+    if(!recovered&&g.state==='playing'&&distance>.001&&travelled<distance*.35){
       if(opponent){
        const direction=Math.sign(g.car.speed);
        const ahead=Math.max(0,opponent.speed*direction*Math.cos(g.car.heading-opponent.heading));

@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js';
-import {TERRAIN_STEP,WATER_LEVEL,WATER_MASK_THRESHOLD,bridgeRuns,forEachTerrainBrushSite,legacyTerrainWater,terrainBrushAnchor,terrainHeight} from './terrain3d.js?v=20261216a';
-import {createRoadFootprintQuery,createRoadSectionQuery} from './road3d.js?v=20261216a';
+import {SAND_HEIGHT,TERRAIN_STEP,WATER_LEVEL,WATER_MASK_THRESHOLD,bridgeRuns,forEachTerrainBrushSite,legacyTerrainWater,terrainBrushAnchor,terrainHasWater,terrainHeight} from './terrain3d.js?v=20261216b';
+import {createRoadFootprintQuery,createRoadSectionQuery} from './road3d.js?v=20261216b';
 
 function clipWater(points,axis,limit){
  const result=[];
@@ -30,6 +30,7 @@ export function createTerrainView(scene){
  brush.name='terrain-brush';brush.visible=false;brushFill.renderOrder=1;brushLine.renderOrder=2;brush.add(brushFill,brushLine);
  pier.count=0;scene.add(land,water,pier,brush);
  const flat=new T.Color(0xbcd5ac),hill=new T.Color(0x87b377),summit=new T.Color(0x9caa90),bed=new T.Color(0x91ab91);
+ const sand=new T.Color(0xdac397);
  const tint=new T.Color(),matrix=new T.Matrix4();
  let previous=null,extent=0,previousRoads,previousWater;
  let brushStamp='',brushTerrain,brushWater;
@@ -76,14 +77,15 @@ export function createTerrainView(scene){
    mesh.material.color.setHex(color);
   }
  }
- function drawLand(terrain,half){
+ function drawLand(terrain,half,mask){
   land.geometry.dispose();
   const geometry=new T.PlaneGeometry(half*2,half*2,half*2/TERRAIN_STEP,half*2/TERRAIN_STEP);
   geometry.rotateX(-Math.PI/2);
   const points=geometry.attributes.position,colors=[];
   for(let i=0;i<points.count;i++){
-   const y=terrainHeight(terrain,points.getX(i),points.getZ(i));points.setY(i,y);
+   const x=points.getX(i),z=points.getZ(i),y=terrainHeight(terrain,x,z);points.setY(i,y);
    tint.copy(flat).lerp(y<0?bed:hill,Math.min(1,Math.abs(y)/18));
+   if(y<SAND_HEIGHT&&!terrainHasWater(terrain,mask,x,z))tint.lerp(sand,Math.min(1,(SAND_HEIGHT-y)/.5));
    tint.lerp(summit,Math.min(1,Math.max(0,(y-36)/84)));colors.push(tint.r,tint.g,tint.b);
   }
   geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));geometry.computeVertexNormals();
@@ -152,7 +154,7 @@ export function createTerrainView(scene){
   const dirty=previous!==terrain||extent!==half;
   if(!land.visible)water.visible=false;
   else {
-   if(dirty)drawLand(terrain,half);
+   if(dirty||previousWater!==mask)drawLand(terrain,half,mask);
    if(dirty||previousWater!==mask)drawWater(terrain,mask,half);
   }
   if(dirty||previousRoads!==roads||previousWater!==mask)drawPiers(terrain,roads||[],mask,half);

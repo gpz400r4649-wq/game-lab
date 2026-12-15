@@ -4,6 +4,7 @@ import {MAX_CAR_ELEVATION} from './limits3d.js?v=20261216a';
 export const TERRAIN_STEP=10;
 export const WATER_LEVEL=-.45;
 export const WATER_MASK_THRESHOLD=.15;
+export const SAND_HEIGHT=-.3;
 const BRIDGE_CLEARANCE=1.2;
 
 export function validTerrain(terrain,world,values){

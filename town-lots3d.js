@@ -1,1 +1,1 @@
-export {addTownStroke,isTownLotKind,townLots} from './town3d.js?v=20261216a';
+export {addTownStroke,isTownLotKind,townLots} from './town3d.js?v=20261216b';

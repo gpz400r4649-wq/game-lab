@@ -382,6 +382,72 @@ test('ダッシュ床を踏んだ車だけが加速し、別の高さからは�
  assert.ok(!above.car.dashPadTime);
 });
 
+test('草地と乾いた砂地では加速が抑えられ、上を通る道路は路面と判定しない',()=>{
+ const p=fresh3D('car');
+ p.roads=[
+  {id:'flat',width:8,closed:false,points:[{x:0,z:50},{x:0,z:-50}]},
+  {id:'overhead',width:8,closed:false,points:[{x:20,y:10,z:50},{x:20,y:10,z:-50}]}
+ ];
+ p.terrain=Object.fromEntries([-5,-4,-3,-2,-1,0,1,2,3,4,5].map(z=>['4,'+z,-1]));
+ p.water={};
+ const drive=(x,y)=>{
+  const g=create3D(p,{testSpawn:{x,y,z:45,heading:0}});
+  g.car.speed=20;
+  tick(g,p,2,{z:-1});
+  assert.equal(g.player.y,y);
+  return g.car.speed;
+ };
+ const paved=drive(0,0),grass=drive(20,0),sand=drive(40,-1);
+ assert.ok(paved>grass+4&&grass>sand+3);
+});
+
+test('高い道路から落ちると路面に戻り、同じレースでゴールできる',()=>{
+ const p=fresh3D('car');
+ p.roads=[{id:'ridge',width:8,closed:false,points:[{x:0,y:12,z:12},{x:0,y:12,z:-35}]}];
+ p.objects=[
+  fitRaceGate({...part('raceGate'),gateRole:'start'},p.roads,{x:0,y:12,z:0}),
+  fitRaceGate({...part('raceGate'),gateRole:'finish'},p.roads,{x:0,y:12,z:-28})
+ ];
+ const g=create3D(p);
+ tick(g,p,3.1,{});
+ const started=g.race.startedAt;
+ assert.ok(started!==null);
+ g.car.heading=Math.PI;
+ g.car.speed=14;
+ for(let i=0;i<175&&!g.message;i++)step3D(g,p,{z:-1},.02);
+ assert.equal(g.message,'コースにもどったよ');
+ assert.equal(g.player.y,12);
+ assert.ok(g.player.z>5&&g.player.z<11);
+ assert.equal(g.car.speed,0);
+ assert.equal(g.car.actualSpeed,0);
+ assert.equal(g.race.startedAt,started);
+ assert.equal(g.car.nextGate,1);
+ assert.equal(g.state,'playing');
+ g.car.heading=0;
+ tick(g,p,5,{z:-1});
+ assert.equal(g.state,'won');
+ assert.ok(g.race.playerFinishedAt>started+2);
+});
+
+test('崖から川に落ちると復帰し、小さな段差では草地を走り続ける',()=>{
+ const p=fresh3D('car');
+ p.terrain={'0,-1':-3,'0,-2':-3,'0,-3':-3,'0,-4':-3,'1,-1':-3,'1,-2':-3,'1,-3':-3,'1,-4':-3};
+ p.water=Object.fromEntries(Object.keys(p.terrain).map(key=>[key,1]));
+ const drive=(x,y)=>{
+  p.roads=[{id:'ledge',width:8,closed:false,points:[{x,y,z:14},{x,y,z:0}]}];
+  const g=create3D(p,{testSpawn:{x,y,z:5,heading:0}});
+  g.car.speed=12;
+  for(let i=0;i<125&&!g.message;i++)step3D(g,p,{z:-1},.02);
+  return g;
+ };
+ const water=drive(3,9),grass=drive(-15,1);
+ assert.equal(water.message,'コースにもどったよ');
+ assert.equal(water.player.y,9);
+ assert.equal(grass.message,'');
+ assert.equal(grass.player.y,0);
+ assert.ok(grass.player.z<-8);
+});
+
 test('CPUが空いた外側のラインに移ってダッシュ床を踏む',()=>{
  const p=fresh3D('car');
  p.roads=[{id:'turn',width:8,closed:false,points:[{x:-42,z:0},{x:0,z:0},{x:22,z:-22},{x:22,z:-58}]}];
