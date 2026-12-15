@@ -1,37 +1,37 @@
-import {moveRaceGate,orderedRaceGates,RACE_ENDPOINT_LABELS} from './race3d.js?v=20261210d';
+import {moveRaceGate,orderedRaceGates,RACE_ENDPOINT_LABELS} from './race3d.js?v=20261216a';
 import {FURNITURE_PRESETS,isFurniture,furnitureIcon} from './furniture3d.js?v=20261119d';
-import {prepareEnemyDropWeapon} from './enemy-loot3d.js?v=20261210d';
+import {prepareEnemyDropWeapon} from './enemy-loot3d.js?v=20261216a';
 import {fencePresetKey,floorPresetKey,FLOOR_PRESETS,RAMP_PRESETS,FENCE_PRESETS,ROOF_PRESETS,architectureIcon} from './architecture3d.js?v=20261119o';
-import {renderAllyRangePreview} from './ally-range-preview3d.js?v=20261210d';
+import {renderAllyRangePreview} from './ally-range-preview3d.js?v=20261216a';
 import {createChoiceControl} from './choices3d.js?v=20261201k';
-import {sharedDefaultsType,applyBlockDefaults,sharedKeys,synchronizeCharacterDefaults,useCharacterDefaults,inheritNewCharacter,writeCharacterDefaults} from './character-defaults3d.js?v=20261210d';
-import {copyEnemySettings,ENEMY_COPY_GROUPS} from './enemy-batch3d.js?v=20261211a';
-import {ACTOR_HATS} from './actor3d.js?v=20261210d';
-import {makeTool} from './building3d.js?v=20261210d';
-import {findDuplicatePosition} from './editor-drag3d.js?v=20261210d';
-import {chaseGraceSeconds} from './enemy-ai3d.js?v=20261210d';
-import {openWaypointEditor} from './waypoint-ui3d.js?v=20261210d';
-import {openPatrolEditor} from './patrol-ui3d.js?v=20261210d';
-import {enemyRoutineChoices,setEnemyRoutineChoice,lostChoiceLabels,routineFlow} from './enemy-behavior-presets3d.js?v=20261210d';
-import {renderBehaviorExamples} from './enemy-behavior-ui3d.js?v=20261210d';
-import {inGridRange,fitRoamingEnemy} from './enemy-range3d.js?v=20261210d';
-import {closeLiveRangeEditor,renderEnemyRange as renderEnemyRangeBase} from './enemy-range-ui3d.js?v=20261210d';
+import {sharedDefaultsType,applyBlockDefaults,sharedKeys,synchronizeCharacterDefaults,useCharacterDefaults,inheritNewCharacter,writeCharacterDefaults} from './character-defaults3d.js?v=20261216a';
+import {copyEnemySettings,ENEMY_COPY_GROUPS} from './enemy-batch3d.js?v=20261216a';
+import {ACTOR_HATS} from './actor3d.js?v=20261216a';
+import {makeTool} from './building3d.js?v=20261216a';
+import {findDuplicatePosition} from './editor-drag3d.js?v=20261216a';
+import {chaseGraceSeconds} from './enemy-ai3d.js?v=20261216a';
+import {openWaypointEditor} from './waypoint-ui3d.js?v=20261216a';
+import {openPatrolEditor} from './patrol-ui3d.js?v=20261216a';
+import {enemyRoutineChoices,setEnemyRoutineChoice,lostChoiceLabels,routineFlow} from './enemy-behavior-presets3d.js?v=20261216a';
+import {renderBehaviorExamples} from './enemy-behavior-ui3d.js?v=20261216a';
+import {inGridRange,fitRoamingEnemy} from './enemy-range3d.js?v=20261216a';
+import {closeLiveRangeEditor,renderEnemyRange as renderEnemyRangeBase} from './enemy-range-ui3d.js?v=20261216a';
 import {gunPreviewSVG} from './appearance3d.js?v=20261119d';
 import {DOOR_PRESETS,doorUsesGlass,doorCanOpen,isSlidingDoor,doorDimensions} from './doors3d.js?v=20261119d';
-import {COURSE_PART_TYPES,MAX_PARTS,partHeightLimit} from './limits3d.js?v=20261210c';
+import {COURSE_PART_TYPES,MAX_PARTS,partHeightLimit} from './limits3d.js?v=20261216a';
 import {coordinateLimit} from './world3d.js?v=20261119d';
 import {setReadingText,applyReadings,kanaText} from './readings3d.js?v=20261201k';
-import {actionsFor} from './events3d.js?v=20261210d';
-import {renderEventEditor} from './event-editor3d.js?v=20261210d';
+import {actionsFor} from './events3d.js?v=20261216a';
+import {renderEventEditor} from './event-editor3d.js?v=20261216a';
 import {DESTRUCTIBLE_TYPES,LIMITS} from './weapons3d.js?v=20261119d';
-import {alignPiece,gridStep,editorPlacementReason} from './building3d.js?v=20261210d';
-import {part,ENEMY_SCALES,PARTS,WEAPON_PRESETS,CONDITION_NAMES,clamp} from './engine3d.js?v=20261211a';
-import {TOWN_PARTS} from './town3d.js?v=20261210d';
+import {alignPiece,gridStep,editorPlacementReason} from './building3d.js?v=20261216a';
+import {part,ENEMY_SCALES,PARTS,WEAPON_PRESETS,CONDITION_NAMES,clamp} from './engine3d.js?v=20261216a';
+import {TOWN_PARTS} from './town3d.js?v=20261216a';
 
-const ICONS={trafficSignal:'🚦',raceGate:'🏁',actor:'💬',plate:'▣',ally:'🛡',weapon:'🔫',select:'↖',ramp:'◩',wall:'▥',floor:'▱',roof:'⌂',box:'▧',platform:'▰',ladder:'🪜',moving:'↔',bounce:'⇧',enemy:'🤖',star:'✦',key:'⚿',door:'▣',heal:'♥',checkpoint:'⚑',hazard:'⚠',goal:'🏁',erase:'⌫'};
+const ICONS={trafficSignal:'🚦',raceGate:'🏁',actor:'💬',plate:'▣',ally:'🛡',weapon:'🔫',select:'↖',ramp:'◩',wall:'▥',floor:'▱',roof:'⌂',box:'▧',platform:'▰',ladder:'🪜',moving:'↔',bounce:'⇧',dashPad:'»',enemy:'🤖',star:'✦',key:'⚿',door:'▣',heal:'♥',checkpoint:'⚑',hazard:'⚠',goal:'🏁',erase:'⌫'};
 const DESCRIPTIONS={trafficSignal:'90°まわして道に向けよう。たしかめると、あお・きいろ・あかに切りかわるよ。',raceGate:'数字が小さいゲートからじゅんばんにとおるよ。ぜんぶとおるとゴール！',actor:'名前とせりふを書こう。交換する品を置くとお店になるよ。',plate:'踏んでいる間、えらんだドアが開くよ。',ally:'近くで「ついてきて」と呼ぶと、一緒に戦うよ。',weapon:'地面に置いて、ふれると拾える銃。持ちもの・銃づくりで用意した銃をえらぼう。',ramp:'低いほうから歩くと、そのまま登れるスロープ。回して好きな向きにつなげよう。',wall:'家を囲う壁。向きを変えてつなげよう。',floor:'家の床と天井に使える板。壁の内側にぴったり合うよ。',roof:'壁の上にのせる三角屋根。向きを変えて家を仕上げよう。',
   box:'かべや建物をつくれる、かたいブロック。',platform:'ジャンプで乗れる足場。高さを変えてコースにしよう。',ladder:'壁のよこや高いゆかのふちにおけるよ。近づいて、スティックでのぼったりおりたりしよう。',
-  moving:'置くだけで行ったり来たり。乗ると一緒に運んでくれるよ。',bounce:'ふれると大ジャンプ！ 飛ぶ強さを変えてみよう。',
+  moving:'置くだけで行ったり来たり。乗ると一緒に運んでくれるよ。',dashPad:'どうろの上におこう。ふむと、くるまが短いあいだ加速するよ。',bounce:'ふれると大ジャンプ！ 飛ぶ強さを変えてみよう。',
   enemy:'動きかたと、攻撃してくるかを別々にえらべるよ。攻撃するマスも工夫してみよう。',star:'ふれると拾える星。得点をもらうほか、銃を拾うなどの役割にも変えられるよ。',
   key:'ふれると拾えるアイテム。取ったときに何が起きるか、イベントで変えられるよ。',door:'カギや星などの条件でイベントが起きるよ。開ける以外の役割も作れるよ。',
   heal:'回復だけなら体力が減ったときに拾えるよ。ほかのイベントを加えると、体力が満タンでも拾えるよ。',checkpoint:'ふれたときのイベントを作ろう。元の役割は、ここから復活できる場所の記録だよ。',
@@ -443,7 +443,7 @@ export function createWorkshop(api){
     const rows=car?
       [['#palette3',[]],['#palette-extra3',[]],['#city-parts3',[...(project.raceLaps?['lap']:['start','finish','lap']),...COURSE_PART_TYPES]]]:
       [['#palette3',['wall','floor','roof','ramp','box','platform','ladder','moving','bounce','hazard','door']],['#palette-extra3',['enemy','ally','actor','weapon','star','key','heal','checkpoint','plate','goal']]];
-    const shortNames={wall:'かべ・まど',floor:'ゆか',roof:'やね',ramp:'スロープ',box:'ブロック・かぐ',moving:'うごく',platform:'あしば',bounce:'ジャンプ',hazard:'ダメージ',enemy:'てき',ally:'みかた',actor:'やくしゃ',weapon:'じゅう',star:'ほし',key:'カギ',heal:'かいふく',checkpoint:'セーブ',plate:'スイッチ',goal:'ゴール'};
+    const shortNames={wall:'かべ・まど',floor:'ゆか',roof:'やね',ramp:'スロープ',box:'ブロック・かぐ',moving:'うごく',platform:'あしば',bounce:'ジャンプ',dashPad:'ダッシュ床',hazard:'ダメージ',enemy:'てき',ally:'みかた',actor:'やくしゃ',weapon:'じゅう',star:'ほし',key:'カギ',heal:'かいふく',checkpoint:'セーブ',plate:'スイッチ',goal:'ゴール'};
     for(const [selector,types]of rows){
       const palette=$(selector);palette.replaceChildren();
       for(const choice of types){

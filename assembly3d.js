@@ -1,7 +1,7 @@
-import {GRID_PARTS,GRID,editorPlacementReason,topAt} from './building3d.js?v=20261210d';
-import {MAX_PARTS} from './limits3d.js?v=20261210c';
+import {GRID_PARTS,GRID,editorPlacementReason,topAt} from './building3d.js?v=20261216a';
+import {MAX_PARTS} from './limits3d.js?v=20261216a';
 import {coordinateLimit} from './world3d.js?v=20261119d';
-import {terrainHeight,WATER_LEVEL} from './terrain3d.js?v=20261210c';
+import {terrainHeight,WATER_LEVEL} from './terrain3d.js?v=20261216a';
 
 export const MAX_ASSEMBLIES=24;
 export const MAX_ASSEMBLY_PARTS=128;

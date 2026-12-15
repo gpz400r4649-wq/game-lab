@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.min.js';
-import {TOWN_PARTS,houseGarage,townDrivewayProfile,townLocal,visitorParking} from './town3d.js?v=20261210d';
-import {makeCarModel,updateCarModel} from './race-model3d.js?v=20261210d';
-import {MAX_PARTS} from './limits3d.js?v=20261210c';
+import {TOWN_PARTS,houseGarage,townDrivewayProfile,townLocal,visitorParking} from './town3d.js?v=20261216a';
+import {makeCarModel,updateCarModel} from './race-model3d.js?v=20261216a';
+import {MAX_PARTS} from './limits3d.js?v=20261216a';
 
 const mat=color=>new T.MeshStandardMaterial({color,roughness:.85});
 const chalk=new T.MeshBasicMaterial({color:0xf9f5ed}),asphalt=mat(0x4c5360),wall=mat(0xe2c5a7),

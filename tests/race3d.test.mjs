@@ -363,6 +363,40 @@ test('スロープを勢いよく登ると、先端から上へ飛んで着地�
  assert.ok(g.player.z<started.z-12);
 });
 
+test('ダッシュ床を踏んだ車だけが加速し、別の高さからは反応しない',()=>{
+ const p=fresh3D('car'),pad=part('dashPad',2,0);
+ p.objects=[pad];
+ const saved=validate3D(JSON.parse(JSON.stringify(p)));
+ assert.equal(saved.objects[0].type,'dashPad');
+ const over=create3D(saved,{testSpawn:{x:2,y:0,z:5,heading:0}});
+ const inside=create3D(saved,{testSpawn:{x:-2,y:0,z:5,heading:0}});
+ over.car.speed=inside.car.speed=20;
+ for(let i=0;i<23;i++)for(const g of [over,inside])step3D(g,saved,{z:-1},.025);
+ assert.ok(over.car.dashPadTime>0&&over.car.speed>inside.car.speed+3);
+ assert.ok(!inside.car.dashPadTime);
+ const bridge={...saved,roads:[{id:'bridge',width:8,closed:false,points:[{x:2,y:4,z:18},{x:2,y:4,z:-18}]}]};
+ const above=create3D(bridge,{testSpawn:{x:2,y:4,z:5,heading:0}});
+ above.car.speed=20;
+ for(let i=0;i<23;i++)step3D(above,bridge,{z:-1},.025);
+ assert.equal(above.player.y,4);
+ assert.ok(!above.car.dashPadTime);
+});
+
+test('CPUが空いた外側のラインに移ってダッシュ床を踏む',()=>{
+ const p=fresh3D('car');
+ p.roads=[{id:'turn',width:8,closed:false,points:[{x:-42,z:0},{x:0,z:0},{x:22,z:-22},{x:22,z:-58}]}];
+ p.rivals=[{speed:.9,corner:1.25}];
+ p.objects=[fitRaceGate({...part('raceGate'),gateRole:'start'},p.roads,{x:-34,y:0,z:0}),
+  fitRaceGate({...part('raceGate'),gateRole:'finish'},p.roads,{x:22,y:0,z:-44}),part('dashPad',19,-16)];
+ const g=create3D(validate3D(p)),rival=g.town.rivals[0],inside=rival.path;
+ g.player.z=30;
+ for(let i=0;i<480&&!rival.dashPadTime;i++)step3D(g,p,{coast:true},.025);
+ assert.ok(rival.path!==inside&&rival.dashPadTime>0);
+ const speed=rival.speed;
+ step3D(g,p,{coast:true},.025);
+ assert.ok(rival.speed>speed+.25);
+});
+
 test('ゲートの順ばんを入れ替えられ、飛ばすとクリアにならない',()=>{
  const p=fresh3D('car'),later=part('raceGate',0,4),first=part('raceGate',0,0);
  p.objects=[later,first];moveRaceGate(p.objects,first,1);

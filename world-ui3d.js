@@ -1,9 +1,9 @@
-import {courseStart,roadSegmentStyle,savedRoadPath} from './road3d.js?v=20261210d';
+import {courseStart,roadSegmentStyle,savedRoadPath} from './road3d.js?v=20261216a';
 import {createChoiceControl} from './choices3d.js?v=20261201k';
-import {MAX_PARTS} from './limits3d.js?v=20261210c';
+import {MAX_PARTS} from './limits3d.js?v=20261216a';
 import {worldSize,coordinateLimit,WORLD_SIZES,resizeReason,spawnReason} from './world3d.js?v=20261202a';
 import {setReadingText} from './readings3d.js?v=20261201k';
-import {validTerrain,terrainHasWater,terrainHeight,TERRAIN_STEP} from './terrain3d.js?v=20261210c';
+import {validTerrain,terrainHasWater,terrainHeight,TERRAIN_STEP} from './terrain3d.js?v=20261216a';
 function drawMapTerrain(ctx,project,at,half,size){
  if(!project.terrain)return;
  const step=TERRAIN_STEP/2;

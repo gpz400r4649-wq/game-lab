@@ -43,3 +43,30 @@ export function roadPartSpan(part,x,z,padX=0,padZ=0){
  }
  return {bottom:part.y+bottom,top:part.y+top};
 }
+
+export const DASH_PAD_SECONDS=1;
+export const DASH_PAD_ACCELERATION=15;
+export const dashPadBonus=maxSpeed=>Math.min(7,maxSpeed*.25);
+
+export function dashPadCrossed(pad,before,after){
+ const slope=pad.roadSlope??{x:0,z:0};
+ const offset=point=>{
+  const x=point.x-pad.x,z=point.z-pad.z;
+  return [x,z,point.y-pad.y-x*slope.x-z*slope.z];
+ };
+ const from=offset(before),to=offset(after),extent=[pad.w/2,pad.d/2,.38];
+ if(from.every((value,i)=>Math.abs(value)<=extent[i]))return false;
+ let enter=0,exit=1;
+ for(const [i,half] of extent.entries()){
+  const delta=to[i]-from[i];
+  if(Math.abs(delta)<1e-8){
+   if(Math.abs(from[i])>half)return false;
+   continue;
+  }
+  const first=(-half-from[i])/delta,last=(half-from[i])/delta;
+  enter=Math.max(enter,Math.min(first,last));
+  exit=Math.min(exit,Math.max(first,last));
+  if(enter>exit)return false;
+ }
+ return true;
+}

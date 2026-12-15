@@ -1,8 +1,9 @@
-import {createRoadNetwork} from './road-network3d.js?v=20261210d';
-import {courseStart,createRoadFootprintQuery,cutRoadTerrain,nearestRoad,roadRepairEnds,roadRepairPlan,roadTerrainConflicts,savedRoadPath,validRoads} from './road3d.js?v=20261210d';
-import {lapCircuit,raceCourseGates,raceEndpoint,raceGateHeading,raceGateWidth,trafficSignalPhase} from './race3d.js?v=20261210d';
-import {AUTO_TOWN_DESTINATION,MAX_TOWN_CARS,TOWN_PARTS,townDrivewayProfile,townFleetSettings,townLocal,townParkingCapacity,townPlacementReason,visitorParking} from './town3d.js?v=20261210d';
+import {createRoadNetwork} from './road-network3d.js?v=20261216a';
+import {courseStart,createRoadFootprintQuery,cutRoadTerrain,nearestRoad,roadRepairEnds,roadRepairPlan,roadTerrainConflicts,savedRoadPath,validRoads} from './road3d.js?v=20261216a';
+import {lapCircuit,raceCourseGates,raceEndpoint,raceGateHeading,raceGateWidth,trafficSignalPhase} from './race3d.js?v=20261216a';
+import {AUTO_TOWN_DESTINATION,MAX_TOWN_CARS,TOWN_PARTS,townDrivewayProfile,townFleetSettings,townLocal,townParkingCapacity,townPlacementReason,visitorParking} from './town3d.js?v=20261216a';
 import {worldHalf} from './world3d.js?v=20261119d';
+import {DASH_PAD_ACCELERATION,DASH_PAD_SECONDS,dashPadBonus,dashPadCrossed} from './road-part3d.js?v=20261216a';
 
 const gap=(a,b)=>Math.hypot(b.x-a.x,b.z-a.z);
 const near=(a,b)=>gap(a,b)<.01&&Math.abs(a.y-b.y)<.04;
@@ -386,6 +387,20 @@ export function createRaceGrid(project,network,car){
  const width=nearestRoad(project.roads,first,1.25)?.width??raceGateWidth(first);
  const spread=Math.max(1.9,((car.dimensions?.width??1.9)+RACE_BODY.width)/2+.24);
  const lanes=entrants.length?raceLanes(path,project,spread):[];
+ const pads=project.objects.filter(part=>part.type==='dashPad');
+ const dashLines=new Map();
+ if(pads.length&&lanes.length){
+  const wider=[3.5,5,6.5].filter(offset=>offset>spread+.4).flatMap(offset=>raceLanes(path,project,offset));
+  for(const line of [path,...lanes,...wider]){
+   const sites=[];
+   for(const pad of pads){
+    const at=projectRaceDistance(line,pad);
+    if(dashPadCrossed(pad,sample(line,at-3),sample(line,at))||
+     dashPadCrossed(pad,sample(line,at),sample(line,at+3)))sites.push({pad,at});
+   }
+   if(sites.length)dashLines.set(line,sites);
+  }
+ }
  const twoWide=lanes.length>0&&width>=(car.dimensions?.width??1.9)+2.45&&
   gap(sample(lanes[0],0),sample(lanes[1],0))>=spread*1.65;
  const columns=twoWide?2:1;
@@ -414,7 +429,7 @@ export function createRaceGrid(project,network,car){
   return {...vehicle(line,{speedFactor:rival.speed,corner:rival.corner,rival:true,laps:0,finishedAt:null,index:i+1}),
    ...sample(line,distance),distance};
  });
- return {path,lanes,laneHasApproach,checkpoints,player,playerDistance,rivals,startsAt:3,startedAt:null,playerFinishedAt:null,
+ return {path,lanes,laneHasApproach,pads,dashLines,checkpoints,player,playerDistance,rivals,startsAt:3,startedAt:null,playerFinishedAt:null,
   direction:Math.cos(heading-gateHeading)>=0?-1:1};
 }
 
@@ -461,11 +476,11 @@ function setLeg(car,phase,path,waitUntil){
  car.phase=phase;car.path=path;car.distance=0;car.speed=0;car.waitUntil=waitUntil;
 }
 
-function drive(car,limit,stop,dt,{brakeAt=stop,throughEnd=false,contactSpeed,positionAt}={}){
+function drive(car,limit,stop,dt,{brakeAt=stop,throughEnd=false,contactSpeed,positionAt,acceleration=4}={}){
  const room=Math.max(0,stop-car.distance);
  const target=Math.min(limit,Math.sqrt(12*Math.max(0,brakeAt-car.distance)));
  car.braking=target+.1<car.speed;
- car.speed=stepTowards(car.speed,target,(car.braking?7:4)*dt);
+ car.speed=stepTowards(car.speed,target,(car.braking?7:acceleration)*dt);
  const delta=Math.min(car.speed*dt,room);
  car.distance+=delta;car.wheelAngle-=delta/.36;
  const position=positionAt?positionAt(car.distance):sample(car.path,car.distance),turn=angle(position.heading-car.heading);
@@ -601,14 +616,32 @@ function passingLane(rival,race,traffic){
  for(const lane of race.lanes){
   if(lane===path)continue;
   if([0,look/2,look].some(ahead=>gap(sample(lane,distance+ahead),sample(path,distance+ahead))<1.7))continue;
-  const clear=traffic.every(other=>{
+  if(raceLaneClear(lane,rival,traffic,look))return lane;
+ }
+ return null;
+}
+
+function raceLaneClear(lane,rival,traffic,look){
+ const {distance,speed}=rival;
+ return traffic.every(other=>{
    const rear=Math.max(4.5,Math.min(18,4.5+(other.speed-speed)*.6));
    const at=projectRaceDistance(lane,other,distance-rear,distance+look);
    const position=sample(lane,at),yaw=angle(position.heading-other.heading);
    const width=(RACE_BODY.width+other.body.width*Math.abs(Math.cos(yaw))+other.body.length*Math.abs(Math.sin(yaw)))/2;
    return position.y+RACE_BODY.height<=other.y||other.y+other.body.height<=position.y||gap(other,position)>=width+.19;
-  });
-  if(clear)return lane;
+ });
+}
+
+function laneForDashPad(rival,race,traffic){
+ if(!race.dashLines.size)return null;
+ const {path,speed,distance}=rival;
+ const minimum=Math.max(5,speed*.95+2),look=minimum+12;
+ const ahead=(sites)=>sites?.some(site=>site.at>=distance&&site.at<=distance+look);
+ if((distance<0&&!race.laneHasApproach)||ahead(race.dashLines.get(path)))return null;
+ for(const [lane,sites] of race.dashLines){
+  if(lane===path)continue;
+  const available=sites.some(({at})=>at>=distance+minimum&&at<=distance+look);
+  if(available&&raceLaneClear(lane,rival,traffic,look))return lane;
  }
  return null;
 }
@@ -644,7 +677,8 @@ function raceMovement(rival,traffic,dt){
   laneChange.progress=progress;
  }
  // Only actual body contact can clamp travel. The following gap controls speed.
- const travel=Math.min(path.length-distance,(speed+4*dt)*dt);
+ const acceleration=rival.dashPadTime>0?DASH_PAD_ACCELERATION:4;
+ const travel=Math.min(path.length-distance,(speed+acceleration*dt)*dt);
  const steps=Math.ceil(travel/.5);
  for(let i=1;i<=steps;i++){
   let low=travel*(i-1)/steps,high=travel*i/steps;
@@ -672,20 +706,24 @@ export function stepRaceRivals(game,dt,time=game.time){
  for(const rival of moving){
   const now=sample(rival.path,rival.distance),ahead=sample(rival.path,Math.min(rival.path.length,rival.distance+5));
   const bend=Math.abs(angle(ahead.heading-now.heading));
-  const limit=car.tuning.maxSpeed*rival.speedFactor/(1+2*bend/rival.corner);
+  const topSpeed=car.tuning.maxSpeed*rival.speedFactor,boosting=rival.dashPadTime>0;
+  const limit=topSpeed/(1+2*bend/rival.corner)+(boosting?dashPadBonus(topSpeed):0);
   const traffic=moving.filter(other=>other!==rival&&other.finishedAt===null).map(other=>({...other,body:RACE_BODY}));
   if(playerTraffic)traffic.push(playerTraffic);
   const continues=rival.laps+1<lapCount;
   const currentLimit=raceLaneLimit(rival.path,rival,traffic,continues);
-  if(!rival.laneChange&&time>=(rival.nextLaneChange??0)&&limit>currentLimit+1.5){
-   const lane=passingLane(rival,race,traffic);
+  if(!rival.laneChange&&time>=(rival.nextLaneChange??0)){
+   const lane=(limit>currentLimit+1.5?passingLane(rival,race,traffic):null)??laneForDashPad(rival,race,traffic);
    if(lane)rival.laneChange={lane,progress:0};
   }
   const target=rival.laneChange?.lane;
   const laneLimit=target?raceLaneLimit(target,rival,traffic,continues):currentLimit;
   const following=raceMovement(rival,traffic,dt);
-  drive(rival,Math.min(limit,laneLimit),following.stop,dt,
-   {brakeAt:Infinity,throughEnd:continues,contactSpeed:following.contactSpeed,positionAt:following.positionAt});
+  const previous={x:rival.x,y:rival.y,z:rival.z};
+  drive(rival,Math.min(limit,laneLimit),following.stop,dt,{brakeAt:Infinity,throughEnd:continues,
+   contactSpeed:following.contactSpeed,positionAt:following.positionAt,acceleration:boosting?DASH_PAD_ACCELERATION:4});
+  if(boosting)rival.dashPadTime=Math.max(0,rival.dashPadTime-dt);
+  if(race.pads.some(pad=>dashPadCrossed(pad,previous,rival)))rival.dashPadTime=DASH_PAD_SECONDS;
   if(rival.laneChange?.progress>=1){
    rival.path=target;
    rival.laneChange=null;

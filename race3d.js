@@ -1,4 +1,5 @@
-import {courseStart,lapRoadMarkers,nearestRoad,ROAD_WIDTHS} from './road3d.js?v=20261210d';
+import {courseStart,lapRoadMarkers,nearestRoad,ROAD_WIDTHS} from './road3d.js?v=20261216a';
+import {DASH_PAD_ACCELERATION,dashPadBonus} from './road-part3d.js?v=20261216a';
 
 export const F1_TOP_SPEED_KMH=360;
 export const CAR_WHEELBASE=1.64;
@@ -303,6 +304,13 @@ export function carMotion(car,input,grounded,dt,roadSurface=null){
   if(grounded&&car.speed>=0)car.speed=Math.max(car.speed,
    Math.min(maxSpeed+bonus*driftTurboPower,car.speed+11*driftTurboPower*active));
   car.turboTime-=active;
+ }
+ if(car.dashPadTime>0){
+  if(brake||throttle<0)car.dashPadTime=0;
+  const active=Math.min(dt,car.dashPadTime);
+  if(grounded&&car.speed>=0)car.speed=Math.max(car.speed,
+   Math.min(maxSpeed+dashPadBonus(maxSpeed),car.speed+DASH_PAD_ACCELERATION*active));
+  car.dashPadTime-=active;
  }
  if(grounded&&car.speed!==0){
   car.heading-=Math.sign(wheel*car.speed)*steeringYawRate(Math.abs(car.speed),car.steering,car.tuning,car.dimensions?.wheelbase)*dt*(drifting?1.32:1);
