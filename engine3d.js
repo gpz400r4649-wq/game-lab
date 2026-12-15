@@ -1,43 +1,43 @@
-import {createRoadNetwork} from './road-network3d.js?v=20261216b';
-import {SAND_HEIGHT,terrainHasWater,terrainHeight,validTerrain,WATER_LEVEL} from './terrain3d.js?v=20261216b';
-import {courseStart,createRoadBarrierQuery,createRoadFootprintQuery,createRoadSurfaceQuery,ROAD_DECK_DEPTH,validRoads} from './road3d.js?v=20261216b';
-import {carDimensions,carMotion,createCarRun,raceEndpoint,raceGateHeading,RACE_ENDPOINT_LABELS,DEFAULT_SIGNAL_GREEN,RACE_LAP_OPTIONS,SIGNAL_GREEN_TIMES,updateRaceGates,upgradeCarTuning,validCarAppearance,validCarTuning,validGateFit} from './race3d.js?v=20261216b';
-import {configureTownPart,upgradeTownDriveway,validTownPart,townSolids,townRoadEntrances,validRivals} from './town3d.js?v=20261216b';
-import {createRaceGrid,createTownTraffic,launchRace,raceCarContact,stepRaceRivals,stepTownTraffic} from './town-traffic3d.js?v=20261216b';
-import {validAssemblies} from './assembly3d.js?v=20261216b';
-import {validSupplyFlight,createSupplyFlight,updateSupplyFlight} from './supply3d.js?v=20261216a';
+import {createRoadNetwork} from './road-network3d.js?v=20261216c';
+import {SAND_HEIGHT,terrainHasWater,terrainHeight,validTerrain,WATER_LEVEL} from './terrain3d.js?v=20261216c';
+import {courseStart,createRoadBarrierQuery,createRoadFootprintQuery,createRoadSurfaceQuery,ROAD_DECK_DEPTH,validRoads} from './road3d.js?v=20261216c';
+import {carDimensions,carMotion,createCarRun,raceEndpoint,raceGateHeading,RACE_ENDPOINT_LABELS,DEFAULT_SIGNAL_GREEN,RACE_LAP_OPTIONS,SIGNAL_GREEN_TIMES,updateRaceGates,upgradeCarTuning,validCarAppearance,validCarTuning,validGateFit} from './race3d.js?v=20261216c';
+import {configureTownPart,upgradeTownDriveway,validTownPart,townSolids,townRoadEntrances,validRivals} from './town3d.js?v=20261216c';
+import {createRaceGrid,createTownTraffic,launchRace,raceCarContact,stepRaceRivals,stepTownTraffic} from './town-traffic3d.js?v=20261216c';
+import {validAssemblies} from './assembly3d.js?v=20261216c';
+import {validSupplyFlight,createSupplyFlight,updateSupplyFlight} from './supply3d.js?v=20261216c';
 import {isFurniture,validFurniture,furnitureSolids} from './furniture3d.js?v=20261119d';
 import {FALL_DEFAULTS,validFallDamage,updatePlayerFall,resetPlayerFall} from './fall-damage3d.js?v=20261119d';
 import {validArchitecture,fenceSolids,isDiagonal,diagonalContains,diagonalInterval} from './architecture3d.js?v=20261119o';
-import {initializeCharacterDefaults,synchronizeCharacterDefaults,sharedKeys} from './character-defaults3d.js?v=20261216a';
-import {companionsAt,updatePlates,validCharacterSettings} from './actor3d.js?v=20261216a';
-import {stepAllies} from './ally3d.js?v=20261216a';
-import {validEnemyLoot} from './enemy-loot3d.js?v=20261216a';
+import {initializeCharacterDefaults,synchronizeCharacterDefaults,sharedKeys} from './character-defaults3d.js?v=20261216c';
+import {companionsAt,updatePlates,validCharacterSettings} from './actor3d.js?v=20261216c';
+import {stepAllies} from './ally3d.js?v=20261216c';
+import {validEnemyLoot} from './enemy-loot3d.js?v=20261216c';
 import {validPatrolRoute,validWaypoints} from './patrol-route3d.js?v=20261119d';
-import {validLibrary} from './assets3d.js?v=20261216a';
-import {moveEnemy,canEnemyEnter,validEnemyMovement} from './enemy-ai3d.js?v=20261216a';
-import {worldMoveRange,validMoveRange,validAttackRange,inAttackRange,enemyYaw,defaultEnemyRanges} from './enemy-range3d.js?v=20261216a';
+import {validLibrary} from './assets3d.js?v=20261216c';
+import {moveEnemy,canEnemyEnter,validEnemyMovement} from './enemy-ai3d.js?v=20261216c';
+import {worldMoveRange,validMoveRange,validAttackRange,inAttackRange,enemyYaw,defaultEnemyRanges} from './enemy-range3d.js?v=20261216c';
 import {enemyGunMuzzle,playerGunMuzzle,finitePoint} from './muzzle3d.js?v=20261119d';
 import {doorSolids,doorCanOpen,doorInteraction,prepareDoorPanels,setDoorPanelOpen,doorFrameSolids,validDoor,nearbyDoor,doorwayOccupied,animateDoors} from './doors3d.js?v=20261119d';
 import {nearbyObjects} from './spatial3d.js?v=20261210d';
-import {COURSE_PART_TYPES,MAX_PARTS,MAX_CAR_ELEVATION,partHeightLimit} from './limits3d.js?v=20261216a';
-import {DASH_PAD_SECONDS,dashPadCrossed,roadPartOffset,roadPartSpan} from './road-part3d.js?v=20261216a';
+import {COURSE_PART_TYPES,MAX_PARTS,MAX_CAR_ELEVATION,partHeightLimit} from './limits3d.js?v=20261216c';
+import {DASH_PAD_SECONDS,collectDashItem,dashPadCrossed,roadPartOffset,roadPartSpan,useDashItem} from './road-part3d.js?v=20261216c';
 import {worldSize,worldHalf,coordinateLimit,WORLD_SIZES} from './world3d.js?v=20261119d';
-import {settleLoot} from './loot3d.js?v=20261216a';
-import {validEvents,actionsFor,fireEvents} from './events3d.js?v=20261216a';
+import {settleLoot} from './loot3d.js?v=20261216c';
+import {validEvents,actionsFor,fireEvents} from './events3d.js?v=20261216c';
 import {upgradeTool,safeShot,DESTRUCTIBLE_TYPES,LIMITS} from './weapons3d.js?v=20261119d';
-import {shootVolley,updateCombat,resolveShotOrigin} from './combat3d.js?v=20261216a';
-import {BUILD_TYPES,constructionPart,topAt,bottomAt,defaultLoadout,validTool,placeStructure,giveBlock,placeBlock} from './building3d.js?v=20261216a';
+import {shootVolley,updateCombat,resolveShotOrigin} from './combat3d.js?v=20261216c';
+import {BUILD_TYPES,constructionPart,topAt,bottomAt,defaultLoadout,validTool,placeStructure,giveBlock,placeBlock} from './building3d.js?v=20261216c';
 export const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 export const ENEMY_SCALES=Array.from({length:19},(_,i)=>1+i/2);
-export const PARTS={town:'まちのパーツ',trafficSignal:'しんごうき',raceGate:'ゲート',actor:'役者キャラクター',plate:'床スイッチ',ally:'味方ロボット',weapon:'銃アイテム',ramp:'スロープ',wall:'壁',floor:'床',roof:'屋根',box:'ブロック',platform:'足場',ladder:'はしご',moving:'動く足場',bounce:'ジャンプ台',dashPad:'ダッシュ床',enemy:'敵ロボット',star:'星',key:'カギ',door:'ドア',heal:'回復',checkpoint:'セーブポイント',hazard:'ダメージ床',goal:'ゴール'};
+export const PARTS={town:'まちのパーツ',trafficSignal:'しんごうき',raceGate:'ゲート',actor:'役者キャラクター',plate:'床スイッチ',ally:'味方ロボット',weapon:'銃アイテム',ramp:'スロープ',wall:'壁',floor:'床',roof:'屋根',box:'ブロック',platform:'足場',ladder:'はしご',moving:'動く足場',bounce:'ジャンプ台',dashPad:'ダッシュ床',itemBox:'アイテムボックス',enemy:'敵ロボット',star:'星',key:'カギ',door:'ドア',heal:'回復',checkpoint:'セーブポイント',hazard:'ダメージ床',goal:'ゴール'};
 export const BEHAVIORS={chase:'プレイヤーを追いかける',patrol:'行ったり来たり',search:'歩き回って探す'};
 export const ENEMY_PRESETS={chase:{name:'追いかける敵',program:[{action:'chase',speed:2}]},patrol:{name:'行ったり来たり',program:[{action:'patrol',speed:2}]},search:{name:'歩き回って探す',program:[{action:'search',speed:2}]},still:{name:'動かない',program:[]}};
 export const WEAPON_PRESETS={standard:{name:'ふつうのブラスター',speed:24,interval:.25,damage:1,spread:1,projectile:'ball',impact:'damage',size:.2,spreadAngle:20,blastRadius:3,range:60,recoil:1,aimJitter:1,pattern:'fan'},rapid:{name:'マシンガンのヒント',speed:40,interval:.08,damage:2,spread:1,projectile:'ball',impact:'damage',size:.15,spreadAngle:10,blastRadius:3,range:30,recoil:4,aimJitter:5,pattern:'fan'},spread:{name:'ひろがる弾のヒント',speed:22,interval:.5,damage:2,spread:5,projectile:'ball',impact:'damage',size:.2,spreadAngle:35,blastRadius:3,range:15,recoil:.6,aimJitter:.7,pattern:'cone'},power:{name:'パワーブラスター',speed:18,interval:.8,damage:10,spread:1,projectile:'ball',impact:'damage',size:.5,spreadAngle:20,blastRadius:3,range:40,recoil:.2,aimJitter:.3,pattern:'fan'},rocket:{name:'ロケットランチャーのヒント',speed:18,interval:.8,damage:20,spread:1,projectile:'rocket',impact:'explode',size:.5,spreadAngle:0,blastRadius:4,range:45,recoil:.2,aimJitter:.3,pattern:'fan'}};
 export const CONDITION_NAMES={allies:'仲間を連れてきたら',unset:'クリア条件をえらぶ',touch:'そのまま',stars:'星を集めたら',keys:'カギを集めたら',enemies:'敵を全員たおしたら'};
 const solidTypes=new Set(['box','platform','moving','door','wall','floor','roof','ramp']);
 export function settingsFor(type){return {axis:'x',distance:3,speed:2,value:type==='bounce'?11:type==='star'?5:1,condition:type==='goal'?'unset':type==='door'?'keys':'touch',required:1};}
-export function part(type,x=0,z=-5){if(type==='dashPad')return {...part('bounce',x,z),type,w:2.2,d:2.6};if(type==='town')return configureTownPart({id:crypto.randomUUID(),type,x,y:0,z,hp:3,program:[],settings:settingsFor(type)});if(type==='ladder')return {id:crypto.randomUUID(),type,x,y:0,z,w:1.15,h:3,d:.5,hp:3,rotation:0,program:[],settings:settingsFor(type)};if(type==='trafficSignal')return {id:crypto.randomUUID(),type,x,y:0,z,w:.55,h:3.4,d:.55,hp:3,rotation:0,program:[],settings:settingsFor(type)};if(type==='raceGate')return {id:crypto.randomUUID(),type,x,y:0,z,w:4,h:3,d:.6,hp:3,rotation:0,gateOrder:1,program:[],settings:settingsFor(type)};if(Object.hasOwn(BUILD_TYPES,type))return constructionPart(type,x,z);return {id:crypto.randomUUID(),type,x,y:['platform','moving'].includes(type)?1:0,z,w:['box','platform','moving'].includes(type)?4:type==='door'?3:2,h:type==='box'?3:['platform','moving'].includes(type)?.5:['bounce','hazard'].includes(type)?.2:type==='door'?3:2,d:type==='door'?.6:['box','platform','moving'].includes(type)?4:2,hp:DESTRUCTIBLE_TYPES.has(type)?20:3,...(DESTRUCTIBLE_TYPES.has(type)?{destructible:true,destroyEvents:[{type:'dropSelf'}]}:{}),program:[],settings:settingsFor(type),...(type==='weapon'?{weaponId:'@random'}:{}),...(type==='enemy'?{attackEnabled:true,attackSpeed:3,program:[{action:'search',speed:2}],routine:{idle:'wait',notice:'near',lost:'return'},dropHeldWeapon:true,enemyDrops:[{type:'star'}],...defaultEnemyRanges({x,z})}:{})};}
+export function part(type,x=0,z=-5){if(type==='dashPad')return {...part('bounce',x,z),type,w:2.2,d:2.6};if(type==='itemBox')return {...part('bounce',x,z),type,w:1.85,h:1.5,d:1.85};if(type==='town')return configureTownPart({id:crypto.randomUUID(),type,x,y:0,z,hp:3,program:[],settings:settingsFor(type)});if(type==='ladder')return {id:crypto.randomUUID(),type,x,y:0,z,w:1.15,h:3,d:.5,hp:3,rotation:0,program:[],settings:settingsFor(type)};if(type==='trafficSignal')return {id:crypto.randomUUID(),type,x,y:0,z,w:.55,h:3.4,d:.55,hp:3,rotation:0,program:[],settings:settingsFor(type)};if(type==='raceGate')return {id:crypto.randomUUID(),type,x,y:0,z,w:4,h:3,d:.6,hp:3,rotation:0,gateOrder:1,program:[],settings:settingsFor(type)};if(Object.hasOwn(BUILD_TYPES,type))return constructionPart(type,x,z);return {id:crypto.randomUUID(),type,x,y:['platform','moving'].includes(type)?1:0,z,w:['box','platform','moving'].includes(type)?4:type==='door'?3:2,h:type==='box'?3:['platform','moving'].includes(type)?.5:['bounce','hazard'].includes(type)?.2:type==='door'?3:2,d:type==='door'?.6:['box','platform','moving'].includes(type)?4:2,hp:DESTRUCTIBLE_TYPES.has(type)?20:3,...(DESTRUCTIBLE_TYPES.has(type)?{destructible:true,destroyEvents:[{type:'dropSelf'}]}:{}),program:[],settings:settingsFor(type),...(type==='weapon'?{weaponId:'@random'}:{}),...(type==='enemy'?{attackEnabled:true,attackSpeed:3,program:[{action:'search',speed:2}],routine:{idle:'wait',notice:'near',lost:'return'},dropHeldWeapon:true,enemyDrops:[{type:'star'}],...defaultEnemyRanges({x,z})}:{})};}
 export function fresh3D(template){const weapon={speed:24,interval:.25,damage:1,spread:1};return {version:1,kind:'game-lab-3d',worldSize:template==='car'?240:60,playerHitsAlly:true,title:template==='car'?'わたしのくるまコース':'わたしの3Dワールド',...(template==='car'?{template:'car'}:{}),spawn:{x:0,y:0,z:8},weapon,loadout:defaultLoadout(weapon),objects:[]};}
 export function validate3D(data,skipShared=false){
   const p=structuredClone(data),number=(v,a,b)=>Number.isFinite(v)&&v>=a&&v<=b;
@@ -91,7 +91,7 @@ export function validate3D(data,skipShared=false){
      upgradeTownDriveway(o,p.roads);
     }
     if(!validEvents(o))throw Error('イベントの設定を確認してください');
-    if(o.type==='dashPad'&&p.template!=='car')throw Error('ダッシュ床はくるま版で使おう');
+    if(['dashPad','itemBox'].includes(o.type)&&p.template!=='car')throw Error(PARTS[o.type]+'はくるま版で使おう');
     const sizeLimit=o.type==='town'?16:o.type==='enemy'?Math.max(10,2*(o.enemyScale||1)):o.type==='raceGate'&&o.gateWidth!==undefined?Math.max(13,o.gateWidth+1):10;
     const sizes=['w','h','d'].every(k=>number(o[k],['wall','floor','roof','ramp','bounce','dashPad','hazard','door'].includes(o.type)?.2:.5,sizeLimit));
     if(o.rotation!==undefined&&!(o.type==='ramp'||o.type==='door'||o.type==='ladder'||o.type==='trafficSignal'||o.furnitureKind||o.wallHalf||o.roofStyle==='slope'?[0,90,180,270]:[0,90]).includes(o.rotation))throw Error('部品の向きを確認してください');
@@ -469,6 +469,7 @@ export function upgradeEnemy(o){if(o.type!=='enemy')return o;if(o.moveRange)o.mo
 export function enemyWeapon(o,catalog=[]){return catalog.find(t=>t.id===o.enemyWeaponId&&t.effect==='shoot')||null;}
 export function create3D(p,{testSpawn,observe=false}={}){synchronizeCharacterDefaults(p);const gate=!observe&&!testSpawn&&p.template==='car'&&raceEndpoint(p.objects,p.raceLaps?'lap':'start');const start=testSpawn||(gate?{x:gate.x,y:gate.y,z:gate.z,heading:raceGateHeading(gate)}:courseStart(p));const inventory=(p.loadout||[]).filter(t=>!t.pickupOnly).map(t=>t.id);const game={playerHitsAlly:p.playerHitsAlly===true,inventoryCounts:Object.fromEntries(inventory.map(id=>[id,1])),buildSelection:{},worldSize:worldSize(p),inventory,toolCatalog:structuredClone(p.loadout||[]),drops:[],blockInventory:[],blockEquipped:null,supply:createSupplyFlight(p),player:{...start,vy:0,grounded:true,hp:p.playerRules?.hp??5,maxHp:p.playerRules?.hp??5,walkSpeed:p.playerRules?.speed??5,jumpSpeed:p.playerRules?Math.sqrt(38*p.playerRules.jumpHeight):7,invincible:0},objects:structuredClone(p.objects).map(upgradeEnemy).map(o=>({...o,heading:(o.facing||0)*Math.PI/180,routeTravel:false,patrolNext:0,waypointIndex:0,waypointFrom:0,waypointDirection:1,waypointFinished:false,lootDropped:false,foundPlayer:false,vy:0,grounded:false,supportId:null,chaseGraceRemaining:0,navigation:null,roamTarget:null,previousRoamCell:null,roamStep:0,maxHp:o.hp,settings:o.settings||settingsFor(o.type),origin:{x:o.x,y:o.y,z:o.z},hidden:o.type==='enemy'&&o.startsHidden===true})),bullets:[],effects:[],hitInfo:null,buildings:[],recoilPitch:0,equipped:p.loadout?p.loadout.findIndex(t=>inventory.includes(t.id)):0,time:0,cooldown:0,score:0,stars:0,keys:0,checkpoint:null,message:'',messageId:0,state:'playing'};game.allies=game.objects.filter(o=>o.type==='ally');for(const ally of game.allies){ally.recruited=false;ally.following=false;ally.nextShot=0;}game.actors=game.objects.filter(o=>o.type==='actor');game.plates=game.objects.filter(o=>o.type==='plate');const controlled=new Set(game.plates.map(o=>o.doorId));game.plateDoors=game.objects.filter(o=>o.type==='door'&&controlled.has(o.id));for(const door of game.plateDoors)door.plateControlled=true;game.formation='line';
  if(p.template==='car'){
+  game.itemBoxReadyAt=new Map();
   game.signalGreen=p.signalGreen??DEFAULT_SIGNAL_GREEN;
   const network=createRoadNetwork(p.roads);
   game.car=createCarRun(game.objects,start.heading,start,p.carTuning,p.raceLaps,p.roads,network);
@@ -529,6 +530,7 @@ export function step3D(g,p,input,dt){
     const beforeHeading=g.car.heading;
     const bump=g.car.raceBump,fade=bump?Math.max(0,1-(g.time-bump.time)/.24):0;
     const bumpX=fade?bump.x*fade*dt:0,bumpZ=fade?bump.z*fade*dt:0;
+    if(input.useItem&&player.grounded&&!input.brake&&(input.z||0)<=0&&g.car.speed>=0)useDashItem(g.car);
     const movement=carMotion(g.car,input,player.grounded,dt,carGroundSlope(player,g.objects,g.landHeight),carSurfaceSpeed(g));
     if(g.car.heading!==beforeHeading&&g.roadBarrierContact(beforeDrive,beforeDrive,g.car.heading)){
       g.car.heading=beforeHeading;
@@ -561,7 +563,10 @@ export function step3D(g,p,input,dt){
       if(player.grounded&&movement.x**2+movement.z**2>0&&!input.brake&&(input.z||0)<=0&&g.car.speed>0&&
        terrain.some(part=>part.type==='dashPad'&&dashPadCrossed(part,previous,player)))g.car.dashPadTime=DASH_PAD_SECONDS;
       elapsed+=stepTime;
-      updateRaceGates(g,previous,tell,g.time-dt+elapsed);
+      const time=g.time-dt+elapsed;
+      if(!g.car.heldItem&&terrain.some(part=>part.type==='itemBox'&&collectDashItem(g,g.car,part,previous,player,time)))
+       tell('ダッシュをひろったよ');
+      updateRaceGates(g,previous,tell,time);
       if(g.state==='won'&&g.race)g.race.playerFinishedAt=g.time-dt+elapsed;
       if(g.state!=='playing')break;
       previous={x:player.x,y:player.y,z:player.z};

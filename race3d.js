@@ -1,5 +1,5 @@
-import {courseStart,lapRoadMarkers,nearestRoad,ROAD_WIDTHS} from './road3d.js?v=20261216b';
-import {DASH_PAD_ACCELERATION,dashPadBonus} from './road-part3d.js?v=20261216a';
+import {courseStart,lapRoadMarkers,nearestRoad,ROAD_WIDTHS} from './road3d.js?v=20261216c';
+import {DASH_PAD_ACCELERATION,dashPadBonus} from './road-part3d.js?v=20261216c';
 
 export const F1_TOP_SPEED_KMH=360;
 export const CAR_WHEELBASE=1.64;

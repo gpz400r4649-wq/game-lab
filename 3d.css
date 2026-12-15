@@ -667,6 +667,9 @@ aside>#group-tools3{padding:0;margin:0;border:0;background:transparent;border-ra
 #car-spoke-width3 canvas { display:block; width:25px; height:25px; }
 #car-drift3 { background:#6353ad; min-height:44px; }
 #car-drift3[aria-pressed=true] { background:#d48824; }
+#car-item3 { min-height:44px; padding:0 10px; background:#75411d; border-color:#ffe2a0; }
+#car-item3 kbd { margin-inline-start:3px; padding:1px 4px; border:1px solid #ffdb9d; border-radius:4px; font:inherit; font-size:10px; }
+@media(pointer:coarse){ #car-item3 kbd { display:none; } }
 .car-appearance-choices3 { display:grid; gap:12px; }
 .car-appearance-choices3 h3 { margin:0 0 6px; font-size:13px; }
 .car-appearance-choices3 .setting-choices { grid-template-columns:repeat(3,minmax(0,1fr)); }

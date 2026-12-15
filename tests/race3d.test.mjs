@@ -463,6 +463,62 @@ test('CPUが空いた外側のラインに移ってダッシュ床を踏む',()=
  assert.ok(rival.speed>speed+.25);
 });
 
+test('アイテムボックスのダッシュは１つだけ持ち、使う操作まで取っておける',()=>{
+ const p=fresh3D('car'),first=part('itemBox',0,4),second=part('itemBox',0,0);
+ p.roads=[{id:'straight',width:8,closed:false,points:[{x:0,z:50},{x:0,z:-50}]}];
+ p.objects=[first,second];
+ const saved=validate3D(JSON.parse(JSON.stringify(p)));
+ const g=create3D(saved,{testSpawn:{x:0,y:0,z:8,heading:0}});
+ g.car.speed=12;
+ tick(g,saved,.8,{z:-1});
+ assert.ok(g.player.z<-1);
+ assert.equal(g.car.heldItem,'dash');
+ assert.ok(g.itemBoxReadyAt.get(first.id)>g.time);
+ assert.equal(g.itemBoxReadyAt.has(second.id),false);
+ assert.equal(g.car.dashPadTime,undefined);
+ const speed=g.car.speed;
+ step3D(g,saved,{z:-1,useItem:true},.02);
+ assert.equal(g.car.heldItem,null);
+ assert.ok(g.car.dashPadTime>0&&g.car.speed>speed+.3);
+ tick(g,saved,3.1,{brake:1});
+ Object.assign(g.player,{x:0,y:0,z:8});
+ g.car.speed=12;
+ tick(g,saved,.4,{z:-1});
+ assert.equal(g.car.heldItem,'dash');
+ assert.ok(g.itemBoxReadyAt.get(first.id)>g.time);
+ const underBox=create3D(saved,{testSpawn:{x:first.x,y:first.y,z:first.z,heading:0}});
+ tick(underBox,saved,.1,{});
+ assert.equal(underBox.car.heldItem,undefined);
+ tick(underBox,saved,.1,{z:-1});
+ assert.equal(underBox.car.heldItem,'dash');
+});
+
+test('CPUも同じアイテムボックスを拾い、少し待ってから直線でダッシュする',()=>{
+ const p=fresh3D('car'),box=part('itemBox',0,8);
+ p.roads=[{id:'straight',width:4,closed:false,points:[{x:0,z:55},{x:0,z:-55}]}];
+ p.objects=[
+  fitRaceGate({...part('raceGate'),gateRole:'start'},p.roads,{x:0,y:0,z:28}),
+  fitRaceGate({...part('raceGate'),gateRole:'finish'},p.roads,{x:0,y:0,z:-45}),
+  box
+ ];
+ p.rivals=[{speed:.9,corner:1}];
+ const g=create3D(validate3D(p)),rival=g.town.rivals[0];
+ g.player.x=15;
+ for(let i=0;i<475&&!rival.heldItem;i++)step3D(g,p,{},.02);
+ assert.equal(rival.heldItem,'dash');
+ assert.ok(g.itemBoxReadyAt.get(box.id)>g.time);
+ const rivalPickup=g.time;
+ Object.assign(g.player,{x:0,y:0,z:12});
+ g.car.speed=13;
+ tick(g,p,.38,{z:-1});
+ assert.equal(g.car.heldItem,undefined);
+ assert.equal(rival.heldItem,'dash');
+ for(let i=0;i<90&&rival.heldItem;i++)step3D(g,p,{brake:1},.02);
+ assert.equal(rival.heldItem,null);
+ assert.ok(rival.dashPadTime>.8);
+ assert.ok(g.time-rivalPickup>=.84);
+});
+
 test('ゲートの順ばんを入れ替えられ、飛ばすとクリアにならない',()=>{
  const p=fresh3D('car'),later=part('raceGate',0,4),first=part('raceGate',0,0);
  p.objects=[later,first];moveRaceGate(p.objects,first,1);

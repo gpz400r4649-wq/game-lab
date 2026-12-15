@@ -1,8 +1,8 @@
-import {createRoadFootprintQuery,nearestRoad,savedRoadPath} from './road3d.js?v=20261216b';
-import {editorPlacementBlocker,editorPlacementReason} from './building3d.js?v=20261216a';
-import {MAX_PARTS} from './limits3d.js?v=20261216a';
+import {createRoadFootprintQuery,nearestRoad,savedRoadPath} from './road3d.js?v=20261216c';
+import {editorPlacementBlocker,editorPlacementReason} from './building3d.js?v=20261216c';
+import {MAX_PARTS} from './limits3d.js?v=20261216c';
 import {worldHalf,coordinateLimit} from './world3d.js?v=20261119d';
-import {terrainHasWater,terrainHeight} from './terrain3d.js?v=20261216b';
+import {terrainHasWater,terrainHeight} from './terrain3d.js?v=20261216c';
 
 export const TOWN_PARTS=Object.freeze({
  crosswalk:{name:'おうだんほどう',icon:'▥',w:8,h:.5,d:2.4,marking:true},

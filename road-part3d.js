@@ -49,13 +49,22 @@ export const DASH_PAD_ACCELERATION=15;
 export const dashPadBonus=maxSpeed=>Math.min(7,maxSpeed*.25);
 
 export function dashPadCrossed(pad,before,after){
+ return crossesRoadPart(pad,before,after,0,.38);
+}
+
+export function itemBoxCrossed(box,before,after){
+ if(Math.hypot(after.x-before.x,after.y-before.y,after.z-before.z)<.0001)return false;
+ return crossesRoadPart(box,before,after,.35,.72,true);
+}
+
+function crossesRoadPart(pad,before,after,center,height,allowInside=false){
  const slope=pad.roadSlope??{x:0,z:0};
  const offset=point=>{
   const x=point.x-pad.x,z=point.z-pad.z;
-  return [x,z,point.y-pad.y-x*slope.x-z*slope.z];
+  return [x,z,point.y-pad.y-x*slope.x-z*slope.z-center];
  };
- const from=offset(before),to=offset(after),extent=[pad.w/2,pad.d/2,.38];
- if(from.every((value,i)=>Math.abs(value)<=extent[i]))return false;
+ const from=offset(before),to=offset(after),extent=[pad.w/2,pad.d/2,height];
+ if(!allowInside&&from.every((value,i)=>Math.abs(value)<=extent[i]))return false;
  let enter=0,exit=1;
  for(const [i,half] of extent.entries()){
   const delta=to[i]-from[i];
@@ -69,4 +78,24 @@ export function dashPadCrossed(pad,before,after){
   if(enter>exit)return false;
  }
  return true;
+}
+
+const ITEM_BOX_RESPAWN_SECONDS=3;
+
+export function itemBoxReady(game,box,time=game.time){
+ return (game.itemBoxReadyAt.get(box.id)??0)<=time;
+}
+
+export function collectDashItem(game,racer,box,before,after,time){
+ if(racer.heldItem||!itemBoxReady(game,box,time)||!itemBoxCrossed(box,before,after))return false;
+ racer.heldItem='dash';
+ racer.itemPickedAt=time;
+ game.itemBoxReadyAt.set(box.id,time+ITEM_BOX_RESPAWN_SECONDS);
+ return true;
+}
+
+export function useDashItem(racer){
+ if(racer.heldItem!=='dash')return;
+ racer.heldItem=null;
+ racer.dashPadTime=DASH_PAD_SECONDS;
 }
