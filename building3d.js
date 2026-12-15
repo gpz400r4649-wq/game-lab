@@ -1,9 +1,9 @@
 import {isFurniture,isDesk,furnitureTopAt} from './furniture3d.js?v=20261119d';
 import {halfFloorMask,ROOF_SHELL_RATIO,isDiagonal,diagonalContains,footprintsIntersect,narrowWall,shortWall} from './architecture3d.js?v=20261119o';
-import {inheritNewCharacter} from './character-defaults3d.js?v=20261216c';
+import {inheritNewCharacter} from './character-defaults3d.js?v=20261216d';
 import {DEFAULT_APPEARANCE,validAppearance} from './appearance3d.js?v=20261119d';
 import {MAX_PARTS,MAX_BUILD_Y,MAX_BUILD_LEVEL,partHeightLimit} from './limits3d.js?v=20261216c';
-import {roadPartSpan} from './road-part3d.js?v=20261216c';
+import {roadPartSpan} from './road-part3d.js?v=20261216d';
 import {worldHalf,coordinateLimit} from './world3d.js?v=20261119d';
 import {SHOT_DEFAULTS,LIMITS,PROJECTILES,IMPACTS,DESTRUCTIBLE_TYPES,validImpacts,validHandling} from './weapons3d.js?v=20261119d';
 // Shared by editor, gameplay and placement preview. No browser dependency.

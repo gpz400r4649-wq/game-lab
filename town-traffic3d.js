@@ -1,9 +1,9 @@
-import {createRoadNetwork} from './road-network3d.js?v=20261216c';
-import {courseStart,createRoadFootprintQuery,cutRoadTerrain,nearestRoad,roadRepairEnds,roadRepairPlan,roadTerrainConflicts,savedRoadPath,validRoads} from './road3d.js?v=20261216c';
-import {lapCircuit,raceCourseGates,raceEndpoint,raceGateHeading,raceGateWidth,trafficSignalPhase} from './race3d.js?v=20261216c';
-import {AUTO_TOWN_DESTINATION,MAX_TOWN_CARS,TOWN_PARTS,townDrivewayProfile,townFleetSettings,townLocal,townParkingCapacity,townPlacementReason,visitorParking} from './town3d.js?v=20261216c';
+import {createRoadNetwork} from './road-network3d.js?v=20261216d';
+import {courseStart,createRoadFootprintQuery,cutRoadTerrain,nearestRoad,roadRepairEnds,roadRepairPlan,roadTerrainConflicts,savedRoadPath,validRoads} from './road3d.js?v=20261216d';
+import {lapCircuit,raceCourseGates,raceEndpoint,raceGateHeading,raceGateWidth,trafficSignalPhase} from './race3d.js?v=20261216d';
+import {AUTO_TOWN_DESTINATION,MAX_TOWN_CARS,TOWN_PARTS,townDrivewayProfile,townFleetSettings,townLocal,townParkingCapacity,townPlacementReason,visitorParking} from './town3d.js?v=20261216d';
 import {worldHalf} from './world3d.js?v=20261119d';
-import {DASH_PAD_ACCELERATION,DASH_PAD_SECONDS,collectDashItem,dashPadBonus,dashPadCrossed,itemBoxCrossed,itemBoxReady,useDashItem} from './road-part3d.js?v=20261216c';
+import {DASH_PAD_ACCELERATION,DASH_PAD_SECONDS,collectRaceItem,dashPadBonus,dashPadCrossed,hitRaceSlick,itemBoxCrossed,itemBoxReady,raceSlickAmount,useRaceItem} from './road-part3d.js?v=20261216d';
 
 const gap=(a,b)=>Math.hypot(b.x-a.x,b.z-a.z);
 const near=(a,b)=>gap(a,b)<.01&&Math.abs(a.y-b.y)<.04;
@@ -658,7 +658,7 @@ function raceLanePose(path,lane,distance,progress){
   pitch:from.pitch+(to.pitch-from.pitch)*blend};
 }
 
-function raceMovement(rival,traffic,dt){
+function raceMovement(rival,traffic,dt,acceleration,slick){
  const {path,distance,speed,laneChange}=rival;
  let progress=laneChange?Math.min(1,laneChange.progress+dt/.95):0;
  const positionAt=at=>{
@@ -667,6 +667,7 @@ function raceMovement(rival,traffic,dt){
    const turn=angle(direction(rival,pose)-pose.heading);
    pose.heading+=Math.max(-.28,Math.min(.28,turn));
   }
+  if(slick)pose.heading+=rival.slickDirection*.36*slick;
   return pose;
  };
  const before={...rival,body:RACE_BODY};
@@ -681,7 +682,6 @@ function raceMovement(rival,traffic,dt){
   laneChange.progress=progress;
  }
  // Only actual body contact can clamp travel. The following gap controls speed.
- const acceleration=rival.dashPadTime>0?DASH_PAD_ACCELERATION:4;
  const travel=Math.min(path.length-distance,(speed+acceleration*dt)*dt);
  const steps=Math.ceil(travel/.5);
  for(let i=1;i<=steps;i++){
@@ -697,6 +697,15 @@ function raceMovement(rival,traffic,dt){
   return {stop:distance+low,positionAt,contactSpeed:Math.max(0,obstacle.speed*Math.cos(heading-obstacle.heading))};
  }
  return {stop:path.length,positionAt,contactSpeed:0};
+}
+
+function trailingCar(rival,traffic){
+ const sine=Math.sin(rival.heading),cosine=Math.cos(rival.heading);
+ return traffic.some(other=>{
+  const dx=other.x-rival.x,dz=other.z-rival.z,behind=dx*sine+dz*cosine;
+  return behind>3&&behind<14&&Math.abs(dx*cosine-dz*sine)<1.55&&
+   Math.abs(other.y-rival.y)<1.9&&Math.cos(other.heading-rival.heading)>.6&&other.speed>3;
+ });
 }
 
 export function stepRaceRivals(game,dt,time=game.time){
@@ -716,6 +725,7 @@ export function stepRaceRivals(game,dt,time=game.time){
   if(playerTraffic)traffic.push(playerTraffic);
   const continues=rival.laps+1<lapCount;
   const currentLimit=raceLaneLimit(rival.path,rival,traffic,continues);
+  const slick=raceSlickAmount(rival,time-dt);
   if(!rival.laneChange&&time>=(rival.nextLaneChange??0)){
    const passingSpeed=speedForBend+(rival.dashPadTime>0?dashPadBonus(topSpeed):0);
    const lane=(passingSpeed>currentLimit+1.5?passingLane(rival,race,traffic):null)??laneForPowerup(game,rival,traffic,time);
@@ -723,19 +733,25 @@ export function stepRaceRivals(game,dt,time=game.time){
   }
   const target=rival.laneChange?.lane;
   const laneLimit=target?raceLaneLimit(target,rival,traffic,continues):currentLimit;
-  if(rival.heldItem&&time-rival.itemPickedAt>=.85&&!(rival.dashPadTime>0)&&!target&&laneLimit>rival.speed+2){
-   const next=sample(rival.path,rival.distance+Math.max(8,rival.speed*.9));
-   if(bend<.2&&Math.abs(angle(next.heading-now.heading))<.26)useDashItem(rival);
+  if(rival.heldItem&&time-rival.itemPickedAt>=.85&&!target&&!slick){
+   if(rival.heldItem==='slick'){
+    if(trailingCar(rival,traffic))useRaceItem(game,rival,rival,time-dt);
+   }else if(!(rival.dashPadTime>0)&&laneLimit>rival.speed+2){
+    const next=sample(rival.path,rival.distance+Math.max(8,rival.speed*.9));
+    if(bend<.2&&Math.abs(angle(next.heading-now.heading))<.26)useRaceItem(game,rival,rival,time-dt);
+   }
   }
-  const boosting=rival.dashPadTime>0;
-  const limit=speedForBend+(boosting?dashPadBonus(topSpeed):0);
-  const following=raceMovement(rival,traffic,dt);
+  const boosting=rival.dashPadTime>0&&!slick;
+  const limit=(speedForBend+(boosting?dashPadBonus(topSpeed):0))*(1-.45*slick);
+  const acceleration=boosting?DASH_PAD_ACCELERATION:4*(1-.65*slick);
+  const following=raceMovement(rival,traffic,dt,acceleration,slick);
   const previous={x:rival.x,y:rival.y,z:rival.z};
   drive(rival,Math.min(limit,laneLimit),following.stop,dt,{brakeAt:Infinity,throughEnd:continues,
-   contactSpeed:following.contactSpeed,positionAt:following.positionAt,acceleration:boosting?DASH_PAD_ACCELERATION:4});
-  if(boosting)rival.dashPadTime=Math.max(0,rival.dashPadTime-dt);
+   contactSpeed:following.contactSpeed,positionAt:following.positionAt,acceleration});
+  if(rival.dashPadTime>0)rival.dashPadTime=Math.max(0,rival.dashPadTime-dt);
   if(race.pads.some(pad=>dashPadCrossed(pad,previous,rival)))rival.dashPadTime=DASH_PAD_SECONDS;
-  if(!rival.heldItem)race.itemBoxes.some(box=>collectDashItem(game,rival,box,previous,rival,time));
+  if(!rival.heldItem)race.itemBoxes.some(box=>collectRaceItem(game,rival,box,previous,rival,time));
+  hitRaceSlick(game,rival,previous,rival,time);
   if(rival.laneChange?.progress>=1){
    rival.path=target;
    rival.laneChange=null;

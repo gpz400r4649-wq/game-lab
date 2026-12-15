@@ -1,12 +1,12 @@
 import {isFurniture} from './furniture3d.js?v=20261119d';
-import {gridStep,editorPlacementReason} from './building3d.js?v=20261216c';
+import {gridStep,editorPlacementReason} from './building3d.js?v=20261216d';
 import {MAX_PARTS,partHeightLimit} from './limits3d.js?v=20261216c';
 import {coordinateLimit} from './world3d.js?v=20261119d';
-import {rangeCell,validMoveRange,validAttackRange} from './enemy-range3d.js?v=20261216c';
+import {rangeCell,validMoveRange,validAttackRange} from './enemy-range3d.js?v=20261216d';
 import {validPatrolRoute,validWaypoints} from './patrol-route3d.js?v=20261119d';
-import {validate3D} from './engine3d.js?v=20261216c';
-import {fitTownPart,townPlacementReason} from './town3d.js?v=20261216c';
-import {fitRaceGate} from './race3d.js?v=20261216c';
+import {validate3D} from './engine3d.js?v=20261216d';
+import {fitTownPart,townPlacementReason} from './town3d.js?v=20261216d';
+import {fitRaceGate} from './race3d.js?v=20261216d';
 export function groupSteps(objects){
  const steps={x:1,y:0.25,z:1};
  for(const part of objects){

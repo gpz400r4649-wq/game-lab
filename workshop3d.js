@@ -1,37 +1,37 @@
-import {moveRaceGate,orderedRaceGates,RACE_ENDPOINT_LABELS} from './race3d.js?v=20261216c';
+import {moveRaceGate,orderedRaceGates,RACE_ENDPOINT_LABELS} from './race3d.js?v=20261216d';
 import {FURNITURE_PRESETS,isFurniture,furnitureIcon} from './furniture3d.js?v=20261119d';
-import {prepareEnemyDropWeapon} from './enemy-loot3d.js?v=20261216c';
+import {prepareEnemyDropWeapon} from './enemy-loot3d.js?v=20261216d';
 import {fencePresetKey,floorPresetKey,FLOOR_PRESETS,RAMP_PRESETS,FENCE_PRESETS,ROOF_PRESETS,architectureIcon} from './architecture3d.js?v=20261119o';
-import {renderAllyRangePreview} from './ally-range-preview3d.js?v=20261216c';
+import {renderAllyRangePreview} from './ally-range-preview3d.js?v=20261216d';
 import {createChoiceControl} from './choices3d.js?v=20261201k';
-import {sharedDefaultsType,applyBlockDefaults,sharedKeys,synchronizeCharacterDefaults,useCharacterDefaults,inheritNewCharacter,writeCharacterDefaults} from './character-defaults3d.js?v=20261216c';
-import {copyEnemySettings,ENEMY_COPY_GROUPS} from './enemy-batch3d.js?v=20261216c';
-import {ACTOR_HATS} from './actor3d.js?v=20261216c';
-import {makeTool} from './building3d.js?v=20261216c';
-import {findDuplicatePosition} from './editor-drag3d.js?v=20261216c';
-import {chaseGraceSeconds} from './enemy-ai3d.js?v=20261216c';
-import {openWaypointEditor} from './waypoint-ui3d.js?v=20261216c';
-import {openPatrolEditor} from './patrol-ui3d.js?v=20261216c';
-import {enemyRoutineChoices,setEnemyRoutineChoice,lostChoiceLabels,routineFlow} from './enemy-behavior-presets3d.js?v=20261216c';
-import {renderBehaviorExamples} from './enemy-behavior-ui3d.js?v=20261216c';
-import {inGridRange,fitRoamingEnemy} from './enemy-range3d.js?v=20261216c';
-import {closeLiveRangeEditor,renderEnemyRange as renderEnemyRangeBase} from './enemy-range-ui3d.js?v=20261216c';
+import {sharedDefaultsType,applyBlockDefaults,sharedKeys,synchronizeCharacterDefaults,useCharacterDefaults,inheritNewCharacter,writeCharacterDefaults} from './character-defaults3d.js?v=20261216d';
+import {copyEnemySettings,ENEMY_COPY_GROUPS} from './enemy-batch3d.js?v=20261216d';
+import {ACTOR_HATS} from './actor3d.js?v=20261216d';
+import {makeTool} from './building3d.js?v=20261216d';
+import {findDuplicatePosition} from './editor-drag3d.js?v=20261216d';
+import {chaseGraceSeconds} from './enemy-ai3d.js?v=20261216d';
+import {openWaypointEditor} from './waypoint-ui3d.js?v=20261216d';
+import {openPatrolEditor} from './patrol-ui3d.js?v=20261216d';
+import {enemyRoutineChoices,setEnemyRoutineChoice,lostChoiceLabels,routineFlow} from './enemy-behavior-presets3d.js?v=20261216d';
+import {renderBehaviorExamples} from './enemy-behavior-ui3d.js?v=20261216d';
+import {inGridRange,fitRoamingEnemy} from './enemy-range3d.js?v=20261216d';
+import {closeLiveRangeEditor,renderEnemyRange as renderEnemyRangeBase} from './enemy-range-ui3d.js?v=20261216d';
 import {gunPreviewSVG} from './appearance3d.js?v=20261119d';
 import {DOOR_PRESETS,doorUsesGlass,doorCanOpen,isSlidingDoor,doorDimensions} from './doors3d.js?v=20261119d';
 import {COURSE_PART_TYPES,MAX_PARTS,partHeightLimit} from './limits3d.js?v=20261216c';
 import {coordinateLimit} from './world3d.js?v=20261119d';
 import {setReadingText,applyReadings,kanaText} from './readings3d.js?v=20261201k';
-import {actionsFor} from './events3d.js?v=20261216c';
-import {renderEventEditor} from './event-editor3d.js?v=20261216c';
+import {actionsFor} from './events3d.js?v=20261216d';
+import {renderEventEditor} from './event-editor3d.js?v=20261216d';
 import {DESTRUCTIBLE_TYPES,LIMITS} from './weapons3d.js?v=20261119d';
-import {alignPiece,gridStep,editorPlacementReason} from './building3d.js?v=20261216c';
-import {part,ENEMY_SCALES,PARTS,WEAPON_PRESETS,CONDITION_NAMES,clamp} from './engine3d.js?v=20261216c';
-import {TOWN_PARTS} from './town3d.js?v=20261216c';
+import {alignPiece,gridStep,editorPlacementReason} from './building3d.js?v=20261216d';
+import {part,ENEMY_SCALES,PARTS,WEAPON_PRESETS,CONDITION_NAMES,clamp} from './engine3d.js?v=20261216d';
+import {TOWN_PARTS} from './town3d.js?v=20261216d';
 
 const ICONS={trafficSignal:'🚦',raceGate:'🏁',actor:'💬',plate:'▣',ally:'🛡',weapon:'🔫',select:'↖',ramp:'◩',wall:'▥',floor:'▱',roof:'⌂',box:'▧',platform:'▰',ladder:'🪜',moving:'↔',bounce:'⇧',dashPad:'»',itemBox:'🎁',enemy:'🤖',star:'✦',key:'⚿',door:'▣',heal:'♥',checkpoint:'⚑',hazard:'⚠',goal:'🏁',erase:'⌫'};
 const DESCRIPTIONS={trafficSignal:'90°まわして道に向けよう。たしかめると、あお・きいろ・あかに切りかわるよ。',raceGate:'数字が小さいゲートからじゅんばんにとおるよ。ぜんぶとおるとゴール！',actor:'名前とせりふを書こう。交換する品を置くとお店になるよ。',plate:'踏んでいる間、えらんだドアが開くよ。',ally:'近くで「ついてきて」と呼ぶと、一緒に戦うよ。',weapon:'地面に置いて、ふれると拾える銃。持ちもの・銃づくりで用意した銃をえらぼう。',ramp:'低いほうから歩くと、そのまま登れるスロープ。回して好きな向きにつなげよう。',wall:'家を囲う壁。向きを変えてつなげよう。',floor:'家の床と天井に使える板。壁の内側にぴったり合うよ。',roof:'壁の上にのせる三角屋根。向きを変えて家を仕上げよう。',
   box:'かべや建物をつくれる、かたいブロック。',platform:'ジャンプで乗れる足場。高さを変えてコースにしよう。',ladder:'壁のよこや高いゆかのふちにおけるよ。近づいて、スティックでのぼったりおりたりしよう。',
-  moving:'置くだけで行ったり来たり。乗ると一緒に運んでくれるよ。',dashPad:'どうろの上におこう。ふむと、くるまが短いあいだ加速するよ。',itemBox:'どうろの上におこう。とおるとダッシュを１つひろえるよ。',bounce:'ふれると大ジャンプ！ 飛ぶ強さを変えてみよう。',
+  moving:'置くだけで行ったり来たり。乗ると一緒に運んでくれるよ。',dashPad:'どうろの上におこう。ふむと、くるまが短いあいだ加速するよ。',itemBox:'どうろの上におこう。ダッシュか すべるアイテムを１つひろえるよ。',bounce:'ふれると大ジャンプ！ 飛ぶ強さを変えてみよう。',
   enemy:'動きかたと、攻撃してくるかを別々にえらべるよ。攻撃するマスも工夫してみよう。',star:'ふれると拾える星。得点をもらうほか、銃を拾うなどの役割にも変えられるよ。',
   key:'ふれると拾えるアイテム。取ったときに何が起きるか、イベントで変えられるよ。',door:'カギや星などの条件でイベントが起きるよ。開ける以外の役割も作れるよ。',
   heal:'回復だけなら体力が減ったときに拾えるよ。ほかのイベントを加えると、体力が満タンでも拾えるよ。',checkpoint:'ふれたときのイベントを作ろう。元の役割は、ここから復活できる場所の記録だよ。',

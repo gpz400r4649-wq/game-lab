@@ -57,13 +57,13 @@ export function itemBoxCrossed(box,before,after){
  return crossesRoadPart(box,before,after,.35,.72,true);
 }
 
-function crossesRoadPart(pad,before,after,center,height,allowInside=false){
- const slope=pad.roadSlope??{x:0,z:0};
+function crossesRoadPart(part,before,after,center,height,allowInside=false){
+ const slope=part.roadSlope??{x:0,z:0};
  const offset=point=>{
-  const x=point.x-pad.x,z=point.z-pad.z;
-  return [x,z,point.y-pad.y-x*slope.x-z*slope.z-center];
+  const x=point.x-part.x,z=point.z-part.z;
+  return [x,z,point.y-part.y-x*slope.x-z*slope.z-center];
  };
- const from=offset(before),to=offset(after),extent=[pad.w/2,pad.d/2,height];
+ const from=offset(before),to=offset(after),extent=[part.w/2,part.d/2,height];
  if(!allowInside&&from.every((value,i)=>Math.abs(value)<=extent[i]))return false;
  let enter=0,exit=1;
  for(const [i,half] of extent.entries()){
@@ -81,21 +81,63 @@ function crossesRoadPart(pad,before,after,center,height,allowInside=false){
 }
 
 const ITEM_BOX_RESPAWN_SECONDS=3;
+const SLICK_DURATION=.9;
+const SLICK_LIFETIME=24;
+const MAX_SLICKS=64;
+
+export const RACE_ITEM_NAMES=Object.freeze({dash:'ダッシュ',slick:'すべるアイテム'});
 
 export function itemBoxReady(game,box,time=game.time){
  return (game.itemBoxReadyAt.get(box.id)??0)<=time;
 }
 
-export function collectDashItem(game,racer,box,before,after,time){
+export function collectRaceItem(game,racer,box,before,after,time){
  if(racer.heldItem||!itemBoxReady(game,box,time)||!itemBoxCrossed(box,before,after))return false;
- racer.heldItem='dash';
+ racer.heldItem=game.itemRandom()<.5?'dash':'slick';
  racer.itemPickedAt=time;
  game.itemBoxReadyAt.set(box.id,time+ITEM_BOX_RESPAWN_SECONDS);
  return true;
 }
 
-export function useDashItem(racer){
- if(racer.heldItem!=='dash')return;
+export function useRaceItem(game,racer,pose,time){
+ if(racer.heldItem==='dash')racer.dashPadTime=DASH_PAD_SECONDS;
+ else if(racer.heldItem==='slick'){
+  const {heading}=racer,reach=(racer.dimensions?.length??2.54)/2+1.2;
+  const dx=Math.sin(heading)*reach,dz=Math.cos(heading)*reach;
+  const x=pose.x+dx,z=pose.z+dz,edge=game.worldSize/2-1;
+  if(Math.abs(x)>edge||Math.abs(z)>edge)return false;
+  const pavement=game.carPavement?.(pose.x,pose.z).find(surface=>Math.abs(surface.y-pose.y)<.35);
+  const expected=pavement?pose.y+pavement.slopeX*dx+pavement.slopeZ*dz:pose.y;
+  const road=game.carPavement?.(x,z).find(surface=>Math.abs(surface.y-expected)<.8);
+  const land=game.landHeight?.(x,z)??0;
+  const onLand=Math.abs((game.landHeight?.(pose.x,pose.z)??0)-pose.y)<.35;
+  if(!road&&(!onLand||Math.abs(land-pose.y)>1||game.isWater?.(x,z)))return false;
+  game.raceSlicks.push({x,y:road?.y??land,z,w:1.75,d:1.75,heading,
+   roadSlope:road?{x:road.slopeX,z:road.slopeZ}:null,owner:racer,ownerGraceUntil:time+.65,expires:time+SLICK_LIFETIME});
+  if(game.raceSlicks.length>MAX_SLICKS)game.raceSlicks.shift();
+ }else return false;
  racer.heldItem=null;
- racer.dashPadTime=DASH_PAD_SECONDS;
+ return true;
+}
+
+export function expireRaceSlicks(game,time){
+ while(game.raceSlicks[0]?.expires<=time)game.raceSlicks.shift();
+}
+
+export function hitRaceSlick(game,racer,before,after,time){
+ const slicks=game.raceSlicks;
+ if(!slicks.length||Math.hypot(after.x-before.x,after.z-before.z)<.0001)return false;
+ const index=slicks.findIndex(slick=>slick.expires>time&&
+  (slick.owner!==racer||time>=slick.ownerGraceUntil)&&crossesRoadPart(slick,before,after,0,.36,true));
+ if(index<0)return false;
+ const [slick]=slicks.splice(index,1),{heading}=racer;
+ const offset=(after.x-slick.x)*Math.cos(heading)-(after.z-slick.z)*Math.sin(heading);
+ racer.slickDirection=offset<0?-1:1;
+ racer.slickUntil=time+SLICK_DURATION;
+ racer.speed*=.70;
+ return true;
+}
+
+export function raceSlickAmount(racer,time){
+ return Math.max(0,Math.min(1,((racer.slickUntil??time)-time)/SLICK_DURATION));
 }

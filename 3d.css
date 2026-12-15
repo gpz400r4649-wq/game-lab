@@ -668,6 +668,8 @@ aside>#group-tools3{padding:0;margin:0;border:0;background:transparent;border-ra
 #car-drift3 { background:#6353ad; min-height:44px; }
 #car-drift3[aria-pressed=true] { background:#d48824; }
 #car-item3 { min-height:44px; padding:0 10px; background:#75411d; border-color:#ffe2a0; }
+#car-item3[data-item="dash"] span::before { content:"⚡ "; }
+#car-item3[data-item="slick"] { background:#5b3582; border-color:#ecc6ff; }
 #car-item3 kbd { margin-inline-start:3px; padding:1px 4px; border:1px solid #ffdb9d; border-radius:4px; font:inherit; font-size:10px; }
 @media(pointer:coarse){ #car-item3 kbd { display:none; } }
 .car-appearance-choices3 { display:grid; gap:12px; }

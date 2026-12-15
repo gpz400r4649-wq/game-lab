@@ -1,5 +1,5 @@
-import {courseStart,lapRoadMarkers,nearestRoad,ROAD_WIDTHS} from './road3d.js?v=20261216c';
-import {DASH_PAD_ACCELERATION,dashPadBonus} from './road-part3d.js?v=20261216c';
+import {courseStart,lapRoadMarkers,nearestRoad,ROAD_WIDTHS} from './road3d.js?v=20261216d';
+import {DASH_PAD_ACCELERATION,dashPadBonus} from './road-part3d.js?v=20261216d';
 
 export const F1_TOP_SPEED_KMH=360;
 export const CAR_WHEELBASE=1.64;
@@ -253,7 +253,7 @@ function circuitMarkers(path,roads,gate){
  });
 }
 
-export function carMotion(car,input,grounded,dt,roadSurface=null,surfaceSpeed=1){
+export function carMotion(car,input,grounded,dt,roadSurface=null,surfaceSpeed=1,slick=0){
  const throttle=Math.max(-1,Math.min(1,-(input.z||0)));
  const pedal=Math.abs(throttle),brake=Math.max(0,Math.min(1,Number(input.brake)||0));
  const steer=Math.max(-1,Math.min(1,input.x||0));
@@ -261,9 +261,9 @@ export function carMotion(car,input,grounded,dt,roadSurface=null,surfaceSpeed=1)
  car.steering=approach(car.steering,steer*STEERING_LIMIT,dt*(steer?2.1:2.7));
  const wheel=car.steering/STEERING_LIMIT;
  const turning=grounded?wheel**2:0;
- const target=brake?0:throttle*(throttle<0?REVERSE_SPEED:maxSpeed)*(1-.36*turning/grip)*surfaceSpeed;
+ const target=brake?0:throttle*(throttle<0?REVERSE_SPEED:maxSpeed)*(1-.36*turning/grip)*surfaceSpeed*(1-.45*slick);
  const speed=Math.abs(car.speed);
- const canDrift=grounded&&!brake&&throttle>=0&&car.speed>=8;
+ const canDrift=grounded&&!brake&&!slick&&throttle>=0&&car.speed>=8;
  const drifting=!!input.drift&&canDrift&&Math.abs(wheel)>.18;
  car.drifting=drifting;
  if(!driftTurboPower||brake||throttle<0)car.turboTime=0;
@@ -276,7 +276,8 @@ export function carMotion(car,input,grounded,dt,roadSurface=null,surfaceSpeed=1)
   if(driftTurboPower&&!input.drift&&canDrift&&car.driftCharge===1)car.turboTime=driftTurboSeconds;
   car.driftCharge=0;car.driftGrace=0;
  }
- car.slip=approach(car.slip??0,drifting?wheel*.39:0,dt*(drifting?1.5:2.3));
+ const slide=slick?car.slickDirection*.42*slick:drifting?wheel*.39:0;
+ car.slip=approach(car.slip??0,slide,dt*(slick?4:drifting?1.5:2.3));
  car.brakePressure=brake?approach(car.brakePressure,brake,dt/.28):0;
  const incline=grounded&&roadSurface?
   -(roadSurface.slopeX*Math.sin(car.heading)+roadSurface.slopeZ*Math.cos(car.heading)):0;
@@ -301,14 +302,14 @@ export function carMotion(car,input,grounded,dt,roadSurface=null,surfaceSpeed=1)
  }
  if(car.turboTime>0){
   const active=Math.min(dt,car.turboTime),bonus=Math.min(5,maxSpeed*.18);
-  if(grounded&&car.speed>=0)car.speed=Math.max(car.speed,
+  if(grounded&&!slick&&car.speed>=0)car.speed=Math.max(car.speed,
    Math.min(maxSpeed+bonus*driftTurboPower,car.speed+11*driftTurboPower*active));
   car.turboTime-=active;
  }
  if(car.dashPadTime>0){
   if(brake||throttle<0)car.dashPadTime=0;
   const active=Math.min(dt,car.dashPadTime);
-  if(grounded&&car.speed>=0)car.speed=Math.max(car.speed,
+  if(grounded&&!slick&&car.speed>=0)car.speed=Math.max(car.speed,
    Math.min(maxSpeed+dashPadBonus(maxSpeed),car.speed+DASH_PAD_ACCELERATION*active));
   car.dashPadTime-=active;
  }
@@ -318,7 +319,7 @@ export function carMotion(car,input,grounded,dt,roadSurface=null,surfaceSpeed=1)
   car.speed-=Math.sign(car.speed)*excess*(1-Math.exp(-2.8*dt));
  }
  if(grounded&&car.speed!==0){
-  car.heading-=Math.sign(wheel*car.speed)*steeringYawRate(Math.abs(car.speed),car.steering,car.tuning,car.dimensions?.wheelbase)*dt*(drifting?1.32:1);
+  car.heading-=Math.sign(wheel*car.speed)*steeringYawRate(Math.abs(car.speed),car.steering,car.tuning,car.dimensions?.wheelbase)*dt*(drifting?1.32:1-.65*slick);
  }
  const distance=car.speed*dt;
  car.wheelAngle-=distance/.36;

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {create3D,fresh3D,part,step3D,validate3D} from '../engine3d.js';
 import {CAR_BODY_STYLES,COMPACT_TALL_ROOF_RISE,CAR_PAINTS,CAR_WHEEL_COLORS,CAR_TUNING,DEFAULT_CAR_TUNING,F1_TOP_SPEED_KMH,carDimensions,carMotion,carSpokeLayout,carTurnRadius,fitRaceGate,isTrackedCarBody,lapCircuit,moveRaceGate,raceGateHeading,raceGateWidth,reverseLapGate,updateRaceGates,updateRoadGateWidths} from '../race3d.js';
 import {createRoadNetwork} from '../road-network3d.js';
+import {hitRaceSlick} from '../road-part3d.js';
 import {createLapGateView,makeCarModel,makeDriverView,makeRaceGateModel,updateCarModel} from '../race-model3d.js';
 import {Box3,Quaternion,Raycaster,Scene,Vector3} from '../vendor/three.module.min.js';
 
@@ -468,7 +469,7 @@ test('アイテムボックスのダッシュは１つだけ持ち、使う操�
  p.roads=[{id:'straight',width:8,closed:false,points:[{x:0,z:50},{x:0,z:-50}]}];
  p.objects=[first,second];
  const saved=validate3D(JSON.parse(JSON.stringify(p)));
- const g=create3D(saved,{testSpawn:{x:0,y:0,z:8,heading:0}});
+ const g=create3D(saved,{testSpawn:{x:0,y:0,z:8,heading:0},itemRandom:()=>0});
  g.car.speed=12;
  tick(g,saved,.8,{z:-1});
  assert.ok(g.player.z<-1);
@@ -486,7 +487,7 @@ test('アイテムボックスのダッシュは１つだけ持ち、使う操�
  tick(g,saved,.4,{z:-1});
  assert.equal(g.car.heldItem,'dash');
  assert.ok(g.itemBoxReadyAt.get(first.id)>g.time);
- const underBox=create3D(saved,{testSpawn:{x:first.x,y:first.y,z:first.z,heading:0}});
+ const underBox=create3D(saved,{testSpawn:{x:first.x,y:first.y,z:first.z,heading:0},itemRandom:()=>0});
  tick(underBox,saved,.1,{});
  assert.equal(underBox.car.heldItem,undefined);
  tick(underBox,saved,.1,{z:-1});
@@ -502,7 +503,7 @@ test('CPUも同じアイテムボックスを拾い、少し待ってから直�
   box
  ];
  p.rivals=[{speed:.9,corner:1}];
- const g=create3D(validate3D(p)),rival=g.town.rivals[0];
+ const g=create3D(validate3D(p),{itemRandom:()=>0}),rival=g.town.rivals[0];
  g.player.x=15;
  for(let i=0;i<475&&!rival.heldItem;i++)step3D(g,p,{},.02);
  assert.equal(rival.heldItem,'dash');
@@ -517,6 +518,67 @@ test('CPUも同じアイテムボックスを拾い、少し待ってから直�
  assert.equal(rival.heldItem,null);
  assert.ok(rival.dashPadTime>.8);
  assert.ok(g.time-rivalPickup>=.84);
+});
+
+test('同じ箱から別のアイテムを拾え、すべるアイテムは後ろに置いて使う',()=>{
+ const p=fresh3D('car'),box=part('itemBox',0,0);
+ p.roads=[{id:'bridge',width:8,closed:false,points:[{x:0,y:8,z:45},{x:0,y:8,z:-45}]}];
+ box.y=8;
+ p.objects=[box];
+ const draws=[.9,.1];
+ const g=create3D(validate3D(p),{testSpawn:{x:0,y:8,z:5,heading:0},itemRandom:()=>draws.shift()});
+ g.car.speed=12;
+ tick(g,p,.6,{z:-1});
+ assert.equal(g.car.heldItem,'slick');
+ assert.equal(g.raceSlicks.length,0);
+ const before=g.player.z;
+ step3D(g,p,{useItem:true,brake:1},.02);
+ assert.equal(g.car.heldItem,null);
+ const [slick]=g.raceSlicks;
+ assert.ok(slick.z>before+2);
+ assert.equal(slick.y,8);
+ assert.equal(g.car.dashPadTime,undefined);
+ const lower={heading:0,speed:15};
+ assert.equal(hitRaceSlick(g,lower,{x:0,y:0,z:slick.z+2},{x:0,y:0,z:slick.z-2},g.time),false);
+ assert.equal(hitRaceSlick(g,g.car,{x:0,y:8,z:slick.z+2},{x:0,y:8,z:slick.z-2},g.time),false);
+ tick(g,p,3.1,{brake:1});
+ Object.assign(g.player,{x:0,y:8,z:5});
+ g.car.speed=12;
+ tick(g,p,.65,{z:-1});
+ assert.equal(g.car.heldItem,'dash');
+ assert.equal(g.raceSlicks.length,0);
+ assert.ok(g.car.slickUntil>g.time&&g.car.speed>0);
+});
+
+test('CPUは後続が近づいてからすべるアイテムを置き、プレイヤーもCPUも踏むと減速する',()=>{
+ const p=fresh3D('car'),box=part('itemBox',0,16);
+ p.roads=[{id:'straight',width:4,closed:false,points:[{x:0,z:55},{x:0,z:-55}]}];
+ p.objects=[
+  fitRaceGate({...part('raceGate'),gateRole:'start'},p.roads,{x:0,y:0,z:36}),
+  fitRaceGate({...part('raceGate'),gateRole:'finish'},p.roads,{x:0,y:0,z:-48}),box
+ ];
+ p.rivals=[{speed:.9,corner:1}];
+ const g=create3D(validate3D(p),{itemRandom:()=>1}),rival=g.town.rivals[0];
+ g.player.x=14;
+ for(let i=0;i<450&&!rival.heldItem;i++)step3D(g,p,{},.02);
+ assert.equal(rival.heldItem,'slick');
+ tick(g,p,1,{});
+ assert.equal(rival.heldItem,'slick');
+ assert.equal(g.raceSlicks.length,0);
+ Object.assign(g.player,{x:0,z:rival.z+6});
+ g.car.speed=17;
+ for(let i=0;i<30&&!g.raceSlicks.length;i++)step3D(g,p,{z:-1},.02);
+ assert.equal(rival.heldItem,null);
+ assert.equal(g.raceSlicks[0].owner,rival);
+ for(let i=0;i<30&&g.raceSlicks.length;i++)step3D(g,p,{z:-1},.02);
+ assert.equal(g.message,'すべった！');
+ assert.ok(g.car.speed>0&&g.car.speed<17);
+ const ahead=rival.z-5;
+ Object.assign(g.player,{x:0,z:ahead});g.car.heldItem='slick';
+ step3D(g,p,{useItem:true},.02);
+ const speed=rival.speed;
+ for(let i=0;i<35&&!rival.slickUntil;i++)step3D(g,p,{z:-1},.02);
+ assert.ok(rival.slickUntil>g.time&&rival.speed>0&&rival.speed<speed);
 });
 
 test('ゲートの順ばんを入れ替えられ、飛ばすとクリアにならない',()=>{
