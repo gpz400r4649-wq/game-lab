@@ -58,7 +58,7 @@ import {createTownView,makeTownModel} from './town-model3d.js?v=20261216h';
 import {advanceTownPreview,createCourseHeadingQuery,planRaceRoadRepairs,refreshTownPreview,raceRoadBreak,raceStandings,townRaceRank} from './town-traffic3d.js?v=20261216h';
 import {createTownTrafficMap} from './town-traffic-map3d.js?v=20261216h';
 import {installTownUI,renderRivalSettings} from './town-ui3d.js?v=20261216h';
-import {createWorkshop,confirmReplace} from './workshop3d.js?v=20261216h';
+import {createWorkshop,confirmReplace} from './workshop3d.js?v=20261216i';
 document.querySelectorAll('.setting-choices').forEach(enhanceChoiceControl);
 const $=s=>document.querySelector(s),view=$('#viewport');
 const seatButton=$('#use-seat3');
