@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../vendor/three.module.min.js';
-import {GUN_SHAPES,appearanceFor,gunLayout,gunPreviewSVG} from '../appearance3d.js';
+import {GUN_SHAPES,appearanceFor,gunLayout,gunPreviewSVG,scopeZoomFor} from '../appearance3d.js';
 import {makeGunModel,applyFPSGunPose,FPS_FRAMING} from '../gun-model3d.js';
 import {fresh3D,validate3D} from '../engine3d.js';
 test('全１０種類とサプレッサーを保存でき、旧形式の銃も読み込める',()=>{assert.equal(Object.keys(GUN_SHAPES).length,10);for(const shape of Object.keys(GUN_SHAPES))for(const suppressor of [false,true]){const p=fresh3D();p.loadout[0].appearance={shape,color:'#7d62dd',accent:'#ee91a5',barrel:1.8,suppressor};assert.deepEqual(validate3D(p),p);}const p=fresh3D();p.loadout[0].appearance={shape:'launcher',color:'#7d62dd',accent:'#ee91a5',barrel:1};assert.deepEqual(validate3D(p),p);assert.equal(appearanceFor(p.loadout[0]).suppressor,false);p.loadout[0].appearance.suppressor='yes';assert.throws(()=>validate3D(p));});
@@ -17,4 +17,23 @@ test('FPSの銃は右下の位置を保ち、全形状でプレイヤーの正�
 
 test('ロボットブラスターの銃身は従来の敵の四角い銃と同じ寸法・位置になる',()=>{
  const layout=gunLayout({appearance:{shape:'robot',color:'#46516b'}}),barrel=layout.parts.find(p=>p.role==='barrel');assert.equal(GUN_SHAPES.robot,'ロボットブラスター');assert.equal(barrel.type,'box');assert.ok(Math.abs(barrel.w*.6-.15)<.000001);assert.ok(Math.abs(barrel.h*.6-.17)<.000001);assert.ok(Math.abs(barrel.d*.6-.65)<.000001);assert.ok(Math.abs(-.25+barrel.z*.6-(-.34))<.000001);assert.ok(Math.abs(-.25+layout.muzzle.z*.6-(-.665))<.000001);
+});
+test('スナイパーのスコープ設定を保存でき、倍率に合わせてモデルが変わる',()=>{
+ const project=fresh3D(),tool=project.loadout[0];
+ tool.appearance.shape='sniper';
+ assert.equal(scopeZoomFor(tool),4);
+ const sizes=[];
+ for(const zoom of [0,2,4,8]){
+  tool.appearance.scope=zoom;
+  const saved=validate3D(JSON.parse(JSON.stringify(project))).loadout[0];
+  assert.equal(scopeZoomFor(saved),zoom);
+  assert.equal(scopeZoomFor({...saved,effect:'wall'}),0);
+  const layout=gunLayout(saved),scope=layout.parts.find(part=>part.role==='scope');
+  assert.equal(!!scope,zoom>0);
+  if(scope)sizes.push(scope.length);
+  assert.equal(makeGunModel(saved).children.some(mesh=>mesh.userData.role==='scope'),zoom>0);
+ }
+ assert.ok(sizes[0]<sizes[1]&&sizes[1]<sizes[2]);
+ tool.appearance.scope=3;
+ assert.throws(()=>validate3D(project));
 });

@@ -1,12 +1,12 @@
 import {FURNITURE_PRESETS} from './furniture3d.js?v=20261119d';
 import {createChoiceControl} from './choices3d.js?v=20261201k';
 import {MAX_BUILD_LEVEL} from './limits3d.js?v=20261216c';
-import {appearanceFor,GUN_SHAPES,GUN_COLORS,gunPreviewSVG} from './appearance3d.js?v=20261119d';
+import {appearanceFor,GUN_SHAPES,GUN_COLORS,GUN_SCOPES,gunPreviewSVG} from './appearance3d.js?v=20261216g';
 import {bindGameAction} from './input3d.js?v=20261209h';
 import {setReadingText,applyReadings,kanaText} from './readings3d.js?v=20261201k';
 import {LIMITS,PROJECTILES,IMPACTS,impactEffects,weaponPresetKey,SHOT_PATTERNS,cadenceHandling} from './weapons3d.js?v=20261119d';
-import {buildChoices,activeBuildTool,cycleBuildType,facingBuildRotation,makeTool,TOOL_EFFECTS,BUILD_TYPES,equipTool,keepStructures,equipBlock} from './building3d.js?v=20261216d';
-import {WEAPON_PRESETS,PARTS} from './engine3d.js?v=20261216e';
+import {buildChoices,activeBuildTool,cycleBuildType,facingBuildRotation,makeTool,TOOL_EFFECTS,BUILD_TYPES,equipTool,keepStructures,equipBlock} from './building3d.js?v=20261216g';
+import {WEAPON_PRESETS,PARTS} from './engine3d.js?v=20261216g';
 export function createToolsUI(api){
   const {$,getProject,getGame,getMode,field,save,refresh,finishBuilding}=api;
   let editing=0,rotation=0,level=0,activePage='basic';
@@ -22,8 +22,20 @@ export function createToolsUI(api){
     selectField(dialog,'この銃をいつ使える？',[['start','最初から持つ'],['pickup','イベントで拾って使う']],tool.pickupOnly?'pickup':'start',v=>{tool.pickupOnly=v==='pickup';changed();renderEditor();});
     let syncPreset=()=>{};const tuningControls=new Map();
     const lookPanel=document.createElement('section'),lookTitle=document.createElement('summary'),preview=document.createElement('div');lookPanel.className='gun-appearance';setReadingText(lookTitle,'銃の見た目をつくる');lookPanel.append(lookTitle,preview);preview.className='gun-preview';
-    const syncLook=()=>{preview.innerHTML=gunPreviewSVG(tool);};const changeLook=patch=>{tool.appearance={...appearanceFor(tool),...patch};syncLook();changed();api.onAppearanceChange?.();};syncLook();
-    selectField(lookPanel,'銃の形',Object.entries(GUN_SHAPES),appearanceFor(tool).shape,v=>changeLook({shape:v}));selectField(lookPanel,'本体の色',Object.entries(GUN_COLORS),appearanceFor(tool).color,v=>changeLook({color:v}));selectField(lookPanel,'かざりの色',Object.entries(GUN_COLORS),appearanceFor(tool).accent,v=>changeLook({accent:v}));performanceField(lookPanel,'銃身の長さ','barrel',1,1.8,.1,[['ふつう',1],['ながい',1.4],['とてもながい',1.8]],{target:appearanceFor(tool),onChange:n=>changeLook({barrel:n})});const accessory=document.createElement('label'),suppressor=document.createElement('input'),accessoryText=document.createElement('span');accessory.className='suppressor-choice';suppressor.type='checkbox';suppressor.checked=appearanceFor(tool).suppressor;suppressor.setAttribute('aria-label','サプレッサーをつける');setReadingText(accessoryText,'サプレッサーをつける');suppressor.onchange=()=>changeLook({suppressor:suppressor.checked});accessory.append(suppressor,accessoryText);lookPanel.append(accessory);dialog.append(lookPanel);
+    const scopeOptions=document.createElement('div');
+    const syncLook=()=>{preview.innerHTML=gunPreviewSVG(tool);scopeOptions.hidden=tool.effect!=='shoot'||appearanceFor(tool).shape!=='sniper';};
+    const changeLook=patch=>{tool.appearance={...appearanceFor(tool),...patch};syncLook();changed();api.onAppearanceChange?.();};
+    selectField(lookPanel,'銃の形',Object.entries(GUN_SHAPES),appearanceFor(tool).shape,v=>{
+     changeLook({shape:v,...(v==='sniper'?{scope:4}:{})});
+     scope.value=appearanceFor(tool).scope;
+    });
+    lookPanel.append(scopeOptions);
+    const scope=selectField(scopeOptions,'スコープのばいりつ',Object.entries(GUN_SCOPES),appearanceFor(tool).scope,v=>changeLook({scope:Number(v)}));
+    scope.setAttribute('aria-describedby','scope-help3');
+    const scopeHelp=document.createElement('p');scopeHelp.id='scope-help3';
+    setReadingText(scopeHelp,'あそぶときはスコープボタンか Q キーで のぞけるよ。');
+    scopeOptions.append(scopeHelp);syncLook();
+    selectField(lookPanel,'本体の色',Object.entries(GUN_COLORS),appearanceFor(tool).color,v=>changeLook({color:v}));selectField(lookPanel,'かざりの色',Object.entries(GUN_COLORS),appearanceFor(tool).accent,v=>changeLook({accent:v}));performanceField(lookPanel,'銃身の長さ','barrel',1,1.8,.1,[['ふつう',1],['ながい',1.4],['とてもながい',1.8]],{target:appearanceFor(tool),onChange:n=>changeLook({barrel:n})});const accessory=document.createElement('label'),suppressor=document.createElement('input'),accessoryText=document.createElement('span');accessory.className='suppressor-choice';suppressor.type='checkbox';suppressor.checked=appearanceFor(tool).suppressor;suppressor.setAttribute('aria-label','サプレッサーをつける');setReadingText(accessoryText,'サプレッサーをつける');suppressor.onchange=()=>changeLook({suppressor:suppressor.checked});accessory.append(suppressor,accessoryText);lookPanel.append(accessory);dialog.append(lookPanel);
       function performanceField(parent,label,key,min,max,step,choices,options={}){
         const target=options.target||tool;
         let sync=()=>{};

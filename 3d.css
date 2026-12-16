@@ -670,6 +670,25 @@ aside>#group-tools3{padding:0;margin:0;border:0;background:transparent;border-ra
 #car-item3 { min-height:44px; padding:0 10px; background:#75411d; border-color:#ffe2a0; }
 #car-item3[data-item="dash"] span::before { content:"⚡ "; }
 #car-item3[data-item="slick"] { background:#5b3582; border-color:#ecc6ff; }
+#scope-toggle3 { min-height:44px; padding:5px 8px; background:#506480; font-size:11px; }
+#scope-toggle3[aria-pressed="true"] { background:#5e419a; border-color:#e4d3ff; }
+#viewport.is-scoped #crosshair { visibility:hidden; }
+#scope-view3 {
+ position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+ width:var(--scope-size,60vmin); aspect-ratio:1; border-radius:50%;
+ border:2px solid #637086; box-shadow:0 0 0 200vmax #0b111bf0,inset 0 0 22px #0b111bb5;
+ pointer-events:none; overflow:hidden;
+}
+#scope-view3::before,#scope-view3::after {
+ content:""; position:absolute; inset:50% auto auto 50%; transform:translate(-50%,-50%);
+ background:#1b2434; box-shadow:0 0 1px 1px #fff9;
+}
+#scope-view3::before { width:88%; height:1px; }
+#scope-view3::after { width:1px; height:88%; }
+.scope-magnification {
+ position:absolute; bottom:8%; left:50%; transform:translateX(-50%);
+ padding:3px 7px; border-radius:6px; background:#101825d9; color:white; font-size:12px;
+}
 #car-item3 kbd { margin-inline-start:3px; padding:1px 4px; border:1px solid #ffdb9d; border-radius:4px; font:inherit; font-size:10px; }
 @media(pointer:coarse){ #car-item3 kbd { display:none; } }
 .car-appearance-choices3 { display:grid; gap:12px; }

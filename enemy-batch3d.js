@@ -1,5 +1,5 @@
-import {rangeCell} from './enemy-range3d.js?v=20261216d';
-import {validate3D} from './engine3d.js?v=20261216e';
+import {rangeCell} from './enemy-range3d.js?v=20261216g';
+import {validate3D} from './engine3d.js?v=20261216g';
 
 export const ENEMY_COPY_GROUPS={
  body:{label:'からだ・体力',keys:['hp','enemyScale','w','h','d']},

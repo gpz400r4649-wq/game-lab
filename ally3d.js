@@ -1,6 +1,6 @@
 import {isDiagonal,diagonalContains} from './architecture3d.js?v=20261119d';
 import {nearbyObjects} from './spatial3d.js?v=20261210d';
-import {shootVolley} from './combat3d.js?v=20261216d';
+import {shootVolley} from './combat3d.js?v=20261216g';
 import {safeShot} from './weapons3d.js?v=20261119d';
 
 export function recruitTarget(g,yaw){
