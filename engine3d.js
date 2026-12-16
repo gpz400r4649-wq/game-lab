@@ -350,7 +350,7 @@ function carPavementAt(game,{x,y,z}){
 
 function carSurfaceSpeed(game){
  const p=game.player;
- if(!game.carPavement||!p.grounded||p.supportId||carPavementAt(game,p))return 1;
+ if(game.race?.startedAt==null||!game.carPavement||!p.grounded||p.supportId||carPavementAt(game,p))return 1;
  return p.y<SAND_HEIGHT ? .42 : .60;
 }
 

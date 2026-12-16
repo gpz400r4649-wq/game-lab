@@ -383,7 +383,7 @@ test('ダッシュ床を踏んだ車だけが加速し、別の高さからは�
  assert.ok(!above.car.dashPadTime);
 });
 
-test('草地と乾いた砂地では加速が抑えられ、上を通る道路は路面と判定しない',()=>{
+test('成立したレースの走行中だけ草地と砂地で減速し、上を通る道路は路面と判定しない',()=>{
  const p=fresh3D('car');
  p.roads=[
   {id:'flat',width:8,closed:false,points:[{x:0,z:50},{x:0,z:-50}]},
@@ -391,15 +391,27 @@ test('草地と乾いた砂地では加速が抑えられ、上を通る道路�
  ];
  p.terrain=Object.fromEntries([-5,-4,-3,-2,-1,0,1,2,3,4,5].map(z=>['4,'+z,-1]));
  p.water={};
- const drive=(x,y)=>{
-  const g=create3D(p,{testSpawn:{x,y,z:45,heading:0}});
+ const gates=(finishX,finishY)=>[
+  fitRaceGate({...part('raceGate'),gateRole:'start'},p.roads,{x:0,y:0,z:45}),
+  fitRaceGate({...part('raceGate'),gateRole:'finish'},p.roads,{x:finishX,y:finishY,z:-40})
+ ];
+ const race={...p,objects:gates(0,0)},disconnected={...p,objects:gates(20,10)};
+ const drive=(project,x,y,{test=false,racing=false}={})=>{
+  const pose={x,y,z:45,heading:0};
+  const g=create3D(project,test?{testSpawn:pose}:undefined);
+  tick(g,project,3.1,{});
+  assert.equal(g.race?.startedAt!=null,racing);
+  Object.assign(g.player,pose);
   g.car.speed=20;
-  tick(g,p,2,{z:-1});
+  tick(g,project,2,{z:-1});
   assert.equal(g.player.y,y);
   return g.car.speed;
  };
- const paved=drive(0,0),grass=drive(20,0),sand=drive(40,-1);
+ const paved=drive(race,0,0,{racing:true}),grass=drive(race,20,0,{racing:true}),sand=drive(race,40,-1,{racing:true});
  assert.ok(paved>grass+4&&grass>sand+3);
+ assert.equal(drive(p,20,0),paved);
+ assert.equal(drive(disconnected,20,0),paved);
+ assert.equal(drive(race,40,-1,{test:true}),paved);
 });
 
 test('高い道路から落ちると路面に戻り、同じレースでゴールできる',()=>{
