@@ -1,13 +1,13 @@
 import {isFurniture,isDesk,furnitureTopAt} from './furniture3d.js?v=20261119d';
 import {halfFloorMask,ROOF_SHELL_RATIO,isDiagonal,diagonalContains,footprintsIntersect,narrowWall,shortWall,stairHeightAt} from './architecture3d.js?v=20261216j';
-import {inheritNewCharacter} from './character-defaults3d.js?v=20261216j';
+import {inheritNewCharacter} from './character-defaults3d.js?v=20261216k';
 import {DEFAULT_APPEARANCE,validAppearance} from './appearance3d.js?v=20261216g';
 import {MAX_PARTS,MAX_BUILD_Y,MAX_BUILD_LEVEL,partHeightLimit} from './limits3d.js?v=20261216c';
 import {roadPartSpan} from './road-part3d.js?v=20261216d';
 import {worldHalf,coordinateLimit} from './world3d.js?v=20261119d';
 import {SHOT_DEFAULTS,LIMITS,PROJECTILES,IMPACTS,DESTRUCTIBLE_TYPES,validImpacts,validHandling} from './weapons3d.js?v=20261216j';
 // Shared by editor, gameplay and placement preview. No browser dependency.
-import {setBlockTexture,validBlockTexture} from './block-textures3d.js?v=20261216j';
+import {setBlockTexture,validBlockTexture} from './block-textures3d.js?v=20261216k';
 
 export const BUILD_TYPES={wall:'壁',floor:'床',roof:'屋根',ramp:'スロープ',stairs:'階段',diagonal:'ななめの壁',halfFloor:'ハーフの床'};
 export const GRID={cell:4,layer:3,size:60};

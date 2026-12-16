@@ -1,7 +1,7 @@
-import {createRoadNetwork} from './road-network3d.js?v=20261216j';
-import {courseStart,createRoadFootprintQuery,cutRoadTerrain,nearestRoad,roadRepairEnds,roadRepairPlan,roadTerrainConflicts,savedRoadPath,validRoads} from './road3d.js?v=20261216j';
-import {lapCircuit,raceCourseGates,raceEndpoint,raceGateHeading,raceGateWidth,trafficSignalPhase} from './race3d.js?v=20261216j';
-import {AUTO_TOWN_DESTINATION,MAX_TOWN_CARS,TOWN_PARTS,townDrivewayProfile,townFleetSettings,townLocal,townParkingCapacity,townPlacementReason,visitorParking} from './town3d.js?v=20261216j';
+import {createRoadNetwork} from './road-network3d.js?v=20261216k';
+import {courseStart,createRoadFootprintQuery,cutRoadTerrain,nearestRoad,roadRepairEnds,roadRepairPlan,roadTerrainConflicts,savedRoadPath,validRoads} from './road3d.js?v=20261216k';
+import {lapCircuit,raceCourseGates,raceEndpoint,raceGateHeading,raceGateWidth,trafficSignalPhase} from './race3d.js?v=20261216k';
+import {AUTO_TOWN_DESTINATION,MAX_TOWN_CARS,TOWN_PARTS,townDrivewayProfile,townFleetSettings,townLocal,townParkingCapacity,townPlacementReason,visitorParking} from './town3d.js?v=20261216k';
 import {worldHalf} from './world3d.js?v=20261119d';
 import {DASH_PAD_ACCELERATION,DASH_PAD_SECONDS,collectRaceItem,dashPadBonus,dashPadCrossed,hitRaceSlick,itemBoxCrossed,itemBoxReady,raceSlickAmount,useRaceItem} from './road-part3d.js?v=20261216d';
 

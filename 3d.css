@@ -679,7 +679,7 @@ aside>#group-tools3{padding:0;margin:0;border:0;background:transparent;border-ra
 .block-texture-options canvas { width:23px; height:23px; border:1px solid #3b49644d; border-radius:4px; image-rendering:pixelated; }
 .block-texture-options button[aria-pressed="true"] { outline:2px solid #8861c5; outline-offset:-2px; background:#f0e8ff; }
 #city-variants3 .block-texture-field { margin:3px 0 0; padding:4px 6px; }
-#city-variants3 .block-texture-options { grid-template-columns:repeat(6,minmax(0,1fr)); }
+#city-variants3 .block-texture-options { grid-template-columns:repeat(auto-fit,minmax(44px,1fr)); }
 #city-variants3 .block-texture-options button { min-height:44px; }
 #build-texture-menu3 { position:absolute; right:calc(100% + 6px); bottom:0; width:168px; background:#f9f9ff; border-radius:10px; box-shadow:0 4px 15px #26384a44; padding:5px; }
 #build-texture-menu3 fieldset { margin:0; }

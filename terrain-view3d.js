@@ -1,6 +1,7 @@
 import * as T from './vendor/three.module.min.js';
+import {groundTextureMap,tileGroundTexture} from './block-textures3d.js?v=20261216k';
 import {SAND_HEIGHT,TERRAIN_STEP,WATER_LEVEL,WATER_MASK_THRESHOLD,bridgeRuns,forEachTerrainBrushSite,legacyTerrainWater,terrainBrushAnchor,terrainHasWater,terrainHeight} from './terrain3d.js?v=20261216c';
-import {createRoadFootprintQuery,createRoadSectionQuery} from './road3d.js?v=20261216j';
+import {createRoadFootprintQuery,createRoadSectionQuery} from './road3d.js?v=20261216k';
 
 function clipWater(points,axis,limit){
  const result=[];
@@ -81,6 +82,7 @@ export function createTerrainView(scene){
   land.geometry.dispose();
   const geometry=new T.PlaneGeometry(half*2,half*2,half*2/TERRAIN_STEP,half*2/TERRAIN_STEP);
   geometry.rotateX(-Math.PI/2);
+  tileGroundTexture(geometry,half*2);
   const points=geometry.attributes.position,colors=[];
   for(let i=0;i<points.count;i++){
    const x=points.getX(i),z=points.getZ(i),y=terrainHeight(terrain,x,z);points.setY(i,y);
@@ -149,8 +151,12 @@ export function createTerrainView(scene){
   }
   pier.count=count;pier.visible=count>0;pier.instanceMatrix.needsUpdate=true;pier.computeBoundingSphere();
  }
- return {land,water,showBrush,sync(terrain,roads,half,mask){
+ return {land,water,showBrush,sync(terrain,roads,half,mask,texture){
   land.visible=!!terrain&&Object.keys(terrain).length>0;
+  const map=groundTextureMap(texture);
+  if(materials.land.map!==map){
+   materials.land.map=map;materials.land.vertexColors=!map;materials.land.needsUpdate=true;
+  }
   const dirty=previous!==terrain||extent!==half;
   if(!land.visible)water.visible=false;
   else {

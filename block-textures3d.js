@@ -2,12 +2,12 @@ import * as T from './vendor/three.module.min.js';
 import {setReadingText} from './readings3d.js?v=20261201k';
 
 export const BLOCK_TEXTURES=Object.freeze({
- plain:'むじ',dirt:'つち',grass:'くさ',stone:'いし',wood:'きのいた',brick:'れんが'
+ plain:'むじ',dirt:'つち',sand:'すな',grass:'くさ',stone:'いし',wood:'きのいた',brick:'れんが'
 });
 const texturedTypes=new Set(['box','wall','floor','roof','ramp','stairs','platform','moving']);
 const SIZE=32;
 const palette={
- plain:[255,255,255],dirt:[161,111,73],grass:[103,157,77],
+ plain:[255,255,255],dirt:[161,111,73],sand:[218,192,142],grass:[103,157,77],
  stone:[158,168,178],wood:[197,152,97],brick:[175,94,77]
 };
 
@@ -27,13 +27,14 @@ function grain(x,y,seed){
  return ((bits^(bits>>>13))>>>0)%256/255;
 }
 
-export function blockTexturePixels(kind){
+export function blockTexturePixels(kind,edge=true){
  const base=palette[kind]??palette.plain;
  const data=new Uint8Array(SIZE*SIZE*4);
  for(let row=0;row<SIZE;row++)for(let x=0;x<SIZE;x++){
   const y=SIZE-1-row,r=grain(x,y,8),n=grain(x>>2,y>>2,11);
   let brightness=0,color=base;
   if(kind==='dirt')brightness=(n-.5)*30+(r-.5)*21+(r>.93?18:0);
+  if(kind==='sand')brightness=(n-.5)*10+(r-.5)*22+(r>.94?16:r<.07?-12:0);
   if(kind==='grass'){
    brightness=(n-.5)*28+(r-.5)*15;
    if(r>.85&&grain(x,y>>1,5)>.58)color=[152,184,86];
@@ -52,8 +53,10 @@ export function blockTexturePixels(kind){
    else brightness=(grain((x+course%2*8)>>4,course,31)-.5)*35+(r-.5)*15;
   }
   // A shaded edge separates adjacent pieces even when their finishes match.
-  if(x===0||y===0)brightness-=kind==='plain'?29:24;
-  else if(x===SIZE-1||y===SIZE-1)brightness+=kind==='plain'?0:12;
+  if(edge){
+   if(x===0||y===0)brightness-=kind==='plain'?29:24;
+   else if(x===SIZE-1||y===SIZE-1)brightness+=kind==='plain'?0:12;
+  }
   const index=(row*SIZE+x)*4;
   for(let channel=0;channel<3;channel++)data[index+channel]=Math.max(0,Math.min(255,color[channel]+brightness));
   data[index+3]=255;
@@ -61,20 +64,38 @@ export function blockTexturePixels(kind){
  return data;
 }
 
-const maps=new Map(),projections=new WeakMap();
+const maps=new Map(),groundMaps=new Map(),projections=new WeakMap();
+function createTextureMap(kind,edge){
+ const map=new T.DataTexture(blockTexturePixels(kind,edge),SIZE,SIZE);
+ map.name=kind;
+ map.colorSpace=T.SRGBColorSpace;
+ map.magFilter=T.NearestFilter;
+ map.minFilter=T.LinearMipmapLinearFilter;
+ map.generateMipmaps=true;
+ map.needsUpdate=true;
+ return map;
+}
 export function blockTextureMap(kind){
- if(!maps.has(kind)){
-  const map=new T.DataTexture(blockTexturePixels(kind),SIZE,SIZE);
-  map.name=kind;
-  map.colorSpace=T.SRGBColorSpace;
-  map.magFilter=T.NearestFilter;
-  map.minFilter=T.LinearMipmapLinearFilter;
-  map.generateMipmaps=true;
-  map.needsUpdate=true;
-  maps.set(kind,map);
- }
+ if(!maps.has(kind))maps.set(kind,createTextureMap(kind,true));
  return maps.get(kind);
 }
+export function groundTextureMap(kind){
+ if(!kind||kind==='plain')return null;
+ if(!groundMaps.has(kind)){
+  const map=createTextureMap(kind,false);
+  map.wrapS=map.wrapT=T.RepeatWrapping;
+  groundMaps.set(kind,map);
+ }
+ return groundMaps.get(kind);
+}
+export function tileGroundTexture(geometry,worldSize,verticalAxis='z'){
+ const uv=geometry.getAttribute('uv'),position=geometry.getAttribute('position');
+ const length=geometry.parameters.width,scale=worldSize/length/4;
+ const along=verticalAxis==='z'?i=>-position.getZ(i):i=>position.getY(i);
+ for(let i=0;i<uv.count;i++)uv.setXY(i,position.getX(i)*scale,along(i)*scale);
+ uv.needsUpdate=true;
+}
+export const groundTextureColor=kind=>!kind||kind==='plain'?'#e2e8ed':`rgb(${palette[kind].join(',')})`;
 
 export function blockTextureGeometry(source){
  if(source.type==='BoxGeometry')return source;
@@ -97,10 +118,10 @@ export function blockTextureGeometry(source){
  return geometry;
 }
 
-export function textureChoices(current,change,bind=(button,action)=>{button.onclick=action;}){
+export function textureChoices(current,change,bind=(button,action)=>{button.onclick=action;},labelText='ブロックのもよう'){
  const field=document.createElement('fieldset'),legend=document.createElement('legend'),options=document.createElement('div');
  field.className='block-texture-field';options.className='block-texture-options';
- setReadingText(legend,'ブロックのもよう');field.append(legend,options);
+ setReadingText(legend,labelText);field.append(legend,options);
  for(const [kind,name] of Object.entries(BLOCK_TEXTURES)){
   const button=document.createElement('button'),image=document.createElement('canvas'),label=document.createElement('span');
   button.type='button';button.dataset.texture=kind;button.setAttribute('aria-pressed',String(kind===current));

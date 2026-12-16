@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Matrix4,Raycaster,Scene,Vector3} from '../vendor/three.module.min.js';
+import {Matrix4,PlaneGeometry,Raycaster,RepeatWrapping,Scene,Vector3} from '../vendor/three.module.min.js';
 import {create3D,fresh3D,movePlayer,part,step3D,validate3D} from '../engine3d.js';
 import {editorPlacementReason,snapEditorPiece} from '../building3d.js';
 import {COURSE_PART_TYPES,MAX_BUILD_Y,MAX_CAR_ELEVATION} from '../limits3d.js';
@@ -14,6 +14,41 @@ import {townPlacementReason} from '../town3d.js';
 import {editorViewFromPlay} from '../editor-camera3d.js';
 import {bridgeRuns,paintTerrain,riverTerrain,sculptTerrain,terrainHasWater,terrainHeight,validTerrain,WATER_LEVEL,waterRuns} from '../terrain3d.js';
 import {roadPartOffset,roadPartSpan} from '../road-part3d.js';
+import {blockTextureMap,groundTextureMap,tileGroundTexture} from '../block-textures3d.js';
+
+test('砂のブロックと地面の模様を別々に保存できる',()=>{
+ for(const template of [undefined,'car']){
+  const project=fresh3D(template);
+  project.objects=[{...part('box'),texture:'sand'}];
+  project.groundTexture='stone';
+  const saved=validate3D(JSON.parse(JSON.stringify(project)));
+  assert.equal(saved.objects[0].texture,'sand');
+  assert.equal(saved.groundTexture,'stone');
+  saved.groundTexture='invalid';
+  assert.throws(()=>validate3D(saved));
+ }
+});
+
+test('地面の模様は広さや起伏が変わっても４mごとに繰り返す',()=>{
+ const flat=new PlaneGeometry(60,60),uv=flat.getAttribute('uv');
+ tileGroundTexture(flat,240,'y');
+ assert.equal(uv.getX(1)-uv.getX(0),60);
+ tileGroundTexture(flat,120,'y');
+ assert.equal(uv.getX(1)-uv.getX(0),30);
+ const terrain={'0,0':10},view=createTerrainView(new Scene());
+ assert.equal(view.sync(terrain,[],60,undefined,'sand'),true);
+ const {material,geometry}=view.land;
+ assert.equal(material.map.name,'sand');
+ assert.equal(material.map.wrapS,RepeatWrapping);
+ assert.equal(material.vertexColors,false);
+ assert.notEqual(material.map.image.data[0],blockTextureMap('sand').image.data[0]);
+ assert.equal(geometry.getAttribute('uv').getX(1)-geometry.getAttribute('uv').getX(0),2.5);
+ assert.equal(geometry.getAttribute('position').getY(84),10);
+ view.sync(terrain,[],60,undefined,'plain');
+ assert.equal(material.map,groundTextureMap('plain'));
+ assert.equal(material.vertexColors,true);
+ assert.strictEqual(view.land.geometry,geometry);
+});
 
 test('峠道の高い区間にゴールを置いて保存し直せる',()=>{
  const project=validate3D(createCarTemplate('mountain'));
