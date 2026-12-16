@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js';
 import {SAND_HEIGHT,TERRAIN_STEP,WATER_LEVEL,WATER_MASK_THRESHOLD,bridgeRuns,forEachTerrainBrushSite,legacyTerrainWater,terrainBrushAnchor,terrainHasWater,terrainHeight} from './terrain3d.js?v=20261216c';
-import {createRoadFootprintQuery,createRoadSectionQuery} from './road3d.js?v=20261216h';
+import {createRoadFootprintQuery,createRoadSectionQuery} from './road3d.js?v=20261216j';
 
 function clipWater(points,axis,limit){
  const result=[];

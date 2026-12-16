@@ -1,36 +1,36 @@
-import {moveRaceGate,orderedRaceGates,RACE_ENDPOINT_LABELS} from './race3d.js?v=20261216h';
+import {moveRaceGate,orderedRaceGates,RACE_ENDPOINT_LABELS} from './race3d.js?v=20261216j';
 import {FURNITURE_PRESETS,isFurniture,furnitureIcon} from './furniture3d.js?v=20261119d';
-import {prepareEnemyDropWeapon} from './enemy-loot3d.js?v=20261216h';
-import {fencePresetKey,floorPresetKey,FLOOR_PRESETS,RAMP_PRESETS,FENCE_PRESETS,ROOF_PRESETS,architectureIcon} from './architecture3d.js?v=20261119o';
-import {renderAllyRangePreview} from './ally-range-preview3d.js?v=20261216h';
+import {prepareEnemyDropWeapon} from './enemy-loot3d.js?v=20261216j';
+import {fencePresetKey,floorPresetKey,FLOOR_PRESETS,RAMP_PRESETS,FENCE_PRESETS,ROOF_PRESETS,architectureIcon} from './architecture3d.js?v=20261216j';
+import {renderAllyRangePreview} from './ally-range-preview3d.js?v=20261216j';
 import {createChoiceControl} from './choices3d.js?v=20261201k';
-import {blockTexture,canTextureBlock,setBlockTexture,textureChoices} from './block-textures3d.js?v=20261216h';
-import {sharedDefaultsType,applyBlockDefaults,sharedKeys,synchronizeCharacterDefaults,useCharacterDefaults,inheritNewCharacter,writeCharacterDefaults} from './character-defaults3d.js?v=20261216h';
-import {copyEnemySettings,ENEMY_COPY_GROUPS} from './enemy-batch3d.js?v=20261216h';
-import {ACTOR_HATS} from './actor3d.js?v=20261216h';
-import {makeTool} from './building3d.js?v=20261216h';
-import {findDuplicatePosition} from './editor-drag3d.js?v=20261216h';
-import {chaseGraceSeconds} from './enemy-ai3d.js?v=20261216h';
-import {openWaypointEditor} from './waypoint-ui3d.js?v=20261216h';
-import {openPatrolEditor} from './patrol-ui3d.js?v=20261216h';
-import {enemyRoutineChoices,setEnemyRoutineChoice,lostChoiceLabels,routineFlow} from './enemy-behavior-presets3d.js?v=20261216h';
-import {renderBehaviorExamples} from './enemy-behavior-ui3d.js?v=20261216h';
-import {inGridRange,fitRoamingEnemy} from './enemy-range3d.js?v=20261216h';
-import {closeLiveRangeEditor,renderEnemyRange as renderEnemyRangeBase} from './enemy-range-ui3d.js?v=20261216h';
+import {blockTexture,canTextureBlock,setBlockTexture,textureChoices} from './block-textures3d.js?v=20261216j';
+import {sharedDefaultsType,applyBlockDefaults,sharedKeys,synchronizeCharacterDefaults,useCharacterDefaults,inheritNewCharacter,writeCharacterDefaults} from './character-defaults3d.js?v=20261216j';
+import {copyEnemySettings,ENEMY_COPY_GROUPS} from './enemy-batch3d.js?v=20261216j';
+import {ACTOR_HATS} from './actor3d.js?v=20261216j';
+import {makeTool} from './building3d.js?v=20261216j';
+import {findDuplicatePosition} from './editor-drag3d.js?v=20261216j';
+import {chaseGraceSeconds} from './enemy-ai3d.js?v=20261216j';
+import {openWaypointEditor} from './waypoint-ui3d.js?v=20261216j';
+import {openPatrolEditor} from './patrol-ui3d.js?v=20261216j';
+import {enemyRoutineChoices,setEnemyRoutineChoice,lostChoiceLabels,routineFlow} from './enemy-behavior-presets3d.js?v=20261216j';
+import {renderBehaviorExamples} from './enemy-behavior-ui3d.js?v=20261216j';
+import {inGridRange,fitRoamingEnemy} from './enemy-range3d.js?v=20261216j';
+import {closeLiveRangeEditor,renderEnemyRange as renderEnemyRangeBase} from './enemy-range-ui3d.js?v=20261216j';
 import {gunPreviewSVG} from './appearance3d.js?v=20261216g';
 import {DOOR_PRESETS,doorUsesGlass,doorCanOpen,isSlidingDoor,doorDimensions} from './doors3d.js?v=20261119d';
 import {COURSE_PART_TYPES,MAX_PARTS,partHeightLimit} from './limits3d.js?v=20261216c';
 import {coordinateLimit} from './world3d.js?v=20261119d';
 import {setReadingText,applyReadings,kanaText} from './readings3d.js?v=20261201k';
-import {actionsFor} from './events3d.js?v=20261216h';
-import {renderEventEditor} from './event-editor3d.js?v=20261216h';
-import {DESTRUCTIBLE_TYPES,LIMITS} from './weapons3d.js?v=20261119d';
-import {alignPiece,gridStep,editorPlacementReason} from './building3d.js?v=20261216h';
-import {part,ENEMY_SCALES,PARTS,WEAPON_PRESETS,CONDITION_NAMES,clamp} from './engine3d.js?v=20261216h';
-import {TOWN_PARTS} from './town3d.js?v=20261216h';
+import {actionsFor} from './events3d.js?v=20261216j';
+import {renderEventEditor} from './event-editor3d.js?v=20261216j';
+import {DESTRUCTIBLE_TYPES,LIMITS} from './weapons3d.js?v=20261216j';
+import {alignPiece,gridStep,editorPlacementReason} from './building3d.js?v=20261216j';
+import {part,ENEMY_SCALES,PARTS,WEAPON_PRESETS,CONDITION_NAMES,clamp} from './engine3d.js?v=20261216j';
+import {TOWN_PARTS} from './town3d.js?v=20261216j';
 
-const ICONS={trafficSignal:'🚦',raceGate:'🏁',actor:'💬',plate:'▣',ally:'🛡',weapon:'🔫',select:'↖',ramp:'◩',wall:'▥',floor:'▱',roof:'⌂',box:'▧',platform:'▰',ladder:'🪜',moving:'↔',bounce:'⇧',dashPad:'»',itemBox:'🎁',enemy:'🤖',star:'✦',key:'⚿',door:'▣',heal:'♥',checkpoint:'⚑',hazard:'⚠',goal:'🏁',erase:'⌫'};
-const DESCRIPTIONS={trafficSignal:'90°まわして道に向けよう。たしかめると、あお・きいろ・あかに切りかわるよ。',raceGate:'数字が小さいゲートからじゅんばんにとおるよ。ぜんぶとおるとゴール！',actor:'名前とせりふを書こう。交換する品を置くとお店になるよ。',plate:'踏んでいる間、えらんだドアが開くよ。',ally:'近くで「ついてきて」と呼ぶと、一緒に戦うよ。',weapon:'地面に置いて、ふれると拾える銃。持ちもの・銃づくりで用意した銃をえらぼう。',ramp:'低いほうから歩くと、そのまま登れるスロープ。回して好きな向きにつなげよう。',wall:'家を囲う壁。向きを変えてつなげよう。',floor:'家の床と天井に使える板。壁の内側にぴったり合うよ。',roof:'壁の上にのせる三角屋根。向きを変えて家を仕上げよう。',
+const ICONS={trafficSignal:'🚦',raceGate:'🏁',actor:'💬',plate:'▣',ally:'🛡',weapon:'🔫',select:'↖',ramp:'◩',stairs:'▟',wall:'▥',floor:'▱',roof:'⌂',box:'▧',platform:'▰',ladder:'🪜',moving:'↔',bounce:'⇧',dashPad:'»',itemBox:'🎁',enemy:'🤖',star:'✦',key:'⚿',door:'▣',heal:'♥',checkpoint:'⚑',hazard:'⚠',goal:'🏁',erase:'⌫'};
+const DESCRIPTIONS={trafficSignal:'90°まわして道に向けよう。たしかめると、あお・きいろ・あかに切りかわるよ。',raceGate:'数字が小さいゲートからじゅんばんにとおるよ。ぜんぶとおるとゴール！',actor:'名前とせりふを書こう。交換する品を置くとお店になるよ。',plate:'踏んでいる間、えらんだドアが開くよ。',ally:'近くで「ついてきて」と呼ぶと、一緒に戦うよ。',weapon:'地面に置いて、ふれると拾える銃。持ちもの・銃づくりで用意した銃をえらぼう。',ramp:'低いほうから歩くと、そのまま登れるスロープ。回して好きな向きにつなげよう。',stairs:'低いほうから歩いて上れる階段。いちばん上の段に床をつなげられるよ。',wall:'家を囲う壁。向きを変えてつなげよう。',floor:'家の床と天井に使える板。壁の内側にぴったり合うよ。',roof:'壁の上にのせる三角屋根。向きを変えて家を仕上げよう。',
   box:'かべや建物をつくれる、かたいブロック。',platform:'ジャンプで乗れる足場。高さを変えてコースにしよう。',ladder:'壁のよこや高いゆかのふちにおけるよ。近づいて、スティックでのぼったりおりたりしよう。',
   moving:'置くだけで行ったり来たり。乗ると一緒に運んでくれるよ。',dashPad:'どうろの上におこう。ふむと、くるまが短いあいだ加速するよ。',itemBox:'どうろの上におこう。ダッシュか すべるアイテムを１つひろえるよ。',bounce:'ふれると大ジャンプ！ 飛ぶ強さを変えてみよう。',
   enemy:'動きかたと、攻撃してくるかを別々にえらべるよ。攻撃するマスも工夫してみよう。',star:'ふれると拾える星。得点をもらうほか、銃を拾うなどの役割にも変えられるよ。',
@@ -421,9 +421,9 @@ export function createWorkshop(api){
   function chooseWeapon(){const d=document.createElement('dialog'),h=document.createElement('h2');setReadingText(h,'どの銃をアイテムにする？');d.append(h);const random=document.createElement('button');setReadingText(random,'ランダムでひとつ');random.onclick=()=>{setTool('weapon','@random');d.close();d.remove();};d.append(random);for(const tool of getProject().loadout){const b=document.createElement('button'),icon=document.createElement('span'),caption=document.createElement('span');b.className='door-choice';icon.className='hot-gun-icon';icon.innerHTML=gunPreviewSVG(tool);setReadingText(caption,tool.name);b.append(icon,caption);b.onclick=()=>{setTool('weapon',tool.id);d.close();d.remove();};d.append(b);}const cancel=document.createElement('button');setReadingText(cancel,'もどる');cancel.onclick=()=>{d.close();d.remove();};d.oncancel=()=>d.remove();d.append(cancel);document.body.append(d);d.showModal();}
   function chooseBuildingPalette(kind,host=null){
     const dialog=document.createElement('dialog'),heading=document.createElement('h2'),note=document.createElement('p'),grid=document.createElement('div'),cancel=document.createElement('button');dialog.className='architecture-picker';grid.className='architecture-choices';
-    const entries=kind==='box'?Object.entries(FURNITURE_PRESETS).map(([key,name])=>['box',key,name]):kind==='floor'?Object.entries(FLOOR_PRESETS).map(([key,name])=>['floor',key,name]):kind==='door'?Object.entries(DOOR_PRESETS).filter(([key,p])=>!p.window&&key!=='slide').map(([key,p])=>['door',key,p.name]):kind==='roof'?Object.entries(ROOF_PRESETS).map(([key,name])=>[key.startsWith('gable')?'wall':'roof',key,name]):kind==='ramp'?Object.entries(RAMP_PRESETS).map(([key,name])=>['ramp',key,name]):[...Object.entries(FENCE_PRESETS).map(([key,name])=>['wall',key,name]),...Object.entries(DOOR_PRESETS).filter(([,p])=>p.window).map(([key,p])=>['door',key,p.name])];
-    setReadingText(heading,kind==='box'?'つくえ・いす・ブロックをえらぶ':kind==='floor'?'どの床を置く？':kind==='door'?'どのドアを置く？':kind==='roof'?'三角屋根のパーツをえらぶ':kind==='ramp'?'どのスロープを置く？':'かべ・まど・さくをえらぶ');
-    setReadingText(note,kind==='box'?'つくえは半マスずつそろうよ。天板の端や横を押すと、すきまなくつながるよ。ながづくえには、いすを３つ並べられるよ。':kind==='floor'?'ハーフの床は半マスの広さ。２枚で１マスになるよ。90度回すと向きが変わるよ。置いた床は「いどう」で1.5mずつ上げ下げできるよ。':kind==='door'?'普通のドアは半マスの幅で、残りは壁だよ。ふすまは半マス幅の扉が２枚・４枚。近くの１枚が動くよ。近づいて「あける」で開け閉めできるよ。':kind==='roof'?'ななめ屋根の高い端を押すと、反対向きの屋根がつながるよ。三角のかべは屋根の端を押すと、向きと高さがそろうよ。90°ずつ回して使えるよ。':kind==='ramp'?'角のスロープは90°ずつ回して、２つの方向につながる角に合わせよう。':'かべと同じ１マスのはばだよ。開くまどは、たしかめる画面で近づいて「あける」を押そう。');
+    const entries=kind==='stairs'?[['stairs','stairs','かいだん']]:kind==='box'?Object.entries(FURNITURE_PRESETS).map(([key,name])=>['box',key,name]):kind==='floor'?Object.entries(FLOOR_PRESETS).map(([key,name])=>['floor',key,name]):kind==='door'?Object.entries(DOOR_PRESETS).filter(([key,p])=>!p.window&&key!=='slide').map(([key,p])=>['door',key,p.name]):kind==='roof'?Object.entries(ROOF_PRESETS).map(([key,name])=>[key.startsWith('gable')?'wall':'roof',key,name]):kind==='ramp'?Object.entries(RAMP_PRESETS).map(([key,name])=>['ramp',key,name]):[...Object.entries(FENCE_PRESETS).map(([key,name])=>['wall',key,name]),...Object.entries(DOOR_PRESETS).filter(([,p])=>p.window).map(([key,p])=>['door',key,p.name])];
+    setReadingText(heading,kind==='stairs'?'かいだんをおく':kind==='box'?'つくえ・いす・ブロックをえらぶ':kind==='floor'?'どの床を置く？':kind==='door'?'どのドアを置く？':kind==='roof'?'三角屋根のパーツをえらぶ':kind==='ramp'?'どのスロープを置く？':'かべ・まど・さくをえらぶ');
+    setReadingText(note,kind==='stairs'?DESCRIPTIONS.stairs:kind==='box'?'つくえは半マスずつそろうよ。天板の端や横を押すと、すきまなくつながるよ。ながづくえには、いすを３つ並べられるよ。':kind==='floor'?'ハーフの床は半マスの広さ。２枚で１マスになるよ。90度回すと向きが変わるよ。置いた床は「いどう」で1.5mずつ上げ下げできるよ。':kind==='door'?'普通のドアは半マスの幅で、残りは壁だよ。ふすまは半マス幅の扉が２枚・４枚。近くの１枚が動くよ。近づいて「あける」で開け閉めできるよ。':kind==='roof'?'ななめ屋根の高い端を押すと、反対向きの屋根がつながるよ。三角のかべは屋根の端を押すと、向きと高さがそろうよ。90°ずつ回して使えるよ。':kind==='ramp'?'角のスロープは90°ずつ回して、２つの方向につながる角に合わせよう。':'かべと同じ１マスのはばだよ。開くまどは、たしかめる画面で近づいて「あける」を押そう。');
     const selected=api.getToolSelection?.();
     let texture=selected?.texture||'plain';
     let active=entries.find(([type,key])=>type===selected?.type&&key===selected.preset);
@@ -475,8 +475,8 @@ export function createWorkshop(api){
     if(car)renderTownParts();
     const rows=car?
       [['#palette3',[]],['#palette-extra3',[]],['#city-parts3',[...(project.raceLaps?['lap']:['start','finish','lap']),...COURSE_PART_TYPES]]]:
-      [['#palette3',['wall','floor','roof','ramp','box','platform','ladder','moving','bounce','hazard','door']],['#palette-extra3',['enemy','ally','actor','weapon','star','key','heal','checkpoint','plate','goal']]];
-    const shortNames={wall:'かべ・まど',floor:'ゆか',roof:'やね',ramp:'スロープ',box:'ブロック・かぐ',moving:'うごく',platform:'あしば',bounce:'ジャンプ',dashPad:'ダッシュ床',itemBox:'アイテムボックス',hazard:'ダメージ',enemy:'てき',ally:'みかた',actor:'やくしゃ',weapon:'じゅう',star:'ほし',key:'カギ',heal:'かいふく',checkpoint:'セーブ',plate:'スイッチ',goal:'ゴール'};
+      [['#palette3',['wall','floor','roof','ramp','stairs','box','platform','ladder','moving','bounce','hazard','door']],['#palette-extra3',['enemy','ally','actor','weapon','star','key','heal','checkpoint','plate','goal']]];
+    const shortNames={wall:'かべ・まど',floor:'ゆか',roof:'やね',ramp:'スロープ',stairs:'かいだん',box:'ブロック・かぐ',moving:'うごく',platform:'あしば',bounce:'ジャンプ',dashPad:'ダッシュ床',itemBox:'アイテムボックス',hazard:'ダメージ',enemy:'てき',ally:'みかた',actor:'やくしゃ',weapon:'じゅう',star:'ほし',key:'カギ',heal:'かいふく',checkpoint:'セーブ',plate:'スイッチ',goal:'ゴール'};
     for(const [selector,types]of rows){
       const palette=$(selector);palette.replaceChildren();
       for(const choice of types){
@@ -488,7 +488,7 @@ export function createWorkshop(api){
         button.onclick=()=>{
           if(type==='door')chooseDoor();
           else if(type==='weapon')chooseWeapon();
-          else if(['box','wall','floor','ramp','roof'].includes(type))chooseBuildingPalette(type,car?variants:null);
+          else if(['box','wall','floor','ramp','roof','stairs'].includes(type))chooseBuildingPalette(type,car?variants:null);
           else {
            setTool(type,role);
            if(car){

@@ -1,6 +1,17 @@
-import {ROOF_SHELL_RATIO,diagonalPolygon} from './architecture3d.js?v=20261119d';
+import {ROOF_SHELL_RATIO,STAIR_STEPS,diagonalPolygon} from './architecture3d.js?v=20261216j';
 import * as T from './vendor/three.module.min.js';
 const cube=new T.BoxGeometry(1,1,1);
+export function makeStairsGeometry(){
+ const profile=new T.Shape();
+ profile.moveTo(-.5,0);profile.lineTo(.5,0);
+ for(let i=0;i<STAIR_STEPS;i++){
+  const y=(i+1)/STAIR_STEPS;
+  profile.lineTo(.5-i/STAIR_STEPS,y);
+  profile.lineTo(.5-(i+1)/STAIR_STEPS,y);
+ }
+ profile.closePath();
+ return new T.ExtrudeGeometry(profile,{depth:1,bevelEnabled:false}).translate(0,0,-.5).rotateY(-Math.PI/2);
+}
 export function makeCornerRampGeometry(style){
  const vertices=[],add=(a,b,c)=>vertices.push(...a,...b,...c),height=(x,z)=>style==='inner'?Math.max(.5-x,.5-z):Math.min(.5-x,.5-z);
  const corners=[[-.5,0,-.5],[.5,0,-.5],[.5,0,.5],[-.5,0,.5]],top=corners.map(([x,,z])=>[x,height(x,z),z]);

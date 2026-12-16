@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import * as T from '../vendor/three.module.min.js';
 import {DOOR_PRESETS,configureDoor,doorDimensions,doorSolids,nearbyDoor,slidingDoorPanels,setDoorPanelOpen,doorInteraction,animateDoors} from '../doors3d.js';
 import {configureBuildingPart,fenceSolids} from '../architecture3d.js';
-import {makeCornerRampGeometry,makeFenceModel,fenceGeometry} from '../architecture-model3d.js';
+import {makeCornerRampGeometry,makeFenceModel,fenceGeometry,makeStairsGeometry} from '../architecture-model3d.js';
 import {makeDoorModel,updateDoorModel} from '../door-model3d.js';
 import {part,fresh3D,validate3D,solids,movePlayer,create3D,step3D} from '../engine3d.js';
-import {alignPiece,rotatePiece,topAt,editorPlacementReason,blockTemplate} from '../building3d.js';
+import {alignPiece,rotatePiece,topAt,editorPlacementReason,blockTemplate,snapEditorPiece,makeTool,placeStructure,giveBlock,placeBlock} from '../building3d.js';
 import {isBatchedStructure,createStructureRenderer} from '../structure-render3d.js';
 import {shootVolley,updateCombat} from '../combat3d.js';
 const mat=new T.MeshBasicMaterial(),materials={wall:mat,door:mat,dark:mat,white:mat,glass:mat};
@@ -114,4 +114,42 @@ test('同じ角スロープでも、もようごとに描画し、斜面にも�
  objects[0].texture='stone';
  renderer.sync(objects,meshes);
  assert.deepEqual([dirt.count,stone.count],[1,2]);
+});
+test('回した階段をジャンプせずに上り、つないだ床から下りられる',()=>{
+ const stairs={...part('stairs',0,0),texture:'wood'};
+ for(const degrees of [0,90,180,270]){
+  assert.equal(stairs.rotation,degrees);
+  const a=degrees*Math.PI/180,x=Math.round(Math.sin(a)),z=Math.round(Math.cos(a));
+  const floor=snapEditorPiece(part('floor'),{x:-x*1.85,y:3,z:-z*1.85},stairs,{x:0,y:1,z:0});
+  const player={x:x*3,y:0,z:z*3,grounded:true,vy:0};
+  const levels=new Set();
+  for(let i=0;i<64;i++){movePlayer(player,[stairs,floor],-x*.1,-z*.1,.02,false);levels.add(player.y);}
+  assert.equal(player.y,3.25);
+  assert.equal(player.supportId,floor.id);
+  assert.ok([...levels].includes(.3)&&levels.size>=11);
+  for(let i=0;i<66;i++)movePlayer(player,[stairs,floor],x*.1,z*.1,.02,false);
+  assert.equal(player.y,0);
+  assert.ok(player.x*x+player.z*z>3);
+  rotatePiece(stairs);
+ }
+ const size=new T.Box3().setFromObject(new T.Mesh(makeStairsGeometry(),mat)).getSize(new T.Vector3());
+ assert.ok(size.distanceTo(new T.Vector3(1,1,1))<1e-6);
+});
+
+test('3D版では階段を建てて模様ごと保存・拾い直しができる',()=>{
+ const project=fresh3D(),gun=makeTool('stairs');
+ gun.texture='stone';
+ project.loadout=[gun];
+ const game=create3D(project);
+ const result=placeStructure(game,project,{buildPoint:{x:0,y:0,z:0},buildRotation:180});
+ assert.ok(result.valid,result.reason);
+ project.objects=[result.piece];
+ const saved=validate3D(JSON.parse(JSON.stringify(project))).objects[0];
+ assert.deepEqual([saved.type,saved.rotation,saved.texture],['stairs',180,'stone']);
+ assert.ok(giveBlock(game,blockTemplate(saved)));
+ const placed=placeBlock(game,{buildPoint:{x:4,y:0,z:0},buildRotation:270});
+ assert.ok(placed.valid,placed.reason);
+ assert.deepEqual([placed.piece.rotation,placed.piece.texture],[270,'stone']);
+ const car=fresh3D('car');car.objects=[part('stairs')];
+ assert.throws(()=>validate3D(car));
 });

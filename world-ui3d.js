@@ -1,4 +1,4 @@
-import {courseStart,roadSegmentStyle,savedRoadPath} from './road3d.js?v=20261216h';
+import {courseStart,roadSegmentStyle,savedRoadPath} from './road3d.js?v=20261216j';
 import {createChoiceControl} from './choices3d.js?v=20261201k';
 import {MAX_PARTS} from './limits3d.js?v=20261216c';
 import {worldSize,coordinateLimit,WORLD_SIZES,resizeReason,spawnReason} from './world3d.js?v=20261202a';

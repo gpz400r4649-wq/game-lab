@@ -1,18 +1,18 @@
 import {isFurniture,isDesk,furnitureTopAt} from './furniture3d.js?v=20261119d';
-import {halfFloorMask,ROOF_SHELL_RATIO,isDiagonal,diagonalContains,footprintsIntersect,narrowWall,shortWall} from './architecture3d.js?v=20261119o';
-import {inheritNewCharacter} from './character-defaults3d.js?v=20261216h';
+import {halfFloorMask,ROOF_SHELL_RATIO,isDiagonal,diagonalContains,footprintsIntersect,narrowWall,shortWall,stairHeightAt} from './architecture3d.js?v=20261216j';
+import {inheritNewCharacter} from './character-defaults3d.js?v=20261216j';
 import {DEFAULT_APPEARANCE,validAppearance} from './appearance3d.js?v=20261216g';
 import {MAX_PARTS,MAX_BUILD_Y,MAX_BUILD_LEVEL,partHeightLimit} from './limits3d.js?v=20261216c';
 import {roadPartSpan} from './road-part3d.js?v=20261216d';
 import {worldHalf,coordinateLimit} from './world3d.js?v=20261119d';
-import {SHOT_DEFAULTS,LIMITS,PROJECTILES,IMPACTS,DESTRUCTIBLE_TYPES,validImpacts,validHandling} from './weapons3d.js?v=20261119d';
+import {SHOT_DEFAULTS,LIMITS,PROJECTILES,IMPACTS,DESTRUCTIBLE_TYPES,validImpacts,validHandling} from './weapons3d.js?v=20261216j';
 // Shared by editor, gameplay and placement preview. No browser dependency.
-import {setBlockTexture,validBlockTexture} from './block-textures3d.js?v=20261216h';
+import {setBlockTexture,validBlockTexture} from './block-textures3d.js?v=20261216j';
 
-export const BUILD_TYPES={wall:'壁',floor:'床',roof:'屋根',ramp:'スロープ',diagonal:'ななめの壁',halfFloor:'ハーフの床'};
+export const BUILD_TYPES={wall:'壁',floor:'床',roof:'屋根',ramp:'スロープ',stairs:'階段',diagonal:'ななめの壁',halfFloor:'ハーフの床'};
 export const GRID={cell:4,layer:3,size:60};
 const HALF_LAYER=GRID.layer/2;
-export const GRID_PARTS=new Set(['box','platform','moving','bounce','hazard','door','wall','floor','roof','ramp','ladder']);
+export const GRID_PARTS=new Set(['box','platform','moving','bounce','hazard','door','wall','floor','roof','ramp','stairs','ladder']);
 const snap=(value,step=GRID.cell,offset=0)=>Math.round((value-offset)/step)*step+offset;
 function boundedGrid(value,extent,offset=0,world=60,step=4){extent=Math.max(step/2,extent);const lo=Math.ceil((-worldHalf(world)+extent-offset)/step)*step+offset,hi=Math.floor((worldHalf(world)-extent-offset)/step)*step+offset;return Math.max(lo,Math.min(hi,snap(value,step,offset)));}
 // Border pieces can start halfway along a tile, joining full windows to half walls.
@@ -30,7 +30,7 @@ export function alignPiece(o,world=60){
  if(!GRID_PARTS.has(o.type))return o;if(isFurniture(o)){o.x=boundedGrid(o.x,o.w/2,1,world,2);o.z=boundedGrid(o.z,o.d/2,1,world,2);return o;}if(o.floorHalf){const turned=(o.rotation||0)%180===90;o.x=boundedGrid(o.x,o.w/2,turned?0:1,world,turned?4:2);o.z=boundedGrid(o.z,o.d/2,turned?1:0,world,turned?2:4);return o;}const bordered=['wall','door'].includes(o.type)&&!isDiagonal(o),turned=bordered&&(o.rotation||0)%180===90,half=narrowWall(o),longOffset=half?1:o.type==='door'&&(turned?o.d:o.w)>=7.9?2:0;
  o.x=boundedGrid(o.x,o.w/2,turned?(o.wallHalf?0:2):longOffset,world,bordered?2:4);o.z=boundedGrid(o.z,o.d/2,bordered&&!turned?(o.wallHalf?0:2):longOffset,world,bordered?2:4);return o;
 }
-export function gridStep(o,axis){if(o.type==='ladder')return .5;if(axis!=='y'&&(borderPart(o)||o.floorQuarter))return 2;if(isFurniture(o))return axis==='y'?.25:2;if(o.floorHalf&&axis===((o.rotation||0)%180===90?'z':'x'))return 2;if(axis==='y'&&(o.type==='floor'||shortWall(o)))return HALF_LAYER;return GRID_PARTS.has(o.type)?axis==='y'?(['box','wall','roof','ramp','door'].includes(o.type)?3:.5):4:axis==='y'?.5:1;}
+export function gridStep(o,axis){if(o.type==='ladder')return .5;if(axis!=='y'&&(borderPart(o)||o.floorQuarter))return 2;if(isFurniture(o))return axis==='y'?.25:2;if(o.floorHalf&&axis===((o.rotation||0)%180===90?'z':'x'))return 2;if(axis==='y'&&(o.type==='floor'||shortWall(o)))return HALF_LAYER;return GRID_PARTS.has(o.type)?axis==='y'?(['box','wall','roof','ramp','stairs','door'].includes(o.type)?3:.5):4:axis==='y'?.5:1;}
 function orientLadder(o,rotation){
  if((o.rotation||0)%180!==rotation%180)[o.w,o.d]=[o.d,o.w];
  o.rotation=rotation;
@@ -126,7 +126,7 @@ export function snapEditorPiece(o,point,target=null,normal=null,world=60){
     orientBorder(o,target.rotation||0);const axis=(o.rotation||0)%180===90?'z':'x',other=axis==='x'?'z':'x',size=axis==='x'?'w':'d',direction=Math.abs(normal[axis])>.5?Math.sign(normal[axis]):Math.sign(point[axis]-target[axis])||1;
     o[axis]=target[axis]+direction*(target[size]+o[size])/2;o[other]=target[other];o.y=target.y;return alignPiece(o,world);
   }
-  if(o.type==='floor'&&target?.type==='ramp'){Object.assign(o,rampFloorAnchor(target,normal,o,point));return alignPiece(o,world);}
+  if(o.type==='floor'&&['ramp','stairs'].includes(target?.type)){Object.assign(o,rampFloorAnchor(target,normal,o,point));return alignPiece(o,world);}
   if(!GRID_PARTS.has(o.type)){o.x=Math.max(-coordinateLimit(world),Math.min(coordinateLimit(world),Math.round(o.x)));o.z=Math.max(-coordinateLimit(world),Math.min(coordinateLimit(world),Math.round(o.z)));if(target&&normal?.y>.5)o.y=Math.max(0,Math.min(maxHeight,topAt(target,point.x,point.z)));return o;}
   const side=target&&normal&&Math.abs(normal.y)<.5;
   if(borderPart(o)){
@@ -169,19 +169,19 @@ function joins(a,b){
     const turned=(wall.rotation||0)%180===90,axis=turned?'x':'z',size=turned?'w':'d';
     if(Math.abs(wall[axis]-other[axis])>=other[size]/2-.02)return true;
   }
-  if(wall&&(other.type==='ramp'||other.roofStyle==='slope')){
+  if(wall&&(['ramp','stairs'].includes(other.type)||other.roofStyle==='slope')){
     // Walls occupy the border of a cell; a ramp may fill that cell's interior.
     const thickness=(wall.rotation||0)%180===90?wall.w:wall.d;
     const penetration=(wall.rotation||0)%180===90?(wall.w+other.w)/2-Math.abs(wall.x-other.x):(wall.d+other.d)/2-Math.abs(wall.z-other.z);
     if(penetration<=thickness/2+.02)return true;
   }
-  const ramp=a.type==='ramp'?a:b.type==='ramp'?b:null,floor=ramp===a?b:a;
+  const ramp=['ramp','stairs'].includes(a.type)?a:['ramp','stairs'].includes(b.type)?b:null,floor=ramp===a?b:a;
   if(ramp&&floor.type==='floor'&&Math.abs(ramp.y-floor.y)<.02)return true;
   if(wall&&other.type==='box'){const penetration=(wall.rotation||0)%180===90?(wall.w+other.w)/2-Math.abs(wall.x-other.x):(wall.d+other.d)/2-Math.abs(wall.z-other.z);const thickness=(wall.rotation||0)%180===90?wall.w:wall.d;if(penetration<=Math.max(.15,thickness/2+.02))return true;}
   return false;
 }
 export function editorPlacementBlocker(piece,objects){
- return objects.find(o=>(['wall','floor','roof','box','platform','moving','door','ramp'].includes(o.type)||piece.type==='ladder'&&o.type==='ladder')&&!joins(piece,o));
+ return objects.find(o=>(['wall','floor','roof','box','platform','moving','door','ramp','stairs'].includes(o.type)||piece.type==='ladder'&&o.type==='ladder')&&!joins(piece,o));
 }
 export function editorPlacementReason(piece,objects,spawn,world=60){
   if(objects.length>=MAX_PARTS)return `部品は${MAX_PARTS}個まで置けます`;
@@ -199,7 +199,7 @@ export function editorPlacementReason(piece,objects,spawn,world=60){
   if(editorPlacementBlocker(piece,objects))return '部品が重なるよ。別の面やマスをえらぼう';
   return '';
 }
-export const TOOL_EFFECTS={shoot:'弾を撃つ',wall:'壁を出す',floor:'床を出す',roof:'屋根を出す',ramp:'スロープを出す',diagonal:'ななめの壁を出す',halfFloor:'ハーフの床を出す'};
+export const TOOL_EFFECTS={shoot:'弾を撃つ',wall:'壁を出す',floor:'床を出す',roof:'屋根を出す',ramp:'スロープを出す',stairs:'階段を出す',diagonal:'ななめの壁を出す',halfFloor:'ハーフの床を出す'};
 const defaults={speed:24,interval:.25,damage:1,spread:1};
 export function makeTool(effect='shoot',name){return {id:crypto.randomUUID(),name:name||(effect==='shoot'?'ブラスター':BUILD_TYPES[effect]+'を出す建築銃'),effect,...defaults,...SHOT_DEFAULTS,...(effect==='shoot'?{recoil:1,aimJitter:1,appearance:{...DEFAULT_APPEARANCE,suppressor:true}}:{})};}
 export function defaultLoadout(weapon=defaults){const gun=makeTool();Object.assign(gun,weapon);return [gun];}
@@ -208,9 +208,9 @@ export function constructionPart(type,x=0,z=0,y=0,rotation=0){
   if(type==='halfFloor')return {...constructionPart('floor',x,z,y,rotation),floorHalf:true,w:rotation%180===90?4:2,d:rotation%180===90?2:4};
   if(type==='diagonal')return {...constructionPart('wall',x,z,y,rotation),wallStyle:'diagonal',w:4,d:4};
   const turned=rotation%180!==0;
-  return {id:crypto.randomUUID(),type,x,y,z,rotation:type==='ramp'?rotation%360:turned?90:0,
+  return {id:crypto.randomUUID(),type,x,y,z,rotation:['ramp','stairs'].includes(type)?rotation%360:turned?90:0,
     w:type==='wall'?(turned?.25:4):4,
-    h:type==='wall'||type==='ramp'?3:type==='floor'?.25:1.5,
+    h:['wall','ramp','stairs'].includes(type)?3:type==='floor'?.25:1.5,
     d:type==='wall'?(turned?4:.25):4,hp:20,destructible:true,destroyEvents:[{type:'dropSelf'}],program:[],
     settings:{axis:'x',distance:3,speed:2,value:1,condition:'touch',required:1}};
 }
@@ -225,11 +225,12 @@ export function rotatePiece(o,world=60){
   o.x=anchor.x+dz;o.z=anchor.z-dx;[o.w,o.d]=[o.d,o.w];o.rotation=((o.rotation||0)+90)%360;alignPiece(o,world);return;
  }
  if(!Object.hasOwn(BUILD_TYPES,o.type))return;
- const anchor={x:o.x-(o.type==='wall'&&o.rotation===90?2:0),z:o.z-(o.type==='wall'&&o.rotation!==90?2:0)};[o.w,o.d]=[o.d,o.w];o.rotation=o.type==='ramp'||o.roofStyle==='slope'?((o.rotation||0)+90)%360:o.rotation===90?0:90;if(o.type==='wall'){o.x=anchor.x+(o.rotation===90?2:0);o.z=anchor.z+(o.rotation===0?2:0);}alignPiece(o,world);
+ const anchor={x:o.x-(o.type==='wall'&&o.rotation===90?2:0),z:o.z-(o.type==='wall'&&o.rotation!==90?2:0)};[o.w,o.d]=[o.d,o.w];o.rotation=['ramp','stairs'].includes(o.type)||o.roofStyle==='slope'?((o.rotation||0)+90)%360:o.rotation===90?0:90;if(o.type==='wall'){o.x=anchor.x+(o.rotation===90?2:0);o.z=anchor.z+(o.rotation===0?2:0);}alignPiece(o,world);
 }
 export function topAt(o,x,z){
   if(o.roadSlope&&!o.furnitureKind)return roadPartSpan(o,x,z)?.top??o.y+o.h;
   if(isFurniture(o))return furnitureTopAt(o,x,z);
+  if(o.type==='stairs')return stairHeightAt(o,x,z);
   if(o.roofStyle==='slope'){const angle=(o.rotation||0)*Math.PI/180,localZ=Math.sin(angle)*(x-o.x)+Math.cos(angle)*(z-o.z),depth=(o.rotation||0)%180===90?o.w:o.d;return o.y+o.h*Math.max(0,Math.min(1,.5-localZ/depth));}
   if(o.wallGable){const angle=(o.rotation||0)*Math.PI/180,localX=Math.cos(angle)*(x-o.x)-Math.sin(angle)*(z-o.z),width=(o.rotation||0)%180===90?o.d:o.w;return o.y+o.h*Math.max(0,Math.min(1,.5+(o.wallGable==='gableLeft'?1:-1)*localX/width));}
   if(o.type==='ramp'){const angle=(o.rotation||0)*Math.PI/180,localZ=Math.sin(angle)*(x-o.x)+Math.cos(angle)*(z-o.z),localX=Math.cos(angle)*(x-o.x)-Math.sin(angle)*(z-o.z),turned=(o.rotation||0)%180===90,depth=turned?o.w:o.d,width=turned?o.d:o.w,u=Math.max(0,Math.min(1,.5-localZ/depth)),v=Math.max(0,Math.min(1,.5-localX/width));return o.y+o.h*(o.rampStyle==='inner'?Math.max(u,v):o.rampStyle==='outer'?Math.min(u,v):u);}if(o.type!=='roof')return o.y+o.h;
@@ -259,9 +260,9 @@ export function placement(g,tool,point,rotation=0,level=0){
   const surface=point.surface,normal=point.normal,isFloor=['floor','halfFloor'].includes(tool.effect);
   const base=tool.effect==='wall'&&surface?.type==='ramp'?Math.floor((surface.y+.05)/3)*3:Math.floor((Math.max(0,point.y)+.08)/3)*3;
   const roofOffset=tool.effect==='roof'&&!(borderPart(point.surface)&&point.normal?.y>.5)?3:0;
-  const rampBase=tool.effect==='ramp'&&point.surface?.type==='floor'&&point.normal?.y>.5?point.surface.y+point.surface.h:base;
-  const piece=setBlockTexture(constructionPart(tool.effect,x,z,rampBase+level*3+roofOffset,tool.effect==='ramp'?rotation:rotated?90:0),tool.texture);
-  if(isFloor&&surface?.type==='ramp'){
+  const rampBase=['ramp','stairs'].includes(tool.effect)&&point.surface?.type==='floor'&&point.normal?.y>.5?point.surface.y+point.surface.h:base;
+  const piece=setBlockTexture(constructionPart(tool.effect,x,z,rampBase+level*3+roofOffset,['ramp','stairs'].includes(tool.effect)?rotation:rotated?90:0),tool.texture);
+  if(isFloor&&['ramp','stairs'].includes(surface?.type)){
     Object.assign(piece,rampFloorAnchor(surface,normal,piece,point));
     piece.y+=level*3;
   }else if(isFloor&&surface?.type==='floor'){
@@ -279,7 +280,7 @@ export function placement(g,tool,point,rotation=0,level=0){
   const p=g.player;if((!isDiagonal(piece)||diagonalContains(piece,p.x,p.z,.35))&&Math.abs(x-p.x)<piece.w/2+.35&&Math.abs(z-p.z)<piece.d/2+.35&&p.y<y+piece.h&&p.y+1.7>y)return no('自分に重ならない場所に置こう');
   if(piece.floorHalf&&halfFloorMask(piece,g.objects)===0)return no('ここには床があるよ。空いている半分に置こう');
   for(const o of g.objects){
-    if(o.open||!['wall','floor','roof','box','platform','moving','door','ramp'].includes(o.type)||joins(piece,o))continue;
+    if(o.open||!['wall','floor','roof','box','platform','moving','door','ramp','stairs'].includes(o.type)||joins(piece,o))continue;
     // Perpendicular wall ends can join to form a house corner.
     if(piece.type==='wall'&&o.type==='wall'&&piece.rotation!==(o.rotation||0)){
       const overlapX=(piece.w+o.w)/2-Math.abs(x-o.x),overlapZ=(piece.d+o.d)/2-Math.abs(z-o.z);
@@ -341,7 +342,7 @@ export function placeBlock(g,input){
  const stack=g.blockInventory.find(s=>s.id===g.blockEquipped),o=result.piece;stack.count--;o.maxHp=o.hp;o.origin={x:o.x,y:o.y,z:o.z};o.built=true;o.fromBlockItem=true;g.objects.push(o);g.buildings.push(o);g.message='拾ったブロックを置いたよ';g.messageId++;return result;
 }
 
-export function validBuildChoices(tool){return tool.buildChoices===undefined||(tool.effect!=='shoot'&&Array.isArray(tool.buildChoices)&&tool.buildChoices.length>=1&&tool.buildChoices.length<=6&&new Set(tool.buildChoices).size===tool.buildChoices.length&&tool.buildChoices.includes(tool.effect)&&tool.buildChoices.every(t=>Object.hasOwn(BUILD_TYPES,t)));}
+export function validBuildChoices(tool){return tool.buildChoices===undefined||(tool.effect!=='shoot'&&Array.isArray(tool.buildChoices)&&tool.buildChoices.length>=1&&tool.buildChoices.length<=Object.keys(BUILD_TYPES).length&&new Set(tool.buildChoices).size===tool.buildChoices.length&&tool.buildChoices.includes(tool.effect)&&tool.buildChoices.every(t=>Object.hasOwn(BUILD_TYPES,t)));}
 export function buildChoices(tool){return tool&&Object.hasOwn(BUILD_TYPES,tool.effect)?tool.buildChoices||[tool.effect]:[];}
 export function activeBuildTool(g,tool){
  if(!tool)return tool;

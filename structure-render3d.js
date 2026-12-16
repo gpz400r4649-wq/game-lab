@@ -1,8 +1,8 @@
-import {halfFloorMasks,fencePresetKey} from './architecture3d.js?v=20261119d';
+import {halfFloorMasks,fencePresetKey} from './architecture3d.js?v=20261216j';
 import * as T from './vendor/three.module.min.js';
 import {MAX_PARTS} from './limits3d.js?v=20261216c';
-import {blockTexture,blockTextureGeometry,blockTextureMap} from './block-textures3d.js?v=20261216h';
-export const BATCH_TYPES=new Set(['wall','floor','roof','ramp','box','platform']);
+import {blockTexture,blockTextureGeometry,blockTextureMap} from './block-textures3d.js?v=20261216j';
+export const BATCH_TYPES=new Set(['wall','floor','roof','ramp','stairs','box','platform']);
 export const isBatchedStructure=o=>BATCH_TYPES.has(o.type);
 const batchKey=o=>o.furnitureKind?'furniture:'+o.furnitureKind:o.roofStyle?'roof:'+o.roofStyle:o.wallGable?'wall:'+o.wallGable:o.rampStyle?'ramp:'+o.rampStyle:o.wallStyle?'wall:'+fencePresetKey(o):o.type;
 // Logical meshes remain available for precise selection and raycasts on layer 1.

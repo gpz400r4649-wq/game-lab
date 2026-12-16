@@ -1,64 +1,64 @@
 import {paintTerrain,sculptTerrain,legacyTerrainWater,terrainHasWater,terrainHeight} from './terrain3d.js?v=20261216c';
-import {createCarTemplate,riverTownBridgeState} from './car-templates3d.js?v=20261216h';
-import {createRoadNetwork} from './road-network3d.js?v=20261216h';
-import {createTerrainView} from './terrain-view3d.js?v=20261216h';
+import {createCarTemplate,riverTownBridgeState} from './car-templates3d.js?v=20261216j';
+import {createRoadNetwork} from './road-network3d.js?v=20261216j';
+import {createTerrainView} from './terrain-view3d.js?v=20261216j';
 import {createCarAudio} from './car-audio3d.js?v=20261119g';
-import {alignRoadEndpoints,courseStart,nearestRoad,roadTerrainConflicts} from './road3d.js?v=20261216h';
-import {createRoadView} from './road-model3d.js?v=20261216h';
-import {createRoadEditor} from './road-ui3d.js?v=20261216h';
-import {createCarPreview,createLapGateView,disposeCarModel,makeCarModel,makeDriverView,updateCarModel,updateDriverView,makeRaceGateModel,updateRaceGateModel,updateRaceGateNumber,makeTrafficSignal,updateTrafficSignal} from './race-model3d.js?v=20261216h';
-import {CAR_BODY_REFERENCES,SHARED_BIKE_REFERENCE,CAR_BODY_STYLES,COMPACT_REAR_STYLES,CAR_PAINTS,CAR_WHEEL_COLORS,WHEEL_RECESS_LEVELS,CAR_TIRE_SIZES,CAR_TIRE_STYLES,CAR_SPOKE_WIDTHS,CAR_TUNING,DEFAULT_CAR_APPEARANCE,DEFAULT_CAR_TUNING,carDimensions,carSpokeLayout,carTireAppearance,carTurnRadius,isTrackedCarBody,usesTankWheels,RACE_LAP_OPTIONS,RACE_ENDPOINT_LABELS,fitRaceGate,lapCircuit,orderedRaceGates,raceEndpoint,raceGateHeading,reverseLapGate,turnRaceGate,updateRoadGateWidths} from './race3d.js?v=20261216h';
-import {assemblyCandidate,assemblyCopies,saveAssembly,temporarySpawn} from './assembly3d.js?v=20261216h';
-import {createSupplyUI,createSupplyView} from './supply-ui3d.js?v=20261216h';
+import {alignRoadEndpoints,courseStart,nearestRoad,roadTerrainConflicts} from './road3d.js?v=20261216j';
+import {createRoadView} from './road-model3d.js?v=20261216j';
+import {createRoadEditor} from './road-ui3d.js?v=20261216j';
+import {createCarPreview,createLapGateView,disposeCarModel,makeCarModel,makeDriverView,updateCarModel,updateDriverView,makeRaceGateModel,updateRaceGateModel,updateRaceGateNumber,makeTrafficSignal,updateTrafficSignal} from './race-model3d.js?v=20261216j';
+import {CAR_BODY_REFERENCES,SHARED_BIKE_REFERENCE,CAR_BODY_STYLES,COMPACT_REAR_STYLES,CAR_PAINTS,CAR_WHEEL_COLORS,WHEEL_RECESS_LEVELS,CAR_TIRE_SIZES,CAR_TIRE_STYLES,CAR_SPOKE_WIDTHS,CAR_TUNING,DEFAULT_CAR_APPEARANCE,DEFAULT_CAR_TUNING,carDimensions,carSpokeLayout,carTireAppearance,carTurnRadius,isTrackedCarBody,usesTankWheels,RACE_LAP_OPTIONS,RACE_ENDPOINT_LABELS,fitRaceGate,lapCircuit,orderedRaceGates,raceEndpoint,raceGateHeading,reverseLapGate,turnRaceGate,updateRoadGateWidths} from './race3d.js?v=20261216j';
+import {assemblyCandidate,assemblyCopies,saveAssembly,temporarySpawn} from './assembly3d.js?v=20261216j';
+import {createSupplyUI,createSupplyView} from './supply-ui3d.js?v=20261216j';
 import {FURNITURE_PRESETS,configureFurniture,isFurniture} from './furniture3d.js?v=20261119d';
 import {furnitureGeometry,makeFurnitureModel} from './furniture-model3d.js?v=20261119d';
 import {stringifyStoredProject,parseStoredProject} from './project-storage3d.js?v=20261216c';
-import {halfFloorMask,isDiagonal} from './architecture3d.js?v=20261119o';
-import {prepareEnemyDropWeapon} from './enemy-loot3d.js?v=20261216h';
+import {halfFloorMask,isDiagonal} from './architecture3d.js?v=20261216j';
+import {prepareEnemyDropWeapon} from './enemy-loot3d.js?v=20261216j';
 import {createPlayerRulesUI} from './player-rules-ui3d.js?v=20261201k';
-import {fencePresetKey,floorPresetKey,FLOOR_PRESETS,configureBuildingPart,FENCE_PRESETS,RAMP_PRESETS,ROOF_PRESETS} from './architecture3d.js?v=20261119o';
-import {makeHalfFloorGeometries,makeDiagonalWallGeometry,makeCornerRampGeometry,makeFenceModel,fenceGeometry,makeRoofSlopeGeometry,makeGableGeometry} from './architecture-model3d.js?v=20261119d';
+import {fencePresetKey,floorPresetKey,FLOOR_PRESETS,configureBuildingPart,FENCE_PRESETS,RAMP_PRESETS,ROOF_PRESETS} from './architecture3d.js?v=20261216j';
+import {makeHalfFloorGeometries,makeDiagonalWallGeometry,makeCornerRampGeometry,makeFenceModel,fenceGeometry,makeRoofSlopeGeometry,makeGableGeometry,makeStairsGeometry} from './architecture-model3d.js?v=20261216j';
 import {createChoiceControl,enhanceChoiceControl} from './choices3d.js?v=20261201k';
-import {groupSteps,groupCandidate,commitGroup,copyGroupNearby} from './group-edit3d.js?v=20261216h';
-import {initializeCharacterDefaults,synchronizeCharacterDefaults,inheritNewCharacter} from './character-defaults3d.js?v=20261216h';
-import {nearbyActor,trade,companionsAt} from './actor3d.js?v=20261216h';
-import {giveAllyGun,giftableGun,recruitTarget,allyAttackDistance} from './ally3d.js?v=20261216h';
+import {groupSteps,groupCandidate,commitGroup,copyGroupNearby} from './group-edit3d.js?v=20261216j';
+import {initializeCharacterDefaults,synchronizeCharacterDefaults,inheritNewCharacter} from './character-defaults3d.js?v=20261216j';
+import {nearbyActor,trade,companionsAt} from './actor3d.js?v=20261216j';
+import {giveAllyGun,giftableGun,recruitTarget,allyAttackDistance} from './ally3d.js?v=20261216j';
 import {createEditHistory} from './history3d.js?v=20261216c';
 import {makeDoorModel,updateDoorModel} from './door-model3d.js?v=20261119d';
 import {enemyEditHeight,createFloorRangeView} from './floor-edit3d.js?v=20261119d';
-import {createPatrolOverlay} from './patrol-ui3d.js?v=20261216h';
-import {stageRangePointer} from './stage-range3d.js?v=20261216h';
-import {createEnemyMessages} from './enemy-messages3d.js?v=20261216h';
-import {createPlayRanges} from './play-ranges3d.js?v=20261216h';
-import {closeLiveRangeEditor,isLiveRangeEditing} from './enemy-range-ui3d.js?v=20261216h';
-import {dragCandidate} from './editor-drag3d.js?v=20261216h';
-import {rangeWorldCells,enemyYaw,defaultEnemyRanges,MOVE_MAX_CELLS} from './enemy-range3d.js?v=20261216h';
+import {createPatrolOverlay} from './patrol-ui3d.js?v=20261216j';
+import {stageRangePointer} from './stage-range3d.js?v=20261216j';
+import {createEnemyMessages} from './enemy-messages3d.js?v=20261216j';
+import {createPlayRanges} from './play-ranges3d.js?v=20261216j';
+import {closeLiveRangeEditor,isLiveRangeEditing} from './enemy-range-ui3d.js?v=20261216j';
+import {dragCandidate} from './editor-drag3d.js?v=20261216j';
+import {rangeWorldCells,enemyYaw,defaultEnemyRanges,MOVE_MAX_CELLS} from './enemy-range3d.js?v=20261216j';
 import {ROBOT_BARREL,TPS_GUN_MOUNT} from './muzzle3d.js?v=20261216g';
 import {DOOR_PRESETS,configureDoor,doorInteraction,isSlidingDoor,nearbyDoor} from './doors3d.js?v=20261119d';
 import {appearanceFor,scopeZoomFor} from './appearance3d.js?v=20261216g';
 import {makeGunModel,applyFPSGunPose,worldGunMuzzle} from './gun-model3d.js?v=20261216g';
 import {CITY_TOP_PITCH,CITY_ANGLE_PITCH,DEFAULT_PLAY_PITCH,cityRouteView,cityZoomLimit,recenterCarCamera,editorViewFromPlay,moveEditorCamera,createEditorNavigation} from './editor-camera3d.js?v=20261216c';
-import {blockTexture,blockTextureGeometry,blockTextureMap,canTextureBlock,setBlockTexture} from './block-textures3d.js?v=20261216h';
-import {createStructureRenderer,isBatchedStructure} from './structure-render3d.js?v=20261216h';
+import {blockTexture,blockTextureGeometry,blockTextureMap,canTextureBlock,setBlockTexture} from './block-textures3d.js?v=20261216j';
+import {createStructureRenderer,isBatchedStructure} from './structure-render3d.js?v=20261216j';
 import {COURSE_PART_TYPES,MAX_PARTS,MAX_PROJECT_BYTES,MAX_BUILD_Y,MAX_CAR_ELEVATION} from './limits3d.js?v=20261216c';
 import {DASH_PAD_SECONDS,RACE_ITEM_NAMES,itemBoxReady,roadPartNormal} from './road-part3d.js?v=20261216d';
 import {worldSize,worldHalf,coordinateLimit} from './world3d.js?v=20261119d';
-import {createWorldUI} from './world-ui3d.js?v=20261216h';
+import {createWorldUI} from './world-ui3d.js?v=20261216j';
 import {configureNumericInput} from './numeric3d.js?v=20261119d';
 import {setReadingText,applyReadings,kanaText} from './readings3d.js?v=20261201k';
 import {installGameTouchGuard,bindHeldButton,bindGameAction,createCarControls,createGamePageMode} from './input3d.js?v=20261209h';
-import {actionsFor} from './events3d.js?v=20261216h';
-import {LIMITS,DESTRUCTIBLE_TYPES} from './weapons3d.js?v=20261119d';
-import {rotatePiece,BUILD_TYPES,placement,GRID_PARTS,snapEditorPiece,topAt,editorPlacementReason,editorPlacementBlocker,blockPlacement,facingBuildRotation} from './building3d.js?v=20261216h';
-import {createToolsUI} from './tools3d.js?v=20261216h';
+import {actionsFor} from './events3d.js?v=20261216j';
+import {LIMITS,DESTRUCTIBLE_TYPES} from './weapons3d.js?v=20261216j';
+import {rotatePiece,BUILD_TYPES,placement,GRID_PARTS,snapEditorPiece,topAt,editorPlacementReason,editorPlacementBlocker,blockPlacement,facingBuildRotation} from './building3d.js?v=20261216j';
+import {createToolsUI} from './tools3d.js?v=20261216j';
 import * as T from './vendor/three.module.min.js';
-import {enemyWeapon,PARTS,BEHAVIORS,clamp,part,fresh3D,validate3D,create3D,step3D,solids,conditionMet,nearbyChair} from './engine3d.js?v=20261216h';
-import {TOWN_PARTS,addTownStroke,configureTownPart,fitTownPart,isTownLotKind,refitTownParts,townLots,townPlacementReason,townRoadEntrances} from './town3d.js?v=20261216h';
-import {createTownView,makeTownModel} from './town-model3d.js?v=20261216h';
-import {advanceTownPreview,createCourseHeadingQuery,planRaceRoadRepairs,refreshTownPreview,raceRoadBreak,raceStandings,townRaceRank} from './town-traffic3d.js?v=20261216h';
-import {createTownTrafficMap} from './town-traffic-map3d.js?v=20261216h';
-import {installTownUI,renderRivalSettings} from './town-ui3d.js?v=20261216h';
-import {createWorkshop,confirmReplace} from './workshop3d.js?v=20261216i';
+import {enemyWeapon,PARTS,BEHAVIORS,clamp,part,fresh3D,validate3D,create3D,step3D,solids,conditionMet,nearbyChair} from './engine3d.js?v=20261216j';
+import {TOWN_PARTS,addTownStroke,configureTownPart,fitTownPart,isTownLotKind,refitTownParts,townLots,townPlacementReason,townRoadEntrances} from './town3d.js?v=20261216j';
+import {createTownView,makeTownModel} from './town-model3d.js?v=20261216j';
+import {advanceTownPreview,createCourseHeadingQuery,planRaceRoadRepairs,refreshTownPreview,raceRoadBreak,raceStandings,townRaceRank} from './town-traffic3d.js?v=20261216j';
+import {createTownTrafficMap} from './town-traffic-map3d.js?v=20261216j';
+import {installTownUI,renderRivalSettings} from './town-ui3d.js?v=20261216j';
+import {createWorkshop,confirmReplace} from './workshop3d.js?v=20261216j';
 document.querySelectorAll('.setting-choices').forEach(enhanceChoiceControl);
 const $=s=>document.querySelector(s),view=$('#viewport');
 const seatButton=$('#use-seat3');
@@ -204,12 +204,12 @@ const groupOutline=new T.LineSegments(new T.BufferGeometry(),new T.LineBasicMate
 const groupGhostMaterial=new T.LineBasicMaterial({color:0x53d9b4,depthTest:false});
 const selectionBox=new T.BoxHelper(new T.Mesh(unitBox),0x9670e5);scene.add(selectionBox);selectionBox.visible=false;const meshes=new Map();let solidMeshes=[];
 Object.assign(materials,Object.fromEntries(Object.entries({moving:'#80b7db',bounce:'#72d5bb',door:'#dcb36e',heal:'#73c4ab',checkpoint:'#86bccc',hazard:'#e8949a',goal:'#a192dd',ready:'#66c4a8'}).map(([k,color])=>[k,new T.MeshStandardMaterial({color,roughness:.7})])));
-Object.assign(materials,{furniture:new T.MeshStandardMaterial({color:'white',vertexColors:true,roughness:.8}),glass:new T.MeshStandardMaterial({color:'#b5e2ef',transparent:true,opacity:.4,roughness:.15,depthWrite:false}),wall:new T.MeshStandardMaterial({color:'#d8b587',roughness:.9}),floor:new T.MeshStandardMaterial({color:'#c99d6c',roughness:.9}),roof:new T.MeshStandardMaterial({color:'#a98168',roughness:.9}),ramp:new T.MeshStandardMaterial({color:'#80b5ad',roughness:.8}),hitFlash:new T.MeshBasicMaterial({color:'#fff6dd'}),rocket:new T.MeshBasicMaterial({color:'#ff9f60'})});
+Object.assign(materials,{furniture:new T.MeshStandardMaterial({color:'white',vertexColors:true,roughness:.8}),glass:new T.MeshStandardMaterial({color:'#b5e2ef',transparent:true,opacity:.4,roughness:.15,depthWrite:false}),wall:new T.MeshStandardMaterial({color:'#d8b587',roughness:.9}),floor:new T.MeshStandardMaterial({color:'#c99d6c',roughness:.9}),roof:new T.MeshStandardMaterial({color:'#a98168',roughness:.9}),ramp:new T.MeshStandardMaterial({color:'#80b5ad',roughness:.8}),stairs:new T.MeshStandardMaterial({color:'#a7a4af',roughness:.9}),hitFlash:new T.MeshBasicMaterial({color:'#fff6dd'}),rocket:new T.MeshBasicMaterial({color:'#ff9f60'})});
 const roofShape=new T.Shape();roofShape.moveTo(-.5,0);roofShape.lineTo(.5,0);roofShape.lineTo(0,1);roofShape.closePath();const roofGeometry=new T.ExtrudeGeometry(roofShape,{depth:1,bevelEnabled:false});roofGeometry.translate(0,0,-.5);
 const rampShape=new T.Shape();rampShape.moveTo(-.5,0);rampShape.lineTo(.5,0);rampShape.lineTo(-.5,1);rampShape.closePath();const rampGeometry=new T.ExtrudeGeometry(rampShape,{depth:1,bevelEnabled:false});rampGeometry.translate(0,0,-.5);rampGeometry.rotateY(-Math.PI/2);const rocketGeometry=new T.ConeGeometry(1,2,6);
 const roofSlopeGeometry=makeRoofSlopeGeometry(),gableGeometries={gableLeft:makeGableGeometry('gableLeft'),gableRight:makeGableGeometry('gableRight')};
 const halfFloorGeometries=makeHalfFloorGeometries();
-const diagonalWallGeometry=makeDiagonalWallGeometry();
+const diagonalWallGeometry=makeDiagonalWallGeometry(),stairsGeometry=makeStairsGeometry();
 const cornerRampGeometries={inner:makeCornerRampGeometry('inner'),outer:makeCornerRampGeometry('outer')};
 const blockMaterials=new Map(),blockGhostMaterials=new Map();
 function blockMaterial(o,ghost=false){
@@ -219,8 +219,8 @@ function blockMaterial(o,ghost=false){
  if(!cache.has(texture))cache.set(texture,new T.MeshStandardMaterial({map:blockTextureMap(texture),roughness:.9,transparent:ghost,opacity:ghost ? .72 : 1,depthWrite:!ghost}));
  return cache.get(texture);
 }
-function structureModel(o,override){if(o.wallStyle&&!isDiagonal(o))return makeFenceModel(o,override||materials.wall);const g=new T.Group(),turned=(o.rotation||0)%180===90,w=turned?o.d:o.w,d=turned?o.w:o.d,mat=override||blockMaterial(o);g.rotation.y=(o.rotation||0)*Math.PI/180;if(isDiagonal(o)||o.type==='roof'||o.type==='ramp'||o.wallGable){const m=new T.Mesh(isDiagonal(o)?diagonalWallGeometry:o.type==='ramp'?(cornerRampGeometries[o.rampStyle]||rampGeometry):o.wallGable?gableGeometries[o.wallGable]:o.roofStyle==='slope'?roofSlopeGeometry:roofGeometry,mat);if(mat.map)m.geometry=blockTextureGeometry(m.geometry);m.scale.set(w,o.h,d);g.add(m);}else {const shape=box(g,mat,0,o.h/2,0,w,o.h,d);if(o.floorHalf&&override){const mask=halfFloorMask(o,mode==='play'?game?.objects||[]:project.objects);shape.geometry=mask===1?halfFloorGeometries['floor:halfLow']:mask===2?halfFloorGeometries['floor:halfHigh']:shape.geometry;shape.visible=mask!==0;}}return g;}
-const structureRenderer=createStructureRenderer(scene,materials,{...halfFloorGeometries,'furniture:schoolDesk':furnitureGeometry('schoolDesk'),'furniture:longTable':furnitureGeometry('longTable'),'furniture:chair':furnitureGeometry('chair'),box:unitBox,'wall:diagonal':diagonalWallGeometry,roof:roofGeometry,ramp:rampGeometry,'ramp:inner':cornerRampGeometries.inner,'ramp:outer':cornerRampGeometries.outer,'wall:fence':fenceGeometry(3),'wall:fenceHalf':fenceGeometry(1.5),'wall:fenceHalfWidth':fenceGeometry(3,2),'wall:fenceHalfWidthLow':fenceGeometry(1.5,2),'roof:slope':roofSlopeGeometry,'wall:gableLeft':gableGeometries.gableLeft,'wall:gableRight':gableGeometries.gableRight});camera.layers.enable(2);
+function structureModel(o,override){if(o.wallStyle&&!isDiagonal(o))return makeFenceModel(o,override||materials.wall);const g=new T.Group(),turned=(o.rotation||0)%180===90,w=turned?o.d:o.w,d=turned?o.w:o.d,mat=override||blockMaterial(o);g.rotation.y=(o.rotation||0)*Math.PI/180;if(isDiagonal(o)||o.type==='roof'||o.type==='ramp'||o.type==='stairs'||o.wallGable){const m=new T.Mesh(isDiagonal(o)?diagonalWallGeometry:o.type==='stairs'?stairsGeometry:o.type==='ramp'?(cornerRampGeometries[o.rampStyle]||rampGeometry):o.wallGable?gableGeometries[o.wallGable]:o.roofStyle==='slope'?roofSlopeGeometry:roofGeometry,mat);if(mat.map)m.geometry=blockTextureGeometry(m.geometry);m.scale.set(w,o.h,d);g.add(m);}else {const shape=box(g,mat,0,o.h/2,0,w,o.h,d);if(o.floorHalf&&override){const mask=halfFloorMask(o,mode==='play'?game?.objects||[]:project.objects);shape.geometry=mask===1?halfFloorGeometries['floor:halfLow']:mask===2?halfFloorGeometries['floor:halfHigh']:shape.geometry;shape.visible=mask!==0;}}return g;}
+const structureRenderer=createStructureRenderer(scene,materials,{...halfFloorGeometries,'furniture:schoolDesk':furnitureGeometry('schoolDesk'),'furniture:longTable':furnitureGeometry('longTable'),'furniture:chair':furnitureGeometry('chair'),box:unitBox,stairs:stairsGeometry,'wall:diagonal':diagonalWallGeometry,roof:roofGeometry,ramp:rampGeometry,'ramp:inner':cornerRampGeometries.inner,'ramp:outer':cornerRampGeometries.outer,'wall:fence':fenceGeometry(3),'wall:fenceHalf':fenceGeometry(1.5),'wall:fenceHalfWidth':fenceGeometry(3,2),'wall:fenceHalfWidthLow':fenceGeometry(1.5,2),'roof:slope':roofSlopeGeometry,'wall:gableLeft':gableGeometries.gableLeft,'wall:gableRight':gableGeometries.gableRight});camera.layers.enable(2);
 const dragPreview=new T.Group();scene.add(dragPreview);
 const ghost=new T.Group(),ghostMaterial=new T.MeshBasicMaterial({color:0x67d8bd,transparent:true,opacity:.42,depthWrite:false});scene.add(ghost);let ghostShape='',buildCount=-1,editorPointer=null;
 const portalGeometry=new T.TorusGeometry(.9,.12,8,24),keyGeometry=new T.TorusGeometry(.23,.08,6,16);
@@ -962,7 +962,7 @@ function updateEditorDrag(event,drag){if(drag.group){updateGroupDrag(event,drag)
  dragPreview.position.set(candidate.piece.x,candidate.piece.y,candidate.piece.z);ghostMaterial.color.set(candidate.reason?0xee8592:0x53d9b4);dragPreview.visible=true;dragPreview.updateMatrixWorld(true);selectionBox.setFromObject(dragPreview);if(drag.original.type==='enemy'){if(drag.original[enemyRangeView]?.space!=='world')rangeOverlay.position.set(candidate.piece.x-drag.original.x,0,candidate.piece.z-drag.original.z);}}
 function finishEditorDrag(commit){const drag=look?.drag;if(!drag)return;if(drag.group){finishGroupDrag(drag,commit);return;}const result=drag.candidate,o=project.objects.find(o=>o.id===drag.original.id);if(commit&&drag.started&&result&&!result.reason&&o){if(o.type==='raceGate'||o.type==='town')Object.assign(o,result.piece);else{o.x=result.piece.x;o.z=result.piece.z;}save();}else if(commit&&result?.reason)toast(result.reason);const source=meshes.get(drag.original.id);if(source){source.visible=true;if(o)source.position.set(o.x,o.y,o.z);}dragPreview.clear();dragPreview.visible=false;rangeOverlay.position.set(0,0,0);surface.classList.remove('is-object-dragging');structureRenderer.sync(project.objects,meshes);if(look)look.drag=null;updateSelection();if(commit&&drag.started){rebuild();objectList();inspector();}}
 function canRotateSelectedPart(){
- const piece=editedObject();return mode==='edit'&&!multiSelect&&!commonPreview&&!isLiveRangeEditing()&&!!piece&&piece.gateRole!=='lap'&&(['wall','floor','roof','ramp','door','raceGate','trafficSignal','ladder'].includes(piece.type)||isFurniture(piece));
+ const piece=editedObject();return mode==='edit'&&!multiSelect&&!commonPreview&&!isLiveRangeEditing()&&!!piece&&piece.gateRole!=='lap'&&(['wall','floor','roof','ramp','stairs','door','raceGate','trafficSignal','ladder'].includes(piece.type)||isFurniture(piece));
 }
 function syncSelectedPartActions(){
  $('#rotate-selected3').hidden=!canRotateSelectedPart();

@@ -4,7 +4,7 @@ import {setReadingText} from './readings3d.js?v=20261201k';
 export const BLOCK_TEXTURES=Object.freeze({
  plain:'むじ',dirt:'つち',grass:'くさ',stone:'いし',wood:'きのいた',brick:'れんが'
 });
-const texturedTypes=new Set(['box','wall','floor','roof','ramp','platform','moving']);
+const texturedTypes=new Set(['box','wall','floor','roof','ramp','stairs','platform','moving']);
 const SIZE=32;
 const palette={
  plain:[255,255,255],dirt:[161,111,73],grass:[103,157,77],
