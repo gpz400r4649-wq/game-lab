@@ -703,6 +703,125 @@ html:not(.car-workshop) .stage-toolbar:not(.is-playing)>.toolbar-row{align-items
  position:absolute; bottom:8%; left:50%; transform:translateX(-50%);
  padding:3px 7px; border-radius:6px; background:#101825d9; color:white; font-size:12px;
 }
+
+/* Keep the stage flexible and put browsing controls over it only while open. */
+body { display:flex; flex-direction:column; height:100dvh; overflow:hidden; }
+body>header { flex:none; }
+#header-menu3 { display:none; }
+#header-menu-content3 { display:contents; }
+#city-tools-menu3 { display:none; }
+#city-tools-panel3 { display:contents; }
+#edit-controls-menu3 { display:none; }
+body>main { flex:1; min-height:0; }
+main>.view-column { min-height:0; }
+main>.view-column>nav { flex:none; }
+main>.view-column>#viewport { flex:1 1 0; height:auto; min-height:0; }
+main>aside { min-height:0; max-height:none; }
+#edit-secondary-row3 { position:relative; }
+#parts-menu3 { flex:none; margin:0; padding:0; border:0; }
+#parts-menu3>summary {
+ box-sizing:border-box; list-style:none; display:flex; align-items:center; gap:6px; min-height:48px;
+ padding:6px 11px; border:1px solid #dce3ed; border-radius:9px;
+ background:white; color:#654aa6; font-weight:750; cursor:pointer;
+}
+#parts-menu3>summary::-webkit-details-marker { display:none; }
+#parts-menu3>summary::after { content:"▾"; font-size:10px; }
+#parts-menu3[open]>summary { background:#efe8fc; border-color:#bfa9e1; }
+.parts-menu-panel3 {
+ position:absolute; z-index:12; inset:calc(100% + 6px) auto auto 0;
+ width:min(448px,100%); padding:8px; border:1px solid #dce3ed; border-radius:12px;
+ background:#f9f8fd; box-shadow:0 6px 22px #30405533;
+}
+.parts-menu-panel3>.seg { display:flex; margin:0 0 6px; }
+.parts-menu-panel3>.seg button { flex:1; min-height:38px; }
+.parts-menu-panel3>.seg button[aria-pressed="true"] { background:#7258c4; color:white; }
+#parts-menu3 .toolbar-palette { grid-template-columns:repeat(auto-fit,minmax(min(100%,53px),1fr)); }
+#parts-menu3 .toolbar-palette[hidden],.car-workshop #parts-menu3,.stage-toolbar.is-playing #parts-menu3,
+#game-settings3,#game-settings-close3 { display:none; }
+
+#world-dialog3[open] {
+ display:grid; grid-template-rows:auto minmax(0,1fr) auto; gap:8px; padding:12px;
+ width:min(520px,calc(100% - 20px)); height:min(500px,calc(100dvh - 20px)); max-height:none; overflow:hidden;
+}
+.world-map-header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; }
+.world-map-header h2 { margin:0; font-size:17px; }
+.world-map-header .seg button { min-height:38px; padding:5px 7px; font-size:11px; }
+.world-map-header .seg button[aria-pressed="true"] { background:#7258c4; color:white; }
+.world-map-body { min-height:0; }
+.world-map-view:not([hidden]) { display:grid; grid-template-rows:minmax(0,1fr) auto; gap:4px; height:100%; }
+.world-map-canvas { min-height:0; display:grid; place-items:center; container-type:size; }
+.world-map-canvas canvas {
+ display:block; width:min(100%,360px,calc(100dvh - 148px)); width:min(100cqw,100cqh,360px);
+ height:auto; touch-action:none; border:1px solid #acbdcd; border-radius:10px;
+}
+.world-map-view p { margin:0; font-size:11px; line-height:1.4; text-align:center; }
+.world-map-settings:not([hidden]) { height:100%; overflow:auto; }
+#world-dialog3 .map-actions { display:flex; gap:6px; margin:0; }
+#world-dialog3 .map-actions button { flex:1; min-height:44px; min-width:0; padding:4px; line-height:1.25; }
+#world-dialog3 .map-actions button:last-child { flex:0 0 60px; }
+
+@media(max-width:700px),(max-width:950px) and (max-height:550px) {
+ body>header { height:52px; padding:4px 8px; gap:6px; flex-wrap:nowrap; position:relative; z-index:15; }
+ body>header .badge { display:none; }
+ body>header .brand { flex:none; font-size:13px; white-space:nowrap; }
+ body>header>#title3 { order:initial; flex:1; width:auto; min-width:0; margin:0; }
+ #header-menu3 { display:block; flex:none; min-height:44px; padding-inline:8px; }
+ #header-menu-content3 { display:none; }
+ #header-menu3[aria-expanded=true]+#header-menu-content3 {
+  display:flex; flex-wrap:wrap; gap:5px; justify-content:flex-end; position:absolute;
+  top:100%; right:8px; max-width:calc(100vw - 16px); padding:6px;
+  border:1px solid #dce3ed; border-radius:10px; background:#fff; box-shadow:0 6px 22px #30405533;
+ }
+ #header-menu-content3 .edition-switch3 { display:flex; order:initial; width:auto; margin:0; }
+ body>main:not(.range-editing) { grid-template-columns:minmax(0,1fr); }
+ main>.view-column { flex:1; padding:6px 8px; }
+ main>.view-column>footer { flex:none; height:auto; padding:3px 0 0; min-height:0; font-size:9px; }
+ main>.view-column>footer>#saved3 { display:none; }
+ .car-workshop main:not(.range-editing) .stage-toolbar:not(.is-playing) ~ #city-build3:not([hidden])+footer { display:none; }
+ #game-settings3 { display:block; min-height:44px; padding:6px 8px; white-space:nowrap; }
+ .stage-toolbar.is-playing #game-settings3 { display:none; }
+ main:not(.range-editing)>#workshop-sidebar3 { display:none; }
+ main.show-mobile-settings:not(.range-editing)>#workshop-sidebar3:not([inert]) {
+  display:block; position:fixed; inset:auto 8px 8px; z-index:14;
+  max-height:min(65dvh,410px); overflow:auto; border:1px solid #dce3ed;
+  border-radius:12px; padding:8px 12px; box-shadow:0 8px 28px #30405544;
+ }
+ main.show-mobile-settings:not(.range-editing) #workshop-sidebar3>#game-settings-close3 {
+  display:block; position:sticky; top:0; z-index:1; min-height:44px; margin:0 0 6px auto;
+ }
+ .stage-toolbar:not(.is-playing) .toolbar-row { gap:4px; }
+ .stage-toolbar:not(.is-playing) .toolbar-row button,
+ .stage-toolbar:not(.is-playing) #parts-menu3>summary { padding-inline:5px; font-size:10px; }
+ .stage-toolbar:not(.is-playing) #editor-tools3 button,
+ .stage-toolbar:not(.is-playing) #map3,.stage-toolbar:not(.is-playing) #reset-camera { min-height:44px; height:44px; }
+ .stage-toolbar:not(.is-playing) #stage-mode3,.stage-toolbar:not(.is-playing) #edit-history3 { height:44px; }
+ .stage-toolbar:not(.is-playing) #stage-mode3 button,.stage-toolbar:not(.is-playing) #edit-history3 button { height:38px; min-height:38px; }
+ #edit-secondary-row3 #edit-history3 button,#edit-secondary-row3 #editor-tools3 button { min-width:0; }
+ #parts-menu3>summary { min-height:44px; }
+}
+@media(max-width:700px) {
+ .car-workshop .stage-toolbar:not(.is-playing) #city-tools-menu3 { display:block; min-height:44px; }
+ .stage-toolbar:not(.is-playing) #city-tools-panel3 { display:none; }
+ .car-workshop .stage-toolbar:not(.is-playing) #city-tools-menu3[aria-expanded=true]+#city-tools-panel3 {
+  display:flex; flex-wrap:wrap; gap:5px; position:absolute; z-index:12; inset:calc(100% + 4px) auto auto 0;
+  max-width:100%; padding:5px; background:#fff; border:1px solid #dce3ed; border-radius:10px;
+  box-shadow:0 6px 22px #30405533;
+ }
+}
+@media(max-height:550px) {
+ body>main>.view-column { gap:6px; }
+ body>main>.view-column>footer { padding-top:0; }
+ .parts-menu-panel3 { max-height:48dvh; overflow:auto; }
+}
+@media (701px <= width <= 950px) and (max-height:550px) {
+ .stage-toolbar:not(.is-playing) #edit-controls-menu3 { display:block; min-height:44px; }
+ .stage-toolbar:not(.is-playing)>#edit-secondary-row3 { display:none; }
+ .stage-toolbar:not(.is-playing):has(#edit-controls-menu3[aria-expanded=true])>#edit-secondary-row3 {
+  display:flex; position:absolute; z-index:12; inset:calc(100% + 4px) 0 auto;
+  padding:5px; border:1px solid #dce3ed; border-radius:10px;
+  background:#fff; box-shadow:0 6px 22px #30405533;
+ }
+}
 #car-item3 kbd { margin-inline-start:3px; padding:1px 4px; border:1px solid #ffdb9d; border-radius:4px; font:inherit; font-size:10px; }
 @media(pointer:coarse){ #car-item3 kbd { display:none; } }
 .car-appearance-choices3 { display:grid; gap:12px; }
@@ -793,6 +912,14 @@ main.range-editing #city-build3 { display:none; }
 .city-build-categories { border-top:1px solid #dce3ef; background:#e9edf6; }
 .city-build-categories button,.city-build-options > button,.city-part-options > button {
  flex:none; min-height:42px; padding:6px 11px; font-size:12px; white-space:nowrap;
+}
+@media(max-width:700px) {
+ #city-build3>.city-build-categories {
+  display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:3px; padding:3px; overflow:visible;
+ }
+ #city-build3>.city-build-categories button {
+  min-width:0; min-height:44px; padding:3px 1px; font-size:10px; white-space:normal; line-height:1.2;
+ }
 }
 .city-build-categories button[aria-expanded=true],.city-build-categories button[aria-pressed=true],.city-build-options button[aria-pressed=true],
 .city-part-options button[aria-pressed=true] { background:#7258c4; border-color:#7258c4; color:white; }

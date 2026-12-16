@@ -43,7 +43,7 @@ import {createStructureRenderer,isBatchedStructure} from './structure-render3d.j
 import {COURSE_PART_TYPES,MAX_PARTS,MAX_PROJECT_BYTES,MAX_BUILD_Y,MAX_CAR_ELEVATION} from './limits3d.js?v=20261216c';
 import {DASH_PAD_SECONDS,RACE_ITEM_NAMES,itemBoxReady,roadPartNormal} from './road-part3d.js?v=20261216d';
 import {worldSize,worldHalf,coordinateLimit} from './world3d.js?v=20261119d';
-import {createWorldUI} from './world-ui3d.js?v=20261216l';
+import {createWorldUI} from './world-ui3d.js?v=20261216n';
 import {configureNumericInput} from './numeric3d.js?v=20261119d';
 import {setReadingText,applyReadings,kanaText} from './readings3d.js?v=20261201k';
 import {installGameTouchGuard,bindHeldButton,bindGameAction,createCarControls,createGamePageMode} from './input3d.js?v=20261209h';
@@ -58,7 +58,7 @@ import {createTownView,makeTownModel} from './town-model3d.js?v=20261216l';
 import {advanceTownPreview,createCourseHeadingQuery,planRaceRoadRepairs,refreshTownPreview,raceRoadBreak,raceStandings,townRaceRank} from './town-traffic3d.js?v=20261216l';
 import {createTownTrafficMap} from './town-traffic-map3d.js?v=20261216l';
 import {installTownUI,renderRivalSettings} from './town-ui3d.js?v=20261216l';
-import {createWorkshop,confirmReplace} from './workshop3d.js?v=20261216l';
+import {createWorkshop,confirmReplace} from './workshop3d.js?v=20261216n';
 document.querySelectorAll('.setting-choices').forEach(enhanceChoiceControl);
 const $=s=>document.querySelector(s),view=$('#viewport');
 const seatButton=$('#use-seat3');
@@ -769,6 +769,45 @@ $('#undo3').onclick=()=>restoreHistory('undo');$('#redo3').onclick=()=>restoreHi
 $('#edit3').onclick=()=>setMode('edit');$('#play3').onclick=tryCourse;$('#retry3').onclick=()=>{if(townObserving)startTownPreview();setMode('play',{spawn:testSpawn,observe:townObserving});};function setPerspective(value){scopeToolId=null;perspective=value;$('#tps3').classList.toggle('active',value==='tps');$('#fps3').classList.toggle('active',value==='fps');if(mode==='play')setReadingText($('#mode3'),value==='fps'?'自分の目で見る世界':'うしろから見る世界');}$('#tps3').onclick=()=>setPerspective('tps');$('#fps3').onclick=()=>setPerspective('fps');$('#reset-camera').onclick=()=>{if(mode==='play'&&!townObserving){yaw=0;pitch=DEFAULT_PLAY_PITCH;}else if(commonPreview){editYaw=0;editPitch=1.4;editDistance=38;editTarget.set(commonPreview.x,commonPreview.y,commonPreview.z);}else{const start=courseStart(project);editYaw=.55;editPitch=.7;editDistance=30;editTarget.set(start.x,start.y,start.z);}};
 const ray=new T.Raycaster(),pointer=new T.Vector2();ray.layers.enable(1);function hits(event,objects){const r=renderer.domElement.getBoundingClientRect();pointer.set((event.clientX-r.left)/r.width*2-1,-(event.clientY-r.top)/r.height*2+1);ray.setFromCamera(pointer,camera);return ray.intersectObjects(objects,true);}function objectId(object){while(object&&!object.userData.id)object=object.parent;return object?.userData.id;}
 const surface=renderer.domElement;
+const partsMenu=$('#parts-menu3'),settingsButton=$('#game-settings3');
+const headerMenuButton=$('#header-menu3'),headerMenuContent=$('#header-menu-content3');
+const cityToolsButton=$('#city-tools-menu3'),cityToolsPanel=$('#city-tools-panel3');
+cityToolsButton.onclick=()=>cityToolsButton.setAttribute('aria-expanded',String(cityToolsButton.getAttribute('aria-expanded')!=='true'));
+const editControlsButton=$('#edit-controls-menu3'),editControlsPanel=$('#edit-secondary-row3');
+editControlsButton.onclick=()=>editControlsButton.setAttribute('aria-expanded',String(editControlsButton.getAttribute('aria-expanded')!=='true'));
+function showHeaderMenu(open){
+ headerMenuButton.setAttribute('aria-expanded',String(open));
+}
+headerMenuButton.onclick=()=>showHeaderMenu(headerMenuButton.getAttribute('aria-expanded')!=='true');
+headerMenuContent.addEventListener('click',event=>{
+ if(event.target.closest('a,button'))showHeaderMenu(false);
+});
+headerMenuContent.addEventListener('keydown',event=>{
+ if(event.key==='Escape'&&headerMenuButton.getAttribute('aria-expanded')==='true'){
+  showHeaderMenu(false);
+  headerMenuButton.focus();
+ }
+});
+const partCategories=[...partsMenu.querySelectorAll('[data-part-category]')];
+for(const button of partCategories)button.onclick=()=>{
+ for(const option of partCategories){
+  const active=option===button;
+  option.setAttribute('aria-pressed',String(active));
+  $('#'+option.dataset.partCategory).hidden=!active;
+ }
+};
+document.addEventListener('pointerdown',event=>{
+ if(partsMenu.open&&!partsMenu.contains(event.target))partsMenu.open=false;
+ if(!headerMenuButton.contains(event.target)&&!headerMenuContent.contains(event.target))showHeaderMenu(false);
+ if(!cityToolsButton.contains(event.target)&&!cityToolsPanel.contains(event.target))cityToolsButton.setAttribute('aria-expanded','false');
+ if(!editControlsButton.contains(event.target)&&!editControlsPanel.contains(event.target))editControlsButton.setAttribute('aria-expanded','false');
+});
+function showMobileSettings(open){
+ $('main').classList.toggle('show-mobile-settings',open);
+ settingsButton.setAttribute('aria-expanded',String(open));
+}
+settingsButton.onclick=()=>showMobileSettings(settingsButton.getAttribute('aria-expanded')!=='true');
+$('#game-settings-close3').onclick=()=>{showMobileSettings(false);settingsButton.focus();};
 let placementLook=false,placementErase=false,placementUIStamp='';
 function hasPlacementTool(){
  return mode==='edit'&&!stageExtra&&!commonPreview&&!isLiveRangeEditing()&&tool!=='select'&&tool!=='erase'&&!townLotTool();
@@ -1643,7 +1682,7 @@ function syncTownWatch(){
  timeTools.hidden=!carTemplate||mode==='play'&&!townObserving;
  if(townObserving){
   if(timeTools.parentElement!==controls)controls.prepend(timeTools);
- }else if(timeTools.parentElement!==$('#edit-secondary-row3'))$('#edit-history3').before(timeTools);
+ }else if(timeTools.parentElement!==cityToolsPanel)cityToolsPanel.append(timeTools);
  for(const button of timeTools.querySelectorAll('[data-town-rate]')){
   const active=Number(button.dataset.townRate)===townRate;
   button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));

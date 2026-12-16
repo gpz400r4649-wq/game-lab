@@ -486,6 +486,7 @@ export function createWorkshop(api){
         button.className='part'+(active?' active':'');button.dataset.part=type;if(role)button.dataset.raceEndpoint=role;button.setAttribute('aria-label',type==='wall'?'かべ・まど・さく':label);button.setAttribute('aria-pressed',String(active));button.title=label;
         icon.className='part-icon';icon.textContent=role==='lap'?'↻':role==='start'?'▶':type==='furniture'?'▤':ICONS[type];icon.setAttribute('aria-hidden','true');name.className='part-caption';setReadingText(name,shortNames[type]||label);button.append(icon,name);
         button.onclick=()=>{
+          const menu=$('#parts-menu3');if(menu)menu.open=false;
           if(type==='door')chooseDoor();
           else if(type==='weapon')chooseWeapon();
           else if(type==='furniture')chooseBuildingPalette('box',car?variants:null);
