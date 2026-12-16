@@ -70,9 +70,9 @@ export function createRoadEditor({$,getProject,save,rebuild,view,focusRoad,pickR
   if(style.barrier)preview.dataset.barrier=style.barrier;
   control.append(preview);return control;
  }
- const widthLabels=['せまい','ふつう','ひろい','もっとひろい'];
+ const widthLabels={4:'とてもせまい',8:'せまい',12:'ふつう',16:'ひろい'};
  const widthGroups=ROAD_WIDTHS.map((width,index)=>{
-  const tab=button(`${widthLabels[index]} ${width}m`,()=>selectWidth(index));
+  const tab=button(`${widthLabels[width]} ${width}m`,()=>selectWidth(index));
   const panel=document.createElement('div');
   tab.id=`road-width-tab3-${width}`;panel.id=`road-preset-panel3-${width}`;
   tab.setAttribute('role','tab');tab.setAttribute('aria-controls',panel.id);
@@ -104,7 +104,7 @@ export function createRoadEditor({$,getProject,save,rebuild,view,focusRoad,pickR
   if(index<0||target===undefined)return;
   event.preventDefault();selectWidth(target,true);
  };
- selectWidth(ROAD_WIDTHS.indexOf(8));
+ selectWidth(ROAD_WIDTHS.indexOf(12));
  function showCategory(id){
   for(const category of categories){
    const active=category.dataset.cityPanel===id;
