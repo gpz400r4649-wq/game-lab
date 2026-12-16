@@ -1,12 +1,14 @@
 import {isFurniture,isDesk,furnitureTopAt} from './furniture3d.js?v=20261119d';
 import {halfFloorMask,ROOF_SHELL_RATIO,isDiagonal,diagonalContains,footprintsIntersect,narrowWall,shortWall} from './architecture3d.js?v=20261119o';
-import {inheritNewCharacter} from './character-defaults3d.js?v=20261216g';
+import {inheritNewCharacter} from './character-defaults3d.js?v=20261216h';
 import {DEFAULT_APPEARANCE,validAppearance} from './appearance3d.js?v=20261216g';
 import {MAX_PARTS,MAX_BUILD_Y,MAX_BUILD_LEVEL,partHeightLimit} from './limits3d.js?v=20261216c';
 import {roadPartSpan} from './road-part3d.js?v=20261216d';
 import {worldHalf,coordinateLimit} from './world3d.js?v=20261119d';
 import {SHOT_DEFAULTS,LIMITS,PROJECTILES,IMPACTS,DESTRUCTIBLE_TYPES,validImpacts,validHandling} from './weapons3d.js?v=20261119d';
 // Shared by editor, gameplay and placement preview. No browser dependency.
+import {setBlockTexture,validBlockTexture} from './block-textures3d.js?v=20261216h';
+
 export const BUILD_TYPES={wall:'壁',floor:'床',roof:'屋根',ramp:'スロープ',diagonal:'ななめの壁',halfFloor:'ハーフの床'};
 export const GRID={cell:4,layer:3,size:60};
 const HALF_LAYER=GRID.layer/2;
@@ -201,7 +203,7 @@ export const TOOL_EFFECTS={shoot:'弾を撃つ',wall:'壁を出す',floor:'床�
 const defaults={speed:24,interval:.25,damage:1,spread:1};
 export function makeTool(effect='shoot',name){return {id:crypto.randomUUID(),name:name||(effect==='shoot'?'ブラスター':BUILD_TYPES[effect]+'を出す建築銃'),effect,...defaults,...SHOT_DEFAULTS,...(effect==='shoot'?{recoil:1,aimJitter:1,appearance:{...DEFAULT_APPEARANCE,suppressor:true}}:{})};}
 export function defaultLoadout(weapon=defaults){const gun=makeTool();Object.assign(gun,weapon);return [gun];}
-export function validTool(t){return !!t&&validAppearance(t.appearance)&&validBuildChoices(t)&&validHandling(t)&&(t.impacts===undefined||validImpacts(t.impacts))&&(t.pickupOnly===undefined||typeof t.pickupOnly==='boolean')&&typeof t.id==='string'&&typeof t.name==='string'&&t.name.trim().length>0&&t.name.length<=32&&Object.hasOwn(TOOL_EFFECTS,t.effect)&&Number.isFinite(t.speed)&&t.speed>=5&&t.speed<=60&&Number.isFinite(t.interval)&&t.interval>=LIMITS.minInterval&&t.interval<=2&&Number.isInteger(t.damage)&&t.damage>=1&&t.damage<=LIMITS.maxDamage&&Number.isInteger(t.spread)&&t.spread>=1&&t.spread<=LIMITS.pellets&&Object.hasOwn(PROJECTILES,t.projectile)&&Object.hasOwn(IMPACTS,t.impact)&&Number.isFinite(t.size)&&t.size>=LIMITS.minSize&&t.size<=LIMITS.maxSize&&Number.isFinite(t.spreadAngle)&&t.spreadAngle>=0&&t.spreadAngle<=45&&Number.isFinite(t.blastRadius)&&t.blastRadius>=1&&t.blastRadius<=6&&Number.isInteger(t.structureHp)&&t.structureHp>=1&&t.structureHp<=200;}
+export function validTool(t){return !!t&&validBlockTexture(t.texture)&&validAppearance(t.appearance)&&validBuildChoices(t)&&validHandling(t)&&(t.impacts===undefined||validImpacts(t.impacts))&&(t.pickupOnly===undefined||typeof t.pickupOnly==='boolean')&&typeof t.id==='string'&&typeof t.name==='string'&&t.name.trim().length>0&&t.name.length<=32&&Object.hasOwn(TOOL_EFFECTS,t.effect)&&Number.isFinite(t.speed)&&t.speed>=5&&t.speed<=60&&Number.isFinite(t.interval)&&t.interval>=LIMITS.minInterval&&t.interval<=2&&Number.isInteger(t.damage)&&t.damage>=1&&t.damage<=LIMITS.maxDamage&&Number.isInteger(t.spread)&&t.spread>=1&&t.spread<=LIMITS.pellets&&Object.hasOwn(PROJECTILES,t.projectile)&&Object.hasOwn(IMPACTS,t.impact)&&Number.isFinite(t.size)&&t.size>=LIMITS.minSize&&t.size<=LIMITS.maxSize&&Number.isFinite(t.spreadAngle)&&t.spreadAngle>=0&&t.spreadAngle<=45&&Number.isFinite(t.blastRadius)&&t.blastRadius>=1&&t.blastRadius<=6&&Number.isInteger(t.structureHp)&&t.structureHp>=1&&t.structureHp<=200;}
 export function constructionPart(type,x=0,z=0,y=0,rotation=0){
   if(type==='halfFloor')return {...constructionPart('floor',x,z,y,rotation),floorHalf:true,w:rotation%180===90?4:2,d:rotation%180===90?2:4};
   if(type==='diagonal')return {...constructionPart('wall',x,z,y,rotation),wallStyle:'diagonal',w:4,d:4};
@@ -258,7 +260,7 @@ export function placement(g,tool,point,rotation=0,level=0){
   const base=tool.effect==='wall'&&surface?.type==='ramp'?Math.floor((surface.y+.05)/3)*3:Math.floor((Math.max(0,point.y)+.08)/3)*3;
   const roofOffset=tool.effect==='roof'&&!(borderPart(point.surface)&&point.normal?.y>.5)?3:0;
   const rampBase=tool.effect==='ramp'&&point.surface?.type==='floor'&&point.normal?.y>.5?point.surface.y+point.surface.h:base;
-  const piece=constructionPart(tool.effect,x,z,rampBase+level*3+roofOffset,tool.effect==='ramp'?rotation:rotated?90:0);
+  const piece=setBlockTexture(constructionPart(tool.effect,x,z,rampBase+level*3+roofOffset,tool.effect==='ramp'?rotation:rotated?90:0),tool.texture);
   if(isFloor&&surface?.type==='ramp'){
     Object.assign(piece,rampFloorAnchor(surface,normal,piece,point));
     piece.y+=level*3;
@@ -302,7 +304,7 @@ export function keepStructures(p,g){
 
 export function blockTemplate(o){
  const turned=(o.rotation||0)%180===90;
- return {type:o.type,w:turned?o.d:o.w,h:o.h,d:turned?o.w:o.d,rotation:0,...(o.furnitureKind?{furnitureKind:o.furnitureKind}:{}),...(o.rampStyle?{rampStyle:o.rampStyle}:{}),...(o.wallStyle?{wallStyle:o.wallStyle}:{}),...(o.wallHalf?{wallHalf:o.wallHalf}:{}),...(o.floorHalf?{floorHalf:true}:{}),...(o.floorQuarter?{floorQuarter:true}:{}),...(o.wallGable?{wallGable:o.wallGable}:{}),...(o.roofStyle?{roofStyle:o.roofStyle}:{}),hp:Math.max(1,Math.min(200,o.maxHp||o.hp||1)),destructible:o.destructible!==false,program:structuredClone(o.program||[]),settings:structuredClone(o.settings),destroyEvents:structuredClone(o.destroyEvents||[])};
+ return {type:o.type,w:turned?o.d:o.w,h:o.h,d:turned?o.w:o.d,rotation:0,...(o.texture?{texture:o.texture}:{}),...(o.furnitureKind?{furnitureKind:o.furnitureKind}:{}),...(o.rampStyle?{rampStyle:o.rampStyle}:{}),...(o.wallStyle?{wallStyle:o.wallStyle}:{}),...(o.wallHalf?{wallHalf:o.wallHalf}:{}),...(o.floorHalf?{floorHalf:true}:{}),...(o.floorQuarter?{floorQuarter:true}:{}),...(o.wallGable?{wallGable:o.wallGable}:{}),...(o.roofStyle?{roofStyle:o.roofStyle}:{}),hp:Math.max(1,Math.min(200,o.maxHp||o.hp||1)),destructible:o.destructible!==false,program:structuredClone(o.program||[]),settings:structuredClone(o.settings),destroyEvents:structuredClone(o.destroyEvents||[])};
 }
 export function giveBlock(g,template){
  g.blockInventory??=[];const key=JSON.stringify(template);let stack=g.blockInventory.find(s=>s.key===key);
@@ -341,6 +343,11 @@ export function placeBlock(g,input){
 
 export function validBuildChoices(tool){return tool.buildChoices===undefined||(tool.effect!=='shoot'&&Array.isArray(tool.buildChoices)&&tool.buildChoices.length>=1&&tool.buildChoices.length<=6&&new Set(tool.buildChoices).size===tool.buildChoices.length&&tool.buildChoices.includes(tool.effect)&&tool.buildChoices.every(t=>Object.hasOwn(BUILD_TYPES,t)));}
 export function buildChoices(tool){return tool&&Object.hasOwn(BUILD_TYPES,tool.effect)?tool.buildChoices||[tool.effect]:[];}
-export function activeBuildTool(g,tool){const selected=g?.buildSelection?.[tool?.id];return selected&&buildChoices(tool).includes(selected)?{...tool,effect:selected}:tool;}
+export function activeBuildTool(g,tool){
+ if(!tool)return tool;
+ const selected=g?.buildSelection?.[tool.id],texture=g?.buildTextures?.[tool.id];
+ const effect=buildChoices(tool).includes(selected)?selected:tool.effect;
+ return effect!==tool.effect||texture!==undefined?{...tool,effect,texture:texture??tool.texture}:tool;
+}
 export function selectBuildType(g,p,type){const tool=p.loadout?.[g.equipped];if(g.blockEquipped||!buildChoices(tool).includes(type)||(g.inventory&&!g.inventory.includes(tool.id)))return false;g.buildSelection??={};g.buildSelection[tool.id]=type;return true;}
 export function cycleBuildType(g,p){const tool=p.loadout?.[g.equipped],choices=buildChoices(tool);if(choices.length<2||g.blockEquipped)return false;return selectBuildType(g,p,choices[(choices.indexOf(activeBuildTool(g,tool).effect)+1)%choices.length]);}

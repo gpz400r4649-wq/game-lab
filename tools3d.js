@@ -1,12 +1,13 @@
 import {FURNITURE_PRESETS} from './furniture3d.js?v=20261119d';
 import {createChoiceControl} from './choices3d.js?v=20261201k';
+import {BLOCK_TEXTURES,textureChoices} from './block-textures3d.js?v=20261216h';
 import {MAX_BUILD_LEVEL} from './limits3d.js?v=20261216c';
 import {appearanceFor,GUN_SHAPES,GUN_COLORS,GUN_SCOPES,gunPreviewSVG} from './appearance3d.js?v=20261216g';
 import {bindGameAction} from './input3d.js?v=20261209h';
 import {setReadingText,applyReadings,kanaText} from './readings3d.js?v=20261201k';
 import {LIMITS,PROJECTILES,IMPACTS,impactEffects,weaponPresetKey,SHOT_PATTERNS,cadenceHandling} from './weapons3d.js?v=20261119d';
-import {buildChoices,activeBuildTool,cycleBuildType,facingBuildRotation,makeTool,TOOL_EFFECTS,BUILD_TYPES,equipTool,keepStructures,equipBlock} from './building3d.js?v=20261216g';
-import {WEAPON_PRESETS,PARTS} from './engine3d.js?v=20261216g';
+import {buildChoices,activeBuildTool,cycleBuildType,facingBuildRotation,makeTool,TOOL_EFFECTS,BUILD_TYPES,equipTool,keepStructures,equipBlock} from './building3d.js?v=20261216h';
+import {WEAPON_PRESETS,PARTS} from './engine3d.js?v=20261216h';
 export function createToolsUI(api){
   const {$,getProject,getGame,getMode,field,save,refresh,finishBuilding}=api;
   let editing=0,rotation=0,level=0,activePage='basic';
@@ -79,6 +80,10 @@ export function createToolsUI(api){
       dialog.append(d,impacts);const note=document.createElement('p');note.className='component-description';setReadingText(note,'まるを選ぶと右の数値も変わるよ。数値を直接変えてもOK。「こまかく」は、右の数値で決める設定だよ。弾の出る形と広がる角度は、弾が２個以上のときに変化がわかるよ。届く距離は、跳ね返った道のりも数えるよ。出せる弾は画面内で96発まで。');dialog.append(note);
     }else{
       const choices=document.createElement('fieldset'),legend=document.createElement('legend');choices.className='impact-choices';setReadingText(legend,'この銃で切り替えられるブロック');choices.append(legend);
+      dialog.append(textureChoices(tool.texture||'plain',texture=>{
+       if(texture==='plain')delete tool.texture;else tool.texture=texture;
+       changed();
+      }));
       for(const [type,label] of Object.entries(BUILD_TYPES)){const row=document.createElement('label'),check=document.createElement('input'),caption=document.createElement('span');check.type='checkbox';check.checked=buildChoices(tool).includes(type);check.setAttribute('aria-label',label+'を切り替えに入れる');setReadingText(caption,label);row.append(check,caption);choices.append(row);check.onchange=()=>{let values=buildChoices(tool).filter(t=>t!==type);if(check.checked)values.push(type);if(!values.length){check.checked=true;return;}tool.buildChoices=values;if(!values.includes(tool.effect))tool.effect=values[0];changed();renderEditor();};}
       const rule=document.createElement('p');setReadingText(rule,'① 切り替えボタンを押したら → ② 次にえらんだブロックを出す。２つ以上えらぶと、１つの銃で切り替えられるよ。チェック１つなら、そのブロックだけを出す銃だよ。');choices.append(rule);dialog.append(choices);
       const shared=document.createElement('section'),sharedNote=document.createElement('p'),openShared=document.createElement('button');shared.className='build-global-settings';const defaults=p.characterDefaults?.block||{hp:20,destructible:true};setReadingText(sharedNote,`出すブロックは「ブロックのぜんたい設定」を使うよ。体力：${defaults.hp} ／ ${defaults.destructible===false?'こわれない':'体力がなくなるとこわれる'}`);setReadingText(openShared,'ブロックのぜんたい設定をひらく');openShared.onclick=()=>{dialog.close();api.openBlockSettings?.();};shared.append(sharedNote,openShared);dialog.append(shared);const note=document.createElement('p');note.className='component-description';setReadingText(note,`狙った場所に${BUILD_TYPES[tool.effect]}を出す建築銃。緑のプレビューなら置けるよ。見る方向に合わせて向きがそろうよ。「90° 回す」で向きを変えることもできるよ。`);dialog.append(note);}
@@ -161,6 +166,7 @@ export function createToolsUI(api){
   function renderLauncher(){const el=$('#weapon3');if(!el)return;el.replaceChildren();const note=document.createElement('p');note.className='component-description';setReadingText(note,`${getProject().loadout.length}個の持ちもの。射撃の銃も、部品を出す建築銃も追加できるよ。`);const b=document.createElement('button');setReadingText(b,'持ちもの・銃をつくる');b.className='primary';b.onclick=open;el.append(note,b);}
   function renderHotbar(){
     const p=getProject(),g=getGame(),el=$('#hotbar3');el.replaceChildren();
+    textureMenu.hidden=true;textureButton.setAttribute('aria-expanded','false');
     if(p.template==='car'){
       for(const id of ['#hotbar3','#keep-build3','#rotate-build3','#buildbar3','#build-status3'])$(id).hidden=true;
       setReadingText($('#fire3'),'ブレーキ');return;
@@ -169,7 +175,21 @@ export function createToolsUI(api){
     if(g)for(const stack of g.blockInventory||[]){if(stack.count<=0&&g.blockEquipped!==stack.id)continue;const b=document.createElement('button'),label=FURNITURE_PRESETS[stack.template.furnitureKind]||PARTS[stack.template.type];b.className='hot-slot';b.classList.toggle('active',g.blockEquipped===stack.id);setReadingText(b,'▧ '+label+' ×'+stack.count);b.setAttribute('aria-label','拾ったブロック '+label+' '+stack.count+'個');b.onclick=()=>{equipBlock(g,stack.id);renderHotbar();};el.append(b);}
     const tool=p.loadout[g?.equipped??0],building=getMode()==='play'&&(!!g?.blockEquipped||(!!tool&&tool.effect!=='shoot'));$('#keep-build3').hidden=!building;$('#rotate-build3').hidden=!building;$('#buildbar3').hidden=!building;$('#build-status3').hidden=!building;setReadingText($('#fire3'),building?'建てる ▧':tool?'発射 ✦':'銃をひろおう');setReadingText($('#build-level3'),`高さ ${level>=0?'+':''}${level} 段`);
     $('#keep-build3').disabled=!g?.buildings.length;const choices=buildChoices(tool),switcher=$('#switch-build3');switcher.hidden=!building||!!g?.blockEquipped||choices.length<2;setReadingText(switcher,'ブロック：'+(BUILD_TYPES[activeBuildTool(g,tool)?.effect]||'')+' ↻');
+    textureButton.hidden=!building||!!g?.blockEquipped;
+    if(!textureButton.hidden)setReadingText(textureButton,'もよう '+BLOCK_TEXTURES[activeBuildTool(g,tool)?.texture||'plain']);
   }
+  const textureButton=$('#build-texture3'),textureMenu=$('#build-texture-menu3');
+  bindGameAction(textureButton,()=>{
+   if(!textureMenu.hidden){textureMenu.hidden=true;textureButton.setAttribute('aria-expanded','false');return;}
+   const game=getGame(),tool=getProject().loadout[game?.equipped];
+   if(!game||!tool||game.blockEquipped)return;
+   textureMenu.replaceChildren(textureChoices(activeBuildTool(game,tool).texture||'plain',texture=>{
+    game.buildTextures??={};
+    game.buildTextures[tool.id]=texture;
+    renderHotbar();
+   },bindGameAction));
+   textureMenu.hidden=false;textureButton.setAttribute('aria-expanded','true');
+  });
   function setRotation(value){rotation=value;setReadingText($('#rotate-build3'),'↻ 90° 回す');$('#rotate-build3').setAttribute('aria-label',`90度回す（見る向きから ${rotation}度）`);}
   bindGameAction($('#switch-build3'),()=>{if(cycleBuildType(getGame(),getProject()))renderHotbar();});
   bindGameAction($('#rotate-build3'),()=>setRotation((rotation+90)%360));

@@ -98,3 +98,20 @@ test('開き戸は半マス分の開口だけを通れ、壁で埋めた半分�
   const model=makeDoorModel(door,materials);assert.ok(model.userData.panel.children[0].scale.x<=2);const p=fresh3D();p.objects=[door];assert.equal(validate3D(p).objects[0].doorSide,side);
  }
 });
+test('同じ角スロープでも、もようごとに描画し、斜面にも模様が出る',()=>{
+ const scene=new T.Scene(),shape=makeCornerRampGeometry('inner');
+ const objects=['dirt','stone','dirt'].map((texture,i)=>({...configureBuildingPart(part('ramp',i*4,0),'inner'),texture}));
+ const meshes=new Map(objects.map(o=>{
+  const root=new T.Group();root.position.x=o.x;root.add(new T.Mesh(shape,mat));return [o.id,root];
+ }));
+ const renderer=createStructureRenderer(scene,{ramp:mat},{'ramp:inner':shape});
+ renderer.sync(objects,meshes);
+ const dirt=scene.children.find(mesh=>mesh.material.map?.name==='dirt');
+ const stone=scene.children.find(mesh=>mesh.material.map?.name==='stone');
+ assert.deepEqual([dirt.count,stone.count],[2,1]);
+ const uv=dirt.geometry.getAttribute('uv').array;
+ assert.ok(uv.includes(0)&&uv.includes(1)&&uv.every(n=>Number.isFinite(n)&&n>=0&&n<=1));
+ objects[0].texture='stone';
+ renderer.sync(objects,meshes);
+ assert.deepEqual([dirt.count,stone.count],[1,2]);
+});

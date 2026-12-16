@@ -672,6 +672,15 @@ aside>#group-tools3{padding:0;margin:0;border:0;background:transparent;border-ra
 #car-item3[data-item="slick"] { background:#5b3582; border-color:#ecc6ff; }
 #scope-toggle3 { min-height:44px; padding:5px 8px; background:#506480; font-size:11px; }
 #scope-toggle3[aria-pressed="true"] { background:#5e419a; border-color:#e4d3ff; }
+.block-texture-field { margin:10px 0; padding:7px; border:1px solid #d8deeb; border-radius:10px; }
+.block-texture-field legend { font-size:12px; font-weight:700; }
+.block-texture-options { display:grid; grid-template-columns:repeat(auto-fit,minmax(52px,1fr)); gap:4px; }
+.block-texture-options button { min-height:48px; padding:4px 2px; display:grid; justify-items:center; align-content:center; gap:2px; font-size:10px; }
+.block-texture-options canvas { width:23px; height:23px; border:1px solid #3b49644d; border-radius:4px; image-rendering:pixelated; }
+.block-texture-options button[aria-pressed="true"] { outline:2px solid #8861c5; outline-offset:-2px; background:#f0e8ff; }
+#build-texture-menu3 { position:absolute; right:calc(100% + 6px); bottom:0; width:168px; background:#f9f9ff; border-radius:10px; box-shadow:0 4px 15px #26384a44; padding:5px; }
+#build-texture-menu3 fieldset { margin:0; }
+#build-texture-menu3 .block-texture-options { grid-template-columns:repeat(3,minmax(0,1fr)); }
 #viewport.is-scoped #crosshair { visibility:hidden; }
 #scope-view3 {
  position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
