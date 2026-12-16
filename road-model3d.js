@@ -1,8 +1,8 @@
 import * as T from './vendor/three.module.min.js';
-import {MAX_ROADS,MAX_ROAD_POINTS,ROAD_BARRIERS,ROAD_DECK_DEPTH,createRoadFootprintQuery,createRoadOpenings,createRoadSectionQuery,roadBarrierOffset,roadHalfWidth,roadHasSidewalk,roadRunBarrier,roadSegmentStyle,roadSidewalkWidth,roadVertex} from './road3d.js?v=20261216k';
-import {createRoadNetwork} from './road-network3d.js?v=20261216k';
+import {MAX_ROADS,MAX_ROAD_POINTS,ROAD_BARRIERS,ROAD_DECK_DEPTH,createRoadFootprintQuery,createRoadOpenings,createRoadSectionQuery,roadBarrierOffset,roadHalfWidth,roadHasSidewalk,roadRunBarrier,roadSegmentStyle,roadSidewalkWidth,roadVertex} from './road3d.js?v=20261216l';
+import {createRoadNetwork} from './road-network3d.js?v=20261216l';
 import {bridgeRuns,roadbedRuns,terrainHeight,waterRuns} from './terrain3d.js?v=20261216c';
-import {makeJunctionSignal,updateTrafficSignal} from './race-model3d.js?v=20261216k';
+import {makeJunctionSignal,updateTrafficSignal} from './race-model3d.js?v=20261216l';
 
 const asphalt=new T.MeshStandardMaterial({color:0x333c4e,roughness:.98,side:T.DoubleSide});
 const roadbedMaterial=new T.MeshStandardMaterial({color:0x777969,roughness:1,side:T.DoubleSide});

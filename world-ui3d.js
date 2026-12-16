@@ -1,5 +1,5 @@
-import {courseStart,roadSegmentStyle,savedRoadPath} from './road3d.js?v=20261216k';
-import {groundTextureColor,textureChoices} from './block-textures3d.js?v=20261216k';
+import {courseStart,roadSegmentStyle,savedRoadPath} from './road3d.js?v=20261216l';
+import {GROUND_TEXTURES,groundTextureColor,textureChoices} from './block-textures3d.js?v=20261216l';
 import {createChoiceControl} from './choices3d.js?v=20261201k';
 import {MAX_PARTS} from './limits3d.js?v=20261216c';
 import {worldSize,coordinateLimit,WORLD_SIZES,resizeReason,spawnReason} from './world3d.js?v=20261202a';
@@ -54,5 +54,5 @@ export function createWorldUI(api){
   if(reason){setReadingText(status,reason);return;}api.spawn(point);draw();
  });button('とじる',()=>dialog.close());actions.className='map-actions';
  dialog.append(title,label,groundOptions,note,canvas,status,actions);document.body.append(dialog);
- document.querySelector('#map3').onclick=()=>{api.beforeOpen();const project=api.getProject();spawnButton.hidden=project.template==='car'&&!!project.roads?.length;groundOptions.replaceChildren(textureChoices(project.groundTexture||'plain',texture=>{api.changeGroundTexture(texture);draw();},undefined,'じめんのもよう'));sizes.value=worldSize(project);const current=api.center();choose(current.x,current.z);dialog.showModal();};
+ document.querySelector('#map3').onclick=()=>{api.beforeOpen();const project=api.getProject();spawnButton.hidden=project.template==='car'&&!!project.roads?.length;groundOptions.replaceChildren(textureChoices(project.groundTexture||'plain',texture=>{api.changeGroundTexture(texture);draw();},undefined,'じめんのもよう',GROUND_TEXTURES));sizes.value=worldSize(project);const current=api.center();choose(current.x,current.z);dialog.showModal();};
 }

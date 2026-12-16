@@ -1,19 +1,22 @@
 import * as T from './vendor/three.module.min.js';
 import {setReadingText} from './readings3d.js?v=20261201k';
 
-export const BLOCK_TEXTURES=Object.freeze({
+export const GROUND_TEXTURES=Object.freeze({
  plain:'むじ',dirt:'つち',sand:'すな',grass:'くさ',stone:'いし',wood:'きのいた',brick:'れんが'
 });
+export const BLOCK_TEXTURES=Object.freeze({...GROUND_TEXTURES,glass:'ガラス'});
 const texturedTypes=new Set(['box','wall','floor','roof','ramp','stairs','platform','moving']);
 const SIZE=32;
 const palette={
- plain:[255,255,255],dirt:[161,111,73],sand:[218,192,142],grass:[103,157,77],
+ plain:[255,255,255],glass:[173,219,238],dirt:[161,111,73],sand:[218,192,142],grass:[103,157,77],
  stone:[158,168,178],wood:[197,152,97],brick:[175,94,77]
 };
 
 export const canTextureBlock=piece=>texturedTypes.has(piece.type)&&!piece.furnitureKind&&
  (!piece.wallStyle||piece.wallStyle==='diagonal');
-export const validBlockTexture=value=>value===undefined||(typeof value==='string'&&Object.hasOwn(BLOCK_TEXTURES,value));
+const validTexture=(value,choices)=>value===undefined||(typeof value==='string'&&Object.hasOwn(choices,value));
+export const validBlockTexture=value=>validTexture(value,BLOCK_TEXTURES);
+export const validGroundTexture=value=>validTexture(value,GROUND_TEXTURES);
 export const blockTexture=piece=>canTextureBlock(piece)&&validBlockTexture(piece.texture)?piece.texture||'plain':'plain';
 export function setBlockTexture(piece,texture){
  if(canTextureBlock(piece)&&validBlockTexture(texture)&&texture&&texture!=='plain')piece.texture=texture;
@@ -32,7 +35,12 @@ export function blockTexturePixels(kind,edge=true){
  const data=new Uint8Array(SIZE*SIZE*4);
  for(let row=0;row<SIZE;row++)for(let x=0;x<SIZE;x++){
   const y=SIZE-1-row,r=grain(x,y,8),n=grain(x>>2,y>>2,11);
-  let brightness=0,color=base;
+  let brightness=0,color=base,alpha=255;
+  if(kind==='glass'){
+   const rim=Math.min(x,y,SIZE-1-x,SIZE-1-y);
+   alpha=rim===0?218:rim===1?140:42;
+   if(rim>2&&(x+y===20||x+y===23)){alpha=102;color=[233,249,255];}
+  }
   if(kind==='dirt')brightness=(n-.5)*30+(r-.5)*21+(r>.93?18:0);
   if(kind==='sand')brightness=(n-.5)*10+(r-.5)*22+(r>.94?16:r<.07?-12:0);
   if(kind==='grass'){
@@ -59,7 +67,7 @@ export function blockTexturePixels(kind,edge=true){
   }
   const index=(row*SIZE+x)*4;
   for(let channel=0;channel<3;channel++)data[index+channel]=Math.max(0,Math.min(255,color[channel]+brightness));
-  data[index+3]=255;
+  data[index+3]=alpha;
  }
  return data;
 }
@@ -80,7 +88,7 @@ export function blockTextureMap(kind){
  return maps.get(kind);
 }
 export function groundTextureMap(kind){
- if(!kind||kind==='plain')return null;
+ if(!kind||kind==='plain'||!validGroundTexture(kind))return null;
  if(!groundMaps.has(kind)){
   const map=createTextureMap(kind,false);
   map.wrapS=map.wrapT=T.RepeatWrapping;
@@ -118,11 +126,11 @@ export function blockTextureGeometry(source){
  return geometry;
 }
 
-export function textureChoices(current,change,bind=(button,action)=>{button.onclick=action;},labelText='ブロックのもよう'){
+export function textureChoices(current,change,bind=(button,action)=>{button.onclick=action;},labelText='ブロックのもよう',choices=BLOCK_TEXTURES){
  const field=document.createElement('fieldset'),legend=document.createElement('legend'),options=document.createElement('div');
  field.className='block-texture-field';options.className='block-texture-options';
  setReadingText(legend,labelText);field.append(legend,options);
- for(const [kind,name] of Object.entries(BLOCK_TEXTURES)){
+ for(const [kind,name] of Object.entries(choices)){
   const button=document.createElement('button'),image=document.createElement('canvas'),label=document.createElement('span');
   button.type='button';button.dataset.texture=kind;button.setAttribute('aria-pressed',String(kind===current));
   image.width=image.height=SIZE;image.setAttribute('aria-hidden','true');
@@ -140,4 +148,14 @@ export function textureChoices(current,change,bind=(button,action)=>{button.oncl
   });
  }
  return field;
+}
+
+export function openTexturePicker(current,change){
+ const dialog=document.createElement('dialog'),close=document.createElement('button');
+ close.type='button';setReadingText(close,'とじる');
+ dialog.setAttribute('aria-label','ブロックのもよう');
+ dialog.append(textureChoices(current,value=>{dialog.close();change(value);}),close);
+ close.onclick=()=>dialog.close();
+ dialog.addEventListener('close',()=>dialog.remove());
+ document.body.append(dialog);dialog.showModal();
 }

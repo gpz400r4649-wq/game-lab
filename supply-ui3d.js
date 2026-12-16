@@ -1,11 +1,11 @@
 import * as T from './vendor/three.module.min.js';
-import {defaultSupplyFlight,SUPPLY_REWARDS} from './supply3d.js?v=20261216k';
+import {defaultSupplyFlight,SUPPLY_REWARDS} from './supply3d.js?v=20261216l';
 import {coordinateLimit} from './world3d.js?v=20261119d';
 import {setReadingText} from './readings3d.js?v=20261201k';
 import {configureNumericInput} from './numeric3d.js?v=20261119d';
-import {createPatrolOverlay} from './patrol-ui3d.js?v=20261216k';
+import {createPatrolOverlay} from './patrol-ui3d.js?v=20261216l';
 import {mountLiveRangeEditor} from './range-panel3d.js?v=20261124a';
-import {setStageRangePainter} from './stage-range3d.js?v=20261216k';
+import {setStageRangePainter} from './stage-range3d.js?v=20261216l';
 
 export function createSupplyUI({$,getProject,save,scene,focusRoute,toast}){
  const dialog=$('#supply-dialog3'),routeOverlay=createPatrolOverlay(scene,{throughParts:true});

@@ -115,6 +115,23 @@ test('同じ角スロープでも、もようごとに描画し、斜面にも�
  renderer.sync(objects,meshes);
  assert.deepEqual([dirt.count,stone.count],[1,2]);
 });
+test('ガラスは半透明で表示するが、ブロックの当たり判定を保つ',()=>{
+ const scene=new T.Scene(),shape=new T.BoxGeometry(),o={...part('box',0,0),texture:'glass'};
+ const group=new T.Group();group.add(new T.Mesh(shape,mat));
+ createStructureRenderer(scene,{box:mat},{box:shape}).sync([o],new Map([[o.id,group]]));
+ const batch=scene.children[0],material=batch.material,data=material.map.image.data;
+ assert.equal(material.transparent,true);
+ assert.equal(material.depthWrite,false);
+ assert.ok(data[3]>data[(16*32+16)*4+3]);
+ const project=fresh3D();
+ project.objects=[o];
+ assert.equal(validate3D(project).objects[0].texture,'glass');
+ const player={x:0,y:0,z:3,vy:0,grounded:true};
+ movePlayer(player,solids([o]),0,-1,.02,false);
+ assert.ok(player.z>2.3);
+ project.groundTexture='glass';
+ assert.throws(()=>validate3D(project));
+});
 test('回した階段をジャンプせずに上り、つないだ床から下りられる',()=>{
  const stairs={...part('stairs',0,0),texture:'wood'};
  for(const degrees of [0,90,180,270]){

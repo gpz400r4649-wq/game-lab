@@ -1,12 +1,28 @@
 import {isFurniture} from './furniture3d.js?v=20261119d';
-import {gridStep,editorPlacementReason} from './building3d.js?v=20261216k';
+import {gridStep,editorPlacementReason} from './building3d.js?v=20261216l';
 import {MAX_PARTS,partHeightLimit} from './limits3d.js?v=20261216c';
 import {coordinateLimit} from './world3d.js?v=20261119d';
-import {rangeCell,validMoveRange,validAttackRange} from './enemy-range3d.js?v=20261216k';
+import {rangeCell,validMoveRange,validAttackRange} from './enemy-range3d.js?v=20261216l';
 import {validPatrolRoute,validWaypoints} from './patrol-route3d.js?v=20261119d';
-import {validate3D} from './engine3d.js?v=20261216k';
-import {fitTownPart,townPlacementReason} from './town3d.js?v=20261216k';
-import {fitRaceGate} from './race3d.js?v=20261216k';
+import {validate3D} from './engine3d.js?v=20261216l';
+import {fitTownPart,townPlacementReason} from './town3d.js?v=20261216l';
+import {fitRaceGate} from './race3d.js?v=20261216l';
+import {blockTexture,canTextureBlock,setBlockTexture,validBlockTexture} from './block-textures3d.js?v=20261216l';
+
+const textureShape=o=>[o.type,o.wallStyle,o.wallHalf,o.wallGable,o.roofStyle,o.rampStyle,o.floorHalf,o.floorQuarter].join(':');
+export function matchingTextureParts(objects,ids){
+ const shapes=new Set(objects.filter(o=>ids.has(o.id)&&canTextureBlock(o)).map(textureShape));
+ return objects.filter(o=>canTextureBlock(o)&&shapes.has(textureShape(o)));
+}
+export function applyGroupTexture(objects,ids,texture){
+ if(!texture||!validBlockTexture(texture))return 0;
+ let count=0;
+ for(const o of objects){
+  if(!ids.has(o.id)||!canTextureBlock(o)||blockTexture(o)===texture)continue;
+  setBlockTexture(o,texture);count++;
+ }
+ return count;
+}
 export function groupSteps(objects){
  const steps={x:1,y:0.25,z:1};
  for(const part of objects){

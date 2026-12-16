@@ -1,7 +1,7 @@
 import {halfFloorMasks,fencePresetKey} from './architecture3d.js?v=20261216j';
 import * as T from './vendor/three.module.min.js';
 import {MAX_PARTS} from './limits3d.js?v=20261216c';
-import {blockTexture,blockTextureGeometry,blockTextureMap} from './block-textures3d.js?v=20261216k';
+import {blockTexture,blockTextureGeometry,blockTextureMap} from './block-textures3d.js?v=20261216l';
 export const BATCH_TYPES=new Set(['wall','floor','roof','ramp','stairs','box','platform']);
 export const isBatchedStructure=o=>BATCH_TYPES.has(o.type);
 const batchKey=o=>o.furnitureKind?'furniture:'+o.furnitureKind:o.roofStyle?'roof:'+o.roofStyle:o.wallGable?'wall:'+o.wallGable:o.rampStyle?'ramp:'+o.rampStyle:o.wallStyle?'wall:'+fencePresetKey(o):o.type;
@@ -14,7 +14,8 @@ export function createStructureRenderer(scene,materials,geometries){
   if(previous&&index<previous.instanceMatrix.count)return previous;
   const source=geometries[shape]||geometries.box,geometry=texture?blockTextureGeometry(source):source;
   const material=previous?.material??new T.MeshStandardMaterial({color:'white',roughness:.9,
-   vertexColors:!!geometry.getAttribute('color'),map:texture?blockTextureMap(texture):null});
+   vertexColors:!!geometry.getAttribute('color'),map:texture?blockTextureMap(texture):null,
+   transparent:texture==='glass',depthWrite:texture!=='glass'});
   const capacity=previous?Math.min(MAX_PARTS,2*previous.instanceMatrix.count):64;
   const batch=new T.InstancedMesh(geometry,material,capacity);
   if(previous){
