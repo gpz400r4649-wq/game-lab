@@ -240,7 +240,7 @@ main.range-editing #reset-camera,main.common-preview #reset-camera{margin-left:a
 .view-column>nav.stage-toolbar:not(.is-playing){display:flex;flex-direction:column;align-items:stretch}
 .toolbar-row{display:flex;align-items:center;gap:8px;min-width:0;width:100%}
 .toolbar-row>#stage-mode3,.toolbar-row>#editor-tools3,.toolbar-row>#edit-history3,.toolbar-row>#map3,.toolbar-row>#reset-camera{flex:none;margin:0}
-#palette3.toolbar-palette,#palette-extra3.toolbar-palette{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;flex:1;min-width:0;align-self:stretch}
+#palette3.toolbar-palette,#palette-extra3.toolbar-palette{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,48px),1fr));gap:3px;flex:1;min-width:0;align-self:start}
 .toolbar-palette .part{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:54px;padding:4px 1px;border-radius:8px;border-width:1px;position:relative}
 .toolbar-palette .part .part-icon{font-size:20px;line-height:1;display:block;margin:0}
 .toolbar-palette .part .part-caption{display:block;font-size:9px;line-height:1.25;margin:0;text-align:center;overflow-wrap:anywhere}
@@ -336,12 +336,13 @@ aside>#group-tools3{padding:0;margin:0;border:0;background:transparent;border-ra
 .stage-toolbar #stage-mode3 button,.stage-toolbar #perspective3 button,.stage-toolbar #edit-history3 button{height:42px;min-height:42px;padding:6px 8px}
 .stage-toolbar #editor-tools3 button,.stage-toolbar #map3,.stage-toolbar #reset-camera{height:48px;min-height:48px}
 .stage-toolbar.is-playing .range-view-menu>summary{height:48px;min-height:48px}
-#palette3.toolbar-palette,#palette-extra3.toolbar-palette{min-height:48px;align-self:center}
-.toolbar-palette .part{height:48px;min-height:48px;padding:3px 2px;gap:2px;border-radius:8px}
+#palette3.toolbar-palette,#palette-extra3.toolbar-palette{min-height:48px}
+.toolbar-palette .part{min-height:48px;padding:3px 2px;gap:2px;border-radius:8px}
 .toolbar-palette .part .part-icon{font-size:18px;line-height:18px}
-.toolbar-palette .part .part-caption{font-size:10px;line-height:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.toolbar-palette .part .part-caption{font-size:10px;line-height:12px;max-width:100%}
 .toolbar-palette .part.active:after{font-size:10px;top:0;right:1px}
-@media(min-width:1161px){main:not(.range-editing):not(.common-preview) .toolbar-row{height:48px;min-height:48px}main:not(.range-editing):not(.common-preview) .stage-toolbar.is-playing{grid-template-rows:48px 48px}}
+@media(min-width:1161px){main:not(.range-editing):not(.common-preview) .toolbar-row{min-height:48px}main:not(.range-editing):not(.common-preview) .stage-toolbar.is-playing{grid-template-rows:48px 48px}}
+html:not(.car-workshop) .stage-toolbar:not(.is-playing)>.toolbar-row{align-items:flex-start}
 @media(min-width:701px){.view-column>footer{height:44px;min-height:44px;flex:none;padding:8px 3px 0}}
 .stage-toolbar.is-playing #formation3{position:absolute;grid-area:auto;top:0;left:50%;right:auto;transform:translateX(-50%);z-index:3;min-height:44px;margin:0}
 #viewport>#editor-place-tools3{position:absolute;z-index:3;left:50%;bottom:16px;transform:translateX(-50%);padding:0;gap:0;flex-wrap:nowrap}
