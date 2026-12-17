@@ -1,9 +1,10 @@
+import {validRacePlay,readyLaunch,draftBoost,raceItems} from './race-play3d.js';
 import {createRoadNetwork} from './road-network3d.js?v=20261216l';
 import {SAND_HEIGHT,terrainHasWater,terrainHeight,validTerrain,WATER_LEVEL} from './terrain3d.js?v=20261216c';
 import {courseStart,createRoadBarrierQuery,createRoadFootprintQuery,createRoadSurfaceQuery,ROAD_DECK_DEPTH,validRoads} from './road3d.js?v=20261216l';
 import {carDimensions,carMotion,createCarRun,raceEndpoint,raceGateHeading,RACE_ENDPOINT_LABELS,DEFAULT_SIGNAL_GREEN,RACE_LAP_OPTIONS,SIGNAL_GREEN_TIMES,updateRaceGates,upgradeCarTuning,validCarAppearance,validCarTuning,validGateFit} from './race3d.js?v=20261216l';
 import {configureTownPart,upgradeTownDriveway,validTownPart,townSolids,townRoadEntrances,validRivals} from './town3d.js?v=20261216l';
-import {createRaceGrid,createTownTraffic,launchRace,raceCarContact,stepRaceRivals,stepTownTraffic} from './town-traffic3d.js?v=20261216l';
+import {createRaceGrid,createTownTraffic,launchRace,raceCarContact,stepRaceRivals,stepTownTraffic} from './town-traffic3d.js?v=20261218b';
 import {canTextureBlock,validBlockTexture,validGroundTexture} from './block-textures3d.js?v=20261216l';
 import {validAssemblies} from './assembly3d.js?v=20261216l';
 import {validSupplyFlight,createSupplyFlight,updateSupplyFlight} from './supply3d.js?v=20261216l';
@@ -22,7 +23,7 @@ import {enemyGunMuzzle,playerGunMuzzle,finitePoint} from './muzzle3d.js?v=202612
 import {doorSolids,doorCanOpen,doorInteraction,prepareDoorPanels,setDoorPanelOpen,doorFrameSolids,validDoor,nearbyDoor,doorwayOccupied,animateDoors} from './doors3d.js?v=20261119d';
 import {nearbyObjects} from './spatial3d.js?v=20261210d';
 import {COURSE_PART_TYPES,MAX_PARTS,MAX_CAR_ELEVATION,partHeightLimit} from './limits3d.js?v=20261216c';
-import {DASH_PAD_SECONDS,RACE_ITEM_NAMES,collectRaceItem,dashPadCrossed,expireRaceSlicks,hitRaceSlick,raceSlickAmount,roadPartOffset,roadPartSpan,useRaceItem} from './road-part3d.js?v=20261216d';
+import {DASH_PAD_SECONDS,RACE_ITEM_NAMES,collectRaceItem,dashPadCrossed,expireRaceSlicks,hitRaceSlick,raceSlickAmount,roadPartOffset,roadPartSpan,useRaceItem} from './road-part3d.js?v=20261218b';
 import {worldSize,worldHalf,coordinateLimit,WORLD_SIZES} from './world3d.js?v=20261119d';
 import {settleLoot} from './loot3d.js?v=20261216l';
 import {validEvents,actionsFor,fireEvents} from './events3d.js?v=20261216l';
@@ -52,6 +53,7 @@ export function validate3D(data,skipShared=false){
   if(Array.isArray(p.loadout))p.loadout.forEach(upgradeTool);
   if(!Array.isArray(p.loadout)||!p.loadout.length||p.loadout.length>8||!p.loadout.every(validTool)||new Set(p.loadout.map(t=>t.id)).size!==p.loadout.length)throw Error('持ちものの設定を確認してください');
   if(p.template!==undefined&&p.template!=='car')throw Error('さくひんの種類をたしかめてね');
+  if(p.racePlay!==undefined&&(p.template!=='car'||!validRacePlay(p.racePlay)))throw Error('レースのあそびかたをたしかめてね');
   if(p.raceLaps!==undefined&&(p.template!=='car'||!RACE_LAP_OPTIONS.includes(p.raceLaps)))throw Error('レースのしゅうかいをたしかめてね');
   if(p.signalGreen!==undefined&&(p.template!=='car'||!SIGNAL_GREEN_TIMES.includes(p.signalGreen)))throw Error('青しんごうのながさをたしかめてね');
   if(p.rivals!==undefined&&(p.template!=='car'||!validRivals(p.rivals)))throw Error('レースのあいてをたしかめてね');
@@ -473,6 +475,7 @@ export function upgradeEnemy(o){if(o.type!=='enemy')return o;if(o.moveRange)o.mo
 export function enemyWeapon(o,catalog=[]){return catalog.find(t=>t.id===o.enemyWeaponId&&t.effect==='shoot')||null;}
 export function create3D(p,{testSpawn,observe=false,itemRandom=Math.random}={}){synchronizeCharacterDefaults(p);const gate=!observe&&!testSpawn&&p.template==='car'&&raceEndpoint(p.objects,p.raceLaps?'lap':'start');const start=testSpawn||(gate?{x:gate.x,y:gate.y,z:gate.z,heading:raceGateHeading(gate)}:courseStart(p));const inventory=(p.loadout||[]).filter(t=>!t.pickupOnly).map(t=>t.id);const game={playerHitsAlly:p.playerHitsAlly===true,inventoryCounts:Object.fromEntries(inventory.map(id=>[id,1])),buildSelection:{},worldSize:worldSize(p),inventory,toolCatalog:structuredClone(p.loadout||[]),drops:[],blockInventory:[],blockEquipped:null,supply:createSupplyFlight(p),player:{...start,vy:0,grounded:true,hp:p.playerRules?.hp??5,maxHp:p.playerRules?.hp??5,walkSpeed:p.playerRules?.speed??5,jumpSpeed:p.playerRules?Math.sqrt(38*p.playerRules.jumpHeight):7,invincible:0},objects:structuredClone(p.objects).map(upgradeEnemy).map(o=>({...o,heading:(o.facing||0)*Math.PI/180,routeTravel:false,patrolNext:0,waypointIndex:0,waypointFrom:0,waypointDirection:1,waypointFinished:false,lootDropped:false,foundPlayer:false,vy:0,grounded:false,supportId:null,chaseGraceRemaining:0,navigation:null,roamTarget:null,previousRoamCell:null,roamStep:0,maxHp:o.hp,settings:o.settings||settingsFor(o.type),origin:{x:o.x,y:o.y,z:o.z},hidden:o.type==='enemy'&&o.startsHidden===true})),bullets:[],effects:[],hitInfo:null,buildings:[],recoilPitch:0,equipped:p.loadout?p.loadout.findIndex(t=>inventory.includes(t.id)):0,time:0,cooldown:0,score:0,stars:0,keys:0,checkpoint:null,message:'',messageId:0,state:'playing'};game.allies=game.objects.filter(o=>o.type==='ally');for(const ally of game.allies){ally.recruited=false;ally.following=false;ally.nextShot=0;}game.actors=game.objects.filter(o=>o.type==='actor');game.plates=game.objects.filter(o=>o.type==='plate');const controlled=new Set(game.plates.map(o=>o.doorId));game.plateDoors=game.objects.filter(o=>o.type==='door'&&controlled.has(o.id));for(const door of game.plateDoors)door.plateControlled=true;game.formation='line';
  if(p.template==='car'){
+  game.itemMode=raceItems(p);
   game.itemBoxReadyAt=new Map();
   game.itemRandom=itemRandom;
   game.raceSlicks=[];
@@ -520,6 +523,7 @@ export function step3D(g,p,input,dt){
    return;
   }
   if(g.race?.startedAt===null){
+   readyLaunch(g.race,input,g.time);
    const waiting=Math.min(dt,Math.max(0,g.race.startsAt-g.time));
    g.time+=waiting;dt-=waiting;stepTownTraffic(g,waiting);
    if(g.time<g.race.startsAt)return;
@@ -538,7 +542,12 @@ export function step3D(g,p,input,dt){
     const bumpX=fade?bump.x*fade*dt:0,bumpZ=fade?bump.z*fade*dt:0;
     const frameStart=g.time-dt;
     expireRaceSlicks(g,frameStart);
-    if(input.useItem&&g.car.heldItem==='slick'){
+    if(g.race?.draft&&player.grounded&&!input.brake&&!raceSlickAmount(g.car,frameStart)){
+     if(draftBoost(g.car,player,g.town.rivals,dt))tell('スリップストリーム！');
+    }else g.car.draftTime=0;
+    if(input.useItem&&g.car.heldItem==='shield'){
+     useRaceItem(g,g.car,player,frameStart);
+    }else if(input.useItem&&g.car.heldItem==='slick'){
      if(!player.grounded||!useRaceItem(g,g.car,player,frameStart))tell('ここには おけないよ');
     }else if(input.useItem&&player.grounded&&!input.brake&&(input.z||0)<=0&&g.car.speed>=0)
      useRaceItem(g,g.car,player,frameStart);
@@ -579,6 +588,7 @@ export function step3D(g,p,input,dt){
       if(!g.car.heldItem&&terrain.some(part=>part.type==='itemBox'&&collectRaceItem(g,g.car,part,previous,player,time)))
        tell(RACE_ITEM_NAMES[g.car.heldItem]+'をひろったよ');
       if(hitRaceSlick(g,g.car,previous,player,time))tell('すべった！');
+      else if(g.car.blockedAt===time)tell('バリアでふせいだ！');
       updateRaceGates(g,previous,tell,time);
       if(g.state==='won'&&g.race)g.race.playerFinishedAt=g.time-dt+elapsed;
       if(g.state!=='playing')break;

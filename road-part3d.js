@@ -85,15 +85,17 @@ const SLICK_DURATION=.9;
 const SLICK_LIFETIME=24;
 const MAX_SLICKS=64;
 
-export const RACE_ITEM_NAMES=Object.freeze({dash:'ダッシュ',slick:'すべるアイテム'});
+export const RACE_ITEM_NAMES=Object.freeze({dash:'ダッシュ',slick:'すべるアイテム',shield:'バリア'});
 
 export function itemBoxReady(game,box,time=game.time){
- return (game.itemBoxReadyAt.get(box.id)??0)<=time;
+ return game.itemMode!=='off'&&(game.itemBoxReadyAt.get(box.id)??0)<=time;
 }
 
 export function collectRaceItem(game,racer,box,before,after,time){
  if(racer.heldItem||!itemBoxReady(game,box,time)||!itemBoxCrossed(box,before,after))return false;
- racer.heldItem=game.itemRandom()<.5?'dash':'slick';
+ const roll=game.itemRandom();
+ racer.heldItem=game.itemMode==='dash'?'dash':game.itemMode==='mix'?
+  (roll<1/3?'dash':roll<2/3?'slick':'shield'):roll<.5?'dash':'slick';
  racer.itemPickedAt=time;
  game.itemBoxReadyAt.set(box.id,time+ITEM_BOX_RESPAWN_SECONDS);
  return true;
@@ -101,6 +103,7 @@ export function collectRaceItem(game,racer,box,before,after,time){
 
 export function useRaceItem(game,racer,pose,time){
  if(racer.heldItem==='dash')racer.dashPadTime=DASH_PAD_SECONDS;
+ else if(racer.heldItem==='shield')racer.shieldUntil=time+6;
  else if(racer.heldItem==='slick'){
   const {heading}=racer,reach=(racer.dimensions?.length??2.54)/2+1.2;
   const dx=Math.sin(heading)*reach,dz=Math.cos(heading)*reach;
@@ -131,6 +134,7 @@ export function hitRaceSlick(game,racer,before,after,time){
   (slick.owner!==racer||time>=slick.ownerGraceUntil)&&crossesRoadPart(slick,before,after,0,.36,true));
  if(index<0)return false;
  const [slick]=slicks.splice(index,1),{heading}=racer;
+ if(racer.shieldUntil>time){racer.shieldUntil=0;racer.blockedAt=time;return false;}
  const offset=(after.x-slick.x)*Math.cos(heading)-(after.z-slick.z)*Math.sin(heading);
  racer.slickDirection=offset<0?-1:1;
  racer.slickUntil=time+SLICK_DURATION;

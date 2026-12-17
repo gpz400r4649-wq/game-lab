@@ -1,3 +1,5 @@
+import {createTrialGhost} from './trial-ghost3d.js';
+import {raceOptions,bestRun} from './race-play3d.js';
 import {paintTerrain,sculptTerrain,legacyTerrainWater,terrainHasWater,terrainHeight} from './terrain3d.js?v=20261216c';
 import {createCarTemplate,riverTownBridgeState} from './car-templates3d.js?v=20261216l';
 import {createRoadNetwork} from './road-network3d.js?v=20261216l';
@@ -41,7 +43,7 @@ import {CITY_TOP_PITCH,CITY_ANGLE_PITCH,DEFAULT_PLAY_PITCH,cityRouteView,cityZoo
 import {blockTexture,blockTextureGeometry,blockTextureMap,canTextureBlock,groundTextureMap,openTexturePicker,setBlockTexture,tileGroundTexture} from './block-textures3d.js?v=20261216l';
 import {createStructureRenderer,isBatchedStructure} from './structure-render3d.js?v=20261216l';
 import {COURSE_PART_TYPES,MAX_PARTS,MAX_PROJECT_BYTES,MAX_BUILD_Y,MAX_CAR_ELEVATION} from './limits3d.js?v=20261216c';
-import {DASH_PAD_SECONDS,RACE_ITEM_NAMES,itemBoxReady,roadPartNormal} from './road-part3d.js?v=20261216d';
+import {DASH_PAD_SECONDS,RACE_ITEM_NAMES,itemBoxReady,roadPartNormal} from './road-part3d.js?v=20261218b';
 import {worldSize,worldHalf,coordinateLimit} from './world3d.js?v=20261119d';
 import {createWorldUI} from './world-ui3d.js?v=20261216n';
 import {configureNumericInput} from './numeric3d.js?v=20261119d';
@@ -52,10 +54,10 @@ import {LIMITS,DESTRUCTIBLE_TYPES} from './weapons3d.js?v=20261216j';
 import {rotatePiece,BUILD_TYPES,placement,GRID_PARTS,snapEditorPiece,topAt,editorPlacementReason,editorPlacementBlocker,blockPlacement,facingBuildRotation} from './building3d.js?v=20261216l';
 import {createToolsUI} from './tools3d.js?v=20261216l';
 import * as T from './vendor/three.module.min.js';
-import {enemyWeapon,PARTS,BEHAVIORS,clamp,part,fresh3D,validate3D,create3D,step3D,solids,conditionMet,nearbyChair} from './engine3d.js?v=20261216l';
+import {enemyWeapon,PARTS,BEHAVIORS,clamp,part,fresh3D,validate3D,create3D,step3D,solids,conditionMet,nearbyChair} from './engine3d.js?v=20261218b';
 import {TOWN_PARTS,addTownStroke,configureTownPart,fitTownPart,isTownLotKind,refitTownParts,townLots,townPlacementReason,townRoadEntrances} from './town3d.js?v=20261216l';
 import {createTownView,makeTownModel} from './town-model3d.js?v=20261216l';
-import {advanceTownPreview,createCourseHeadingQuery,planRaceRoadRepairs,refreshTownPreview,raceRoadBreak,raceStandings,townRaceRank} from './town-traffic3d.js?v=20261218a';
+import {advanceTownPreview,createCourseHeadingQuery,planRaceRoadRepairs,refreshTownPreview,raceRoadBreak,raceRoute,raceStandings,townRaceRank} from './town-traffic3d.js?v=20261218b';
 import {createTownTrafficMap} from './town-traffic-map3d.js?v=20261216l';
 import {installTownUI,renderRivalSettings} from './town-ui3d.js?v=20261218a';
 import {createWorkshop,confirmReplace} from './workshop3d.js?v=20261216n';
@@ -179,6 +181,7 @@ const objectsGroup=new T.Group(),bulletGroup=new T.Group();scene.add(objectsGrou
 const unitBox=new T.BoxGeometry(1,1,1),sphere=new T.SphereGeometry(.09,7,5),starGeometry=new T.OctahedronGeometry(.45);
 function box(parent,mat,x,y,z,w,h,d){const m=new T.Mesh(unitBox,mat);m.position.set(x,y,z);m.scale.set(w,h,d);parent.add(m);return m;}
 function robot(material,armed=true){const group=new T.Group();box(group,material,0,1,0,.66,.72,.4);box(group,material,0,1.57,0,.6,.48,.48);box(group,materials.dark,0,1.59,-.25,.44,.17,.035);box(group,materials.white,-.12,1.6,-.275,.07,.07,.02);box(group,materials.white,.12,1.6,-.275,.07,.07,.02);const left=box(group,material,-.45,.94,0,.19,.65,.21),right=box(group,material,.45,.94,0,.19,.65,.21),leg1=box(group,material,-.19,.34,0,.23,.67,.28),leg2=box(group,material,.19,.34,0,.23,.67,.28);if(armed){const b=ROBOT_BARREL;box(group,materials.dark,b.x,b.y,b.z,b.width,b.height,b.length);}group.userData.limbs=[left,right,leg1,leg2];return group;}
+const syncTrialGhost=createTrialGhost(scene);
 let carLook=project.carAppearance,carMesh=makeCarModel(carLook,{rider:true});carMesh.visible=false;scene.add(carMesh);
 let driverView=null,driverLook=null;
 const driverTarget=new T.Vector3();
@@ -726,10 +729,53 @@ if(carTemplate){
   const guide=count?
    '「コースのパーツ」から「スタート／ゴール」を ひとまわりつながった みちに おこう。やじるしをおすと、はしるむきが かわるよ。':
    '「コースのパーツ」から「スタート」と「ゴール」をえらんで、つながったどうろにおこう。';
-  $('#race-rules-guide3').textContent=guide;
-  renderRivalSettings($('#race-rivals3'),project,save,syncRaceRules);
+  const route=raceRoute(project);
+  const length=route?.reduce((sum,pt,i)=>i?sum+Math.hypot(pt.x-route[i-1].x,pt.z-route[i-1].z):sum,0)??0;
+  const ready=length>=1;
+  const note=$('#race-rules-guide3');
+  note.dataset.ready=String(ready);
+  note.textContent=ready?'✓ みちがつながったよ！ '+(count?'1しゅう ':'ゴールまで ')+Math.round(length)+' m':
+   !count&&raceEndpoint(project.objects,'start')&&raceEndpoint(project.objects,'finish')?
+   'みちの とぎれや いっぽうつうこうの むきを たしかめよう。':guide;
+  $('#race-try3').hidden=!ready;
+  const options=project.racePlay??{},trial=options.mode==='trial';
+  const panel=$('#race-play3');
+  panel.replaceChildren();
+  for(const [key,[title,choices]] of Object.entries(raceOptions)){
+   if(trial&&(key==='items'||key==='draft'))continue;
+   const group=document.createElement('div');
+   group.setAttribute('role','group');
+   group.setAttribute('aria-label',title);
+   const label=document.createElement('strong');
+   label.textContent=title;
+   group.append(label);
+   for(const [value,name] of Object.entries(choices)){
+    const button=document.createElement('button');
+    button.type='button';
+    button.textContent=name;
+    button.setAttribute('aria-pressed',String((options[key]??Object.keys(choices)[0])===value));
+    button.onclick=()=>{
+     project.racePlay={...options,[key]:value};
+     save();syncRaceRules();
+    };
+    group.append(button);
+   }
+   panel.append(group);
+  }
+  const tips=document.createElement('p');
+  tips.textContent=[
+   trial?'あいてと はこは おやすみ。もういちど はしると、このがめんで いちばん はやかった じぶんのくるまが みえるよ。':
+    options.items==='off'?'おいた はこは はしるときだけ きえるよ。':'はこは「コースのパーツ」から どうろに おこう。',
+   !trial&&options.items==='mix'?'バリアは 6びょうのあいだ 1かい すべるのをふせぐよ。':'',
+   options.launch==='on'?'「1」でアクセルを おしはじめて、そのままスタート！':'',
+   !trial&&options.draft==='on'?'あいての すぐうしろを 1びょう はしると ダッシュ！':''
+  ].filter(Boolean).join(' ');
+  panel.append(tips);
+  $('#race-rivals3').hidden=trial;
+  if(!trial)renderRivalSettings($('#race-rivals3'),project,save,syncRaceRules);
  }
  raceOpener.hidden=false;
+ $('#race-try3').onclick=()=>{raceDialog.close();tryCourse();};
  raceOpener.onclick=()=>{syncRaceRules();raceDialog.showModal();};
  lapChoices.onchange=()=>{
   const count=Number(lapChoices.value);
@@ -1307,6 +1353,7 @@ function openDialog(id){if(mode==='play')setMode('edit');$(id).showModal();}$('#
 function loadProject(p){townPreview=null;townRate=0;resetGroupSelection();initializeCharacterDefaults(p,part);project=upgradeRoadConnections(p);workshop.palette();selected=null;$('#title3').value=p.title;const start=courseStart(project);editTarget.set(start.x,start.y,start.z);editDistance=30;spawnMark.position.set(start.x,start.y+(project.roads?.length ? .065 : .015),start.z);save();setMode('edit',{resumeHere:false});objectList();inspector();weaponFields();}
 $('#import3').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{if(f.size>MAX_PROJECT_BYTES)throw Error('ファイルが大きすぎます');const p=validate3D(JSON.parse(await f.text()));if((p.template==='car')!==carTemplate)throw Error(p.template==='car'?'くるまのさくひんは、くるま版でよみこもう':'ひとのさくひんは、ひとのゲームでよみこもう');if(await confirmReplace('今の3D作品を、読み込んだ作品に置き換えます。')){loadProject(p);$('#files-dialog3').close();toast('3D作品を読み込みました');}}catch(err){toast(err instanceof SyntaxError?'作品を読み込めませんでした':err.message);}finally{e.target.value='';}};$('#new3').onclick=async()=>{if(carTemplate){$('#car-land-start3').showModal();return;}if(await confirmReplace('今の3D作品をまっさらなステージに置き換えますか？ 必要なら先にファイルに保存してください。'))loadProject(fresh3D(carTemplate?'car':undefined));};
 function positionCarCamera(){
+ if(!game||townObserving||mode!=='play')syncTrialGhost(null,project);
  if(townObserving){
   carMesh.visible=playerMesh.visible=gun.visible=startArrow.visible=false;
   if(driverView)driverView.visible=false;
@@ -1337,6 +1384,7 @@ function positionCarCamera(){
  const braking=!!car&&(carControls.brakeHeld()||keys.has(' '));
  updateCarModel(carMesh,car||{steering:0,wheelAngle:0},braking);
  carMesh.rotation.z=bike&&car?-car.steering*Math.min(1,Math.abs(car.speed)/7)*.84:0;
+ if(car)syncTrialGhost(game,project,carMesh);
  if(!car)return;
  if(firstPerson){
   let eye,turnLimit,lookDownLimit;
@@ -1443,7 +1491,10 @@ const effectPool=[],bulletPool=[];function syncGameMeshes(){
   if(['star','key','weapon','blockItem'].includes(o.type))mesh.rotation.y=game.time;
   if(o.type==='door')updateDoorModel(mesh,o);
   if(o.type==='trafficSignal')updateTrafficSignal(mesh,o.rotation,game.time,undefined,game.signalGreen);
-  if(o.type==='itemBox')mesh.userData.itemBox.visible=itemBoxReady(game,o);
+  if(o.type==='itemBox'){
+   if(game.itemMode==='off')mesh.visible=false;
+   mesh.userData.itemBox.visible=itemBoxReady(game,o);
+  }
   if(o.type==='raceGate'&&game.car){const index=game.car.gates.findIndex(gate=>gate.id===o.id);const {laps,nextGate}=game.car;const passed=laps?laps.startedAt!==null&&index>0&&(nextGate===0||index<nextGate):index<nextGate;const ready=!laps||laps.startedAt===null||laps.nextMarker>=laps.markers.length;updateRaceGateModel(mesh,game.state==='playing'&&ready&&index===nextGate,passed);}
  if(o.type==='goal')mesh.userData.portal.material=conditionMet(o,game)?materials.ready:materials.goal;
   if(o.type==='checkpoint')mesh.userData.flag.material=game.checkpoint?.id===o.id?materials.ready:materials.checkpoint;
@@ -1570,11 +1621,16 @@ function updateRaceHud(){
  const {race,state,time}=game,rank=townRaceRank(game);
  const banner=$('#race-start-banner3'),badge=$('#car-rank3'),table=$('#car-race-results3');
  const startText=race?.startedAt===null?String(Math.max(1,Math.ceil(race.startsAt-time))):
-  race&&time-race.startedAt<.8?'スタート！':'';
+  race&&time-race.startedAt<.8?(race.armed?'ダッシュ！':'スタート！'):'';
  banner.hidden=!startText;
  if(startText&&banner.textContent!==startText)banner.textContent=startText;
- badge.hidden=!rank||state!=='playing';
- if(!badge.hidden)setReadingText(badge,`じゅんい ${rank.rank} / ${rank.total}`);
+ const stats=[];
+ if(rank)stats.push('じゅんい '+rank.rank+' / '+rank.total);
+ if(race?.startedAt!=null&&!game.car.laps)stats.push(raceTime(time-race.startedAt));
+ if(game.car.shieldUntil>time)stats.push('バリア '+Math.ceil(game.car.shieldUntil-time));
+ else if(game.car.draftTime>0)stats.push('おいかけ中');
+ badge.hidden=!stats.length||state!=='playing';
+ if(!badge.hidden)setReadingText(badge,stats.join('　'));
  table.hidden=!(state==='won'&&rank&&race.playerFinishedAt!==null);
  if(!table.hidden){
   const rows=raceStandings(game).map(({index,finishedAt},i)=>[
@@ -1661,9 +1717,13 @@ function driveFrame(dt){
  else if(car.gates.length)setReadingText(gateScore,`ゲート ${car.nextGate} / ${car.gates.length}`);
  $('#lost3').hidden=game.state==='playing';
  setReadingText($('#result-title3'),game.state==='won'?(rank?'ゴール！ '+rank.rank+'位 / '+rank.total+'だい':'ゴール！'):'もういちど');
+ const race=game.race;
+ if(finished&&race.record===undefined)race.record=bestRun(project,race.playerFinishedAt-race.startedAt);
+ const record=race?.record;
+ const personal=record?'　'+(record.improved?'きろくこうしん！ ':'じこベスト ')+raceTime(record.time):'';
  setReadingText($('#result-note3'),game.state==='won'?(laps?
   `ぜんぶで ${raceTime(laps.finishedAt-laps.startedAt)}　ベスト ${raceTime(laps.best)}`:
-  game.race?.playerFinishedAt!=null?`タイム ${raceTime(game.race.playerFinishedAt-game.race.startedAt)}`:(car.pointToPoint?'ゴールについたよ！':'ゲートをぜんぶとおったよ！')):
+  game.race?.playerFinishedAt!=null?`タイム ${raceTime(game.race.playerFinishedAt-game.race.startedAt)}`:(car.pointToPoint?'ゴールについたよ！':'ゲートをぜんぶとおったよ！'))+personal:
   'ブレーキをつかって、もういちどはしってみよう');
 }
 function moveFreeCamera(dt){

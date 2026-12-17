@@ -624,6 +624,13 @@ html:not(.car-workshop) .stage-toolbar:not(.is-playing)>.toolbar-row{align-items
 .race-rules-content { padding:12px 16px 16px; }
 .race-rules-content h3 { margin:0 0 8px; }
 #race-rules-guide3 { margin:10px 0 0; }
+#race-rules3 .player-rules-header { position:sticky; top:0; background:white; z-index:2; flex-wrap:wrap; }
+#race-rules-title3 { margin-right:auto; }
+#race-rules-guide3[data-ready=true] { color:#176754; font-weight:700; }
+@media(min-width:900px){
+ #race-rules3:has(#race-rivals3:not([hidden])) { width:min(960px,calc(100% - 28px)); }
+ .race-rules-content:has(#race-rivals3:not([hidden])) { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); gap:18px; align-items:start; }
+}
 #car-lap-hud3 {
  display:grid; grid-template-columns:auto auto; gap:3px 8px; padding:7px 9px;
  border-radius:10px; background:#faf9ffef; color:#3a315b; border:1px solid #d8cff2;
@@ -1045,6 +1052,15 @@ main.range-editing #city-build3 { display:none; }
 .town-route-editor .road-editor-hint { margin:4px 0; }
 .town-note { margin:0; font-size:12px; color:#78512c; }
 #race-rivals3 { display:grid; gap:8px; padding-top:7px; }
+#race-rivals3[hidden] { display:none; }
+#race-play3 { display:grid; gap:8px; margin:14px 0 6px; }
+#race-play3 > div { display:flex; flex-wrap:wrap; align-items:center; gap:5px; }
+#race-play3 strong { flex:1 0 130px; }
+#race-play3 button { flex:1 0 auto; padding:7px 9px; min-height:44px; }
+#race-play3 button[aria-pressed=true] { color:#54368b; background:#eee8ff; border-color:#8d70ca; box-shadow:inset 0 0 0 1px #8d70ca; }
+#race-play3 p { margin:0; padding:9px 12px; background:#f5f3fc; border-radius:9px; line-height:1.65; }
+#car-item3[data-item="shield"] { background:#146374; border-color:#86ebfa; }
+#car-rank3 { font-variant-numeric:tabular-nums; }
 .town-rival { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); padding:8px; gap:5px 8px; background:#f6f5fc; border-radius:8px; }
 .town-rival > strong { grid-column:1/-1; }
 #town-connection3 {
