@@ -705,20 +705,26 @@ html:not(.car-workshop) .stage-toolbar:not(.is-playing)>.toolbar-row{align-items
 }
 
 /* Keep the stage flexible and put browsing controls over it only while open. */
-body { display:flex; flex-direction:column; min-height:100dvh; }
+body { display:flex; flex-direction:column; height:100dvh; overflow:hidden; }
 body>header { flex:none; }
 #header-menu3 { display:none; }
 #header-menu-content3 { display:contents; }
 #city-tools-menu3 { display:none; }
 #city-tools-panel3 { display:contents; }
 #edit-controls-menu3 { display:none; }
-body>main { flex:1 0 auto; min-height:0; }
-main>.view-column { min-height:0; }
+body>main { flex:1; min-height:0; }
+main>.view-column { min-height:0; position:relative; container:stage-layout / size; }
 main>.view-column>nav { flex:none; }
 main>.view-column>#viewport {
- flex:none; width:100%; height:auto; min-height:0; aspect-ratio:16 / 9;
+ position:absolute; inset:50% auto auto 50%; transform:translate(-50%,-50%);
+ width:min(100cqw,calc(100cqh * 16 / 9)); height:auto; min-height:0; aspect-ratio:16 / 9;
  border:0; outline:1px solid #cbd8e7; outline-offset:-1px;
 }
+main>.view-column>footer { margin-top:auto; }
+main>.view-column>#range-more3 { margin-top:auto; z-index:8; }
+.view-column>#range-more3:not([hidden])~footer { margin-top:0; }
+#viewport .viewport-top { top:calc(17px + var(--stage-toolbar-overlap,0px)); }
+#viewport #play-hud { top:calc(63px + var(--stage-toolbar-overlap,0px)); }
 main>aside { min-height:0; }
 #edit-secondary-row3 { position:relative; }
 #parts-menu3 { flex:none; margin:0; padding:0; border:0; }
@@ -816,13 +822,16 @@ main>aside { min-height:0; }
  body>main>.view-column>footer { padding-top:0; }
  .parts-menu-panel3 { max-height:48dvh; overflow:auto; }
 }
-@media (701px <= width <= 950px) and (max-height:550px) {
+@container stage-layout (width >= 560px) and (height < calc(100cqw * 9 / 16 + 200px)) {
  .stage-toolbar:not(.is-playing) #edit-controls-menu3 { display:block; min-height:44px; }
  .stage-toolbar:not(.is-playing)>#edit-secondary-row3 { display:none; }
  .stage-toolbar:not(.is-playing):has(#edit-controls-menu3[aria-expanded=true])>#edit-secondary-row3 {
   display:flex; position:absolute; z-index:12; inset:calc(100% + 4px) 0 auto;
   padding:5px; border:1px solid #dce3ed; border-radius:10px;
   background:#fff; box-shadow:0 6px 22px #30405533;
+ }
+ main:not(.common-preview):not(.range-editing) .view-column>nav.stage-toolbar.is-playing {
+  display:flex; flex-wrap:wrap; grid-template-rows:none;
  }
 }
 #car-item3 kbd { margin-inline-start:3px; padding:1px 4px; border:1px solid #ffdb9d; border-radius:4px; font:inherit; font-size:10px; }
@@ -873,12 +882,13 @@ main>aside { min-height:0; }
 #city-build3[hidden],#city-build3 [hidden],.stage-toolbar.is-playing ~ #city-build3,
 main.range-editing #city-build3 { display:none; }
 #city-build3 {
- position:sticky; bottom:0; z-index:8; flex:none; min-width:0;
+ --dock-height:44px;
+ position:absolute; z-index:8; min-width:0; inset-inline:calc(50% - 50cqw);
+ top:min(calc(50% + min(50cqh, 100cqw * 9 / 32) + 4px),calc(50% + 50cqh - var(--dock-height)));
+ height:var(--dock-height);
  background:#f7f8fc; border:1px solid #dce3ef; border-radius:12px 12px 0 0;
 }
 @media(min-width:701px){
- /* The city dock occupies the same 44px row as the regular workshop footer. */
- #city-build3 { height:44px; }
  #city-build3>.city-build-categories { height:100%; padding-block:0; border-top:0; }
  .car-workshop main:not(.range-editing) .stage-toolbar:not(.is-playing) ~ #city-build3:not([hidden])+footer {
   position:absolute; inline-size:1px; block-size:1px; min-height:0; padding:0; overflow:hidden; clip-path:inset(50%);
@@ -917,6 +927,7 @@ main.range-editing #city-build3 { display:none; }
  flex:none; min-height:42px; padding:6px 11px; font-size:12px; white-space:nowrap;
 }
 @media(max-width:700px) {
+ #city-build3 { --dock-height:53px; }
  #city-build3>.city-build-categories {
   display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:3px; padding:3px; overflow:visible;
  }
