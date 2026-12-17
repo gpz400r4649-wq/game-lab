@@ -782,8 +782,6 @@ const partsMenu=$('#parts-menu3'),settingsButton=$('#game-settings3');
 const headerMenuButton=$('#header-menu3'),headerMenuContent=$('#header-menu-content3');
 const cityToolsButton=$('#city-tools-menu3'),cityToolsPanel=$('#city-tools-panel3');
 cityToolsButton.onclick=()=>cityToolsButton.setAttribute('aria-expanded',String(cityToolsButton.getAttribute('aria-expanded')!=='true'));
-const editControlsButton=$('#edit-controls-menu3'),editControlsPanel=$('#edit-secondary-row3');
-editControlsButton.onclick=()=>editControlsButton.setAttribute('aria-expanded',String(editControlsButton.getAttribute('aria-expanded')!=='true'));
 function showHeaderMenu(open){
  headerMenuButton.setAttribute('aria-expanded',String(open));
 }
@@ -809,7 +807,6 @@ document.addEventListener('pointerdown',event=>{
  if(partsMenu.open&&!partsMenu.contains(event.target))partsMenu.open=false;
  if(!headerMenuButton.contains(event.target)&&!headerMenuContent.contains(event.target))showHeaderMenu(false);
  if(!cityToolsButton.contains(event.target)&&!cityToolsPanel.contains(event.target))cityToolsButton.setAttribute('aria-expanded','false');
- if(!editControlsButton.contains(event.target)&&!editControlsPanel.contains(event.target))editControlsButton.setAttribute('aria-expanded','false');
 });
 function showMobileSettings(open){
  $('main').classList.toggle('show-mobile-settings',open);
