@@ -685,11 +685,31 @@ html:not(.car-workshop) .stage-toolbar:not(.is-playing)>.toolbar-row{align-items
 #car-settings3 { width:min(1000px,calc(100% - 24px)); max-width:none; max-height:92dvh; padding:0; }
 #car-settings-tabs3 { width:auto; margin:10px 16px 0; grid-template-columns:repeat(2,minmax(0,1fr)); }
 #car-settings-tabs3 button { font-size:13px; text-align:center; }
+#garage3 { padding:0; width:min(780px,96vw); max-width:none; }
+.garage-layout { display:grid; grid-template-columns:1.25fr 1fr; padding:16px; gap:14px; }
+.garage-layout>div { min-width:0; }
+.garage-layout canvas { width:100%; touch-action:none; border-radius:14px; }
+.garage-layout input,.garage-layout [data-save] { width:100%; margin-bottom:6px; }
+.garage-layout input,.ride-field select { border:1px solid #ccd3e4; background:white; color:#364866; padding:7px; min-height:43px; border-radius:9px; font:inherit; }
+.garage-layout section { display:grid; gap:5px; max-height:38vh; overflow:auto; }
+.garage-layout section button { text-align:left; overflow-wrap:anywhere; }
+.garage-layout section i { display:inline-block; width:17px; height:17px; margin-right:8px; vertical-align:middle; border:1px solid #8a90ad; border-radius:50%; }
+.garage-layout button[aria-pressed=true] { border-color:#795ec7; background:#efe9ff; }
+.ride-options { display:flex; flex-wrap:wrap; gap:6px; }
+.ride-field { display:flex; align-items:center; gap:6px; flex:1; min-width:150px; font-weight:bold; }
+.ride-field select { min-width:0; flex:1; width:100%; }
+.town-rival .ride-field { grid-column:1/-1; }
+#car-families3 { margin-bottom:9px; }
+#car-body3 button[hidden] { display:none; }
+.cup-line .ride-options { flex-wrap:nowrap; overflow:auto; padding-top:6px; }
+@media(max-width:570px){ .garage-layout {grid-template-columns:1fr;} .garage-layout canvas {max-height:26vh;object-fit:contain;} }
 #car-appearance3 { display:grid; grid-template-columns:minmax(0, .9fr) minmax(0, 1.1fr); align-items:center; gap:12px; padding:14px 16px; }
 #car-preview3 { display:block; width:100%; border-radius:10px; background:#aabed5; cursor:grab; touch-action:none; }
 #car-preview3:active { cursor:grabbing; }
 #car-preview3:focus-visible { outline:3px solid #8c68cb; outline-offset:2px; }
 #car-preview-hint3 { margin:4px 0 8px; font-size:11px; text-align:center; }
+#ride-stats3 { margin:6px 0; color:#574590; font-size:12px; font-weight:650; }
+#garage3 [data-favorite] { color:#805100; background:#fff1c9; }
 .stage-toolbar.is-playing #set-car-start3 { display:none; }
 #car-tire-options3 h3 { margin:7px 0 4px; font-size:13px; line-height:1.45; }
 #car-tire-options3 .setting-choices { grid-template-columns:repeat(3,minmax(0,1fr)); }

@@ -1,4 +1,4 @@
-import {raceRoute} from './town-traffic3d.js?v=20261218b';
+import {raceRoute} from './town-traffic3d.js?v=20261218d';
 import {DEFAULT_RIVAL} from './town3d.js?v=20261216l';
 
 export const points=[10,7,5,3,1];
@@ -10,10 +10,12 @@ export function courseInfo(project){
 }
 
 // Use the same entrants and player setup throughout, without editing saved courses.
-export function startCup(courses,driver){
+export function startCup(courses,driver,rides=[]){
  if(courses.length<2||courses.some(p=>p.template!=='car'||!courseInfo(p).ready))throw Error('つながったコースを 2ついじょう えらぼう');
  const rivals=courses[0].rivals?.length?courses[0].rivals:Array.from({length:3},()=>({...DEFAULT_RIVAL}));
- const rounds=courses.map(course=>structuredClone({...course,rivals,
+ const roster=rivals.map((r,i)=>rides[i]?{...r,ride:rides[i]}:r);
+ const rounds=courses.map(course=>structuredClone({...course,rivals:roster,
+  handling:driver.handling,cameraStyle:driver.cameraStyle,
   carAppearance:driver.carAppearance,carTuning:driver.carTuning,racePlay:{...course.racePlay,mode:'race'}}));
  return {rounds,results:[],totals:[0,...rivals.map(()=>0)]};
 }

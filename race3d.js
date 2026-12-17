@@ -4,7 +4,7 @@ import {DASH_PAD_ACCELERATION,dashPadBonus} from './road-part3d.js?v=20261216d';
 export const F1_TOP_SPEED_KMH=360;
 export const CAR_WHEELBASE=1.64;
 export const CAR_BODY_STYLES=Object.freeze({
- compact:'ふつうのくるま',sport:'スポーツカー',formula:'F1マシン',pickup:'ピックアップ',
+ kart:'レーシングカート',compact:'ふつうのくるま',sport:'スポーツカー',formula:'F1マシン',pickup:'ピックアップ',
  truck:'おおがたトラック',carrier:'８りんキャリア',bulldozer:'ブルドーザー',tank:'せんしゃ',tiger2:'ティーガーⅡ',bike:'バイク'
 });
 export const CAR_BODY_REFERENCES=Object.freeze({
@@ -69,6 +69,7 @@ export function carTireAppearance(appearance,axle){
   wheelRecess:appearance[axle+'WheelRecess']??appearance.wheelRecess??'dark'};
 }
 const VEHICLE_DIMENSIONS={
+ kart:{width:1.48,height:.84,length:2.10,wheelbase:1.28},
  compact:{width:1.79,height:1.46,length:4.375,wheelbase:2.64},
  sport:{width:1.735,height:1.235,length:3.915,wheelbase:2.31},
  formula:{width:2,height:.97,length:5.3,wheelbase:3.4},

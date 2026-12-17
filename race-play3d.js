@@ -45,7 +45,7 @@ export function courseKey(project){
  const {roads,objects,terrain,water,raceLaps,racePlay,carTuning,carAppearance,rivals,worldSize}=project;
  const trial=racePlay?.mode==='trial';
  const data=JSON.stringify([roads,objects,terrain,water,raceLaps,trial,raceItems(project),
-  racePlay?.launch==='on',!trial&&racePlay?.draft==='on',carTuning,carAppearance,trial?null:rivals,worldSize]);
+  racePlay?.launch==='on',!trial&&racePlay?.draft==='on',carTuning,carAppearance,project.handling??"classic",trial?null:rivals,worldSize]);
  let hash=2166136261;
  for(let i=0;i<data.length;i++)hash=Math.imul(hash^data.charCodeAt(i),16777619);
  return hash+'-'+data.length;

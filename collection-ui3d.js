@@ -1,5 +1,6 @@
-import {courseInfo,openCollection,startCup,scoreRound,standings,points} from './grand-prix3d.js';
-import {validate3D} from './engine3d.js?v=20261218b';
+import {vehiclePicker} from './garage3d.js';
+import {courseInfo,openCollection,startCup,scoreRound,standings,points} from './grand-prix3d.js?v=20261218d';
+import {validate3D} from './engine3d.js?v=20261218d';
 
 function el(tag,text,style){
  const node=document.createElement(tag);
@@ -53,6 +54,8 @@ export function installCollection({current,edit,play,leave,confirmReplace}){
  })));
  body.append(controls,line,grid);
  let db,cards=[],ids=[],busy=false,cup=null,round=0;
+ const garageChoices=el("div",null,"ride-options");
+ let driver,rides=[],firstId;
  const selected=()=>ids.map(id=>cards.find(c=>c.id===id));
  const lineup=order=>({id:'lineup',order});
  const note=text=>status.textContent=text;
@@ -108,7 +111,7 @@ export function installCollection({current,edit,play,leave,confirmReplace}){
  }
  function render(){
   const chosen=selected(),start=button('🏆 グランプリをはじめる',()=>{
-   cup=startCup(selected().map(c=>c.project),current());round=0;
+   cup=startCup(selected().map(c=>c.project),driver??current(),rides);round=0;
    dialog.close();play(cup.rounds[0]);
   },'primary');
   start.disabled=ids.length<2;
@@ -127,7 +130,12 @@ export function installCollection({current,edit,play,leave,confirmReplace}){
    list.append(chip);
   });
   const count=chosen[0]?.project.rivals?.length||3;
-  line.replaceChildren(summary,list,el('small','いまのくるま ＋ あいて'+count+'だい（さいしょのコースのせってい。なしなら3だい）　1〜5いは 10・7・5・3・1てん'));
+  if(firstId!==ids[0]||!garageChoices.children.length){
+   firstId=ids[0];rides=[];driver=null;
+   garageChoices.replaceChildren(vehiclePicker('あなた','いまのくるま',v=>driver=v));
+   for(let i=0;i<count;i++)garageChoices.append(vehiclePicker('あいて'+(i+1),'コースの車',v=>rides[i]=v));
+  }
+  line.replaceChildren(summary,list,garageChoices,el('small','あいて'+count+'だい（さいしょのコースのせってい。なしなら3だい）　1〜5いは 10・7・5・3・1てん'));
   grid.replaceChildren();
   if(!cards.length)grid.append(el('p','ここに じぶんのコースが ならぶよ。まずは いまのコースに なまえをつけて ほぞんしよう！'));
   for(const c of cards){
@@ -146,7 +154,7 @@ export function installCollection({current,edit,play,leave,confirmReplace}){
  }
  opener.hidden=false;
  opener.onclick=()=>{
-  dialog.showModal();name.value=current().title;note('このブラウザに ほぞんするよ。');
+  garageChoices.replaceChildren();dialog.showModal();name.value=current().title;note('このブラウザに ほぞんするよ。');
   transact(async()=>{
    db??=await openCollection();
    const entries=await db.list();

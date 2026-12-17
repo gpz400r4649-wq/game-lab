@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js';
 import {TOWN_PARTS,houseGarage,townDrivewayProfile,townLocal,visitorParking} from './town3d.js?v=20261216l';
-import {makeCarModel,updateCarModel} from './race-model3d.js?v=20261216l';
+import {disposeCarModel,makeCarModel,updateCarModel} from './race-model3d.js?v=20261218d';
 import {MAX_PARTS} from './limits3d.js?v=20261216c';
 
 const mat=color=>new T.MeshStandardMaterial({color,roughness:.85});
@@ -138,10 +138,17 @@ export function createTownView(scene){
  const lotPaint=new T.MeshBasicMaterial({color:0x3abb9a,transparent:true,opacity:.65,depthWrite:false});
  const ghostIds=new Set();
  const models=[];
- function modelAt(index){
-  if(!models[index]){
-   const model=makeCarModel();
-   model.children[0].material=model.children[3].material=paints[index%paints.length];
+ function modelAt(index,appearance){
+  const old=models[index];
+  if(!old||old.userData.customLook!==appearance){
+   if(old){cars.remove(old);disposeCarModel(old);}
+   const model=makeCarModel(appearance,{rider:true});
+   model.userData.customLook=appearance;
+   if(appearance){
+    // Keep the CPU car inside its standard grid slot, including full-size trucks.
+    const size=new T.Box3().setFromObject(model).getSize(new T.Vector3());
+    model.scale.setScalar(Math.min(1,2.54/size.z,1.70/size.x));
+   }else model.children[0].material=model.children[3].material=paints[index%paints.length];
    models[index]=model;cars.add(model);
   }
   return models[index];
@@ -200,13 +207,23 @@ export function createTownView(scene){
   sync(vehicles){
    models.forEach((model,index)=>{model.visible=index<vehicles.length;if(!model.visible)model.userData.vehicle=null;});
    vehicles.forEach((vehicle,index)=>{
-    const model=modelAt(index);
+    const model=modelAt(index,vehicle.appearance);
     model.visible=!vehicle.rival||vehicle.finishedAt===null;
     model.userData.vehicle=vehicle;
     model.position.set(vehicle.x,vehicle.y,vehicle.z);
     model.rotation.order='YXZ';model.rotation.y=vehicle.heading;model.rotation.x=vehicle.pitch||0;
     updateCarModel(model,vehicle,vehicle.braking);
    });
+  },
+  clearDriverSight(camera,player){
+   const dx=camera.x-player.x,dz=camera.z-player.z,length=Math.hypot(dx,dz);
+   if(length<.1)return;
+   for(const model of models){
+    if(!model.visible)continue;
+    const {x,y,z}=model.position,px=x-player.x,pz=z-player.z;
+    const along=(px*dx+pz*dz)/length,across=Math.abs(px*dz-pz*dx)/length;
+    if(along>1&&along<length+1&&across<1.2&&Math.abs(y-player.y)<2)model.visible=false;
+   }
   },
   vehicleAt(raycaster,occlusion=Infinity){
    const hit=raycaster.intersectObjects(models.filter(model=>model.visible),true).find(item=>item.distance<occlusion);

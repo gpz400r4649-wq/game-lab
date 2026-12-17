@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {CAR_WHEELBASE,COMPACT_TALL_ROOF_RISE,DEFAULT_CAR_APPEARANCE,DEFAULT_WHEEL_COLOR,BLACK_WHEEL_COLOR,METALLIC_CAR_PAINTS,carDimensions,carSpokeLayout,carTireAppearance,isTankBody,isTrackedCarBody,usesTankWheels,raceGateWidth,raceGateHeading,trafficSignalPhase} from './race3d.js?v=20261216l';
+import {CAR_WHEELBASE,COMPACT_TALL_ROOF_RISE,DEFAULT_CAR_APPEARANCE,DEFAULT_WHEEL_COLOR,BLACK_WHEEL_COLOR,METALLIC_CAR_PAINTS,carDimensions,carSpokeLayout,carTireAppearance,isTankBody,isTrackedCarBody,usesTankWheels,raceGateWidth,raceGateHeading,trafficSignalPhase} from './race3d.js?v=20261218d';
 
 const material=(color)=>new T.MeshStandardMaterial({color,roughness:.8});
 const paints=new Map(),trim=material(0x443b7d),glass=material(0x86d7de),tire=material(0x27364a),hub=material(0xaabbd2),lamp=material(0xffeeaa),tail=material(0x6c2638);
@@ -1163,6 +1163,57 @@ export function makeCarModel(appearance=DEFAULT_CAR_APPEARANCE,{rider=false}={})
  return model;
 }
 
+function kartWheel(parent,y,z,r){
+ const rim=new T.Mesh(steeringRing,tire);rim.scale.setScalar(r);rim.position.set(0,y,z);parent.add(rim);
+ box(parent,hub,0,y,z,r*1.86,.032,.03);box(parent,hub,0,y-r*.42,z,.033,r*.9,.03);
+ oval(parent,roadCarGrille,0,y,z,.086,.086,.05);
+}
+function buildKart(model,body,rider,full){
+ const s=full?1:1.18;
+ const frame=new T.Group();
+ box(model,body,0,.19*s,0,1.25*s,.11*s,1.78*s);
+ model.add(frame);frame.scale.setScalar(s);
+ box(frame,roadCarGrille,0,.125,0,1.15,.055,1.8);
+ for(const side of [-1,1]){
+  for(const front of [true,false]){
+   const z=front?-.64:.64;
+   const axle=addCarWheel(model,side,.56*s,z*s,front,(front?.19:.225)*s,(front?.18:.24)*s);
+   rod(frame,hub,[0,.17,z],[side*.56,axle.position.y/s,z],.06);
+  }
+  box(frame,body,side*.62,.28,0,.24,.22,.65);
+  box(frame,riderAccent,side*.739,.30,0,.002,.037,.49);
+  rod(frame,hub,[side*.46,.2,-.85],[side*.46,.21,-.35],.035);
+  box(frame,body,side*.48,.24,-.94,.32,.15,.14).rotation.y=side*.2;
+  model.userData.brakeLights.push(box(frame,tail,side*.45,.29,.992,.2,.07,.026));
+ }
+ box(frame,body,0,.226,-.97,1.04,.15,.16);
+ box(frame,tire,0,.214,.99,1.32,.115,.12);
+ box(frame,body,0,.35,-.66,.39,.13,.64).rotation.x=-.42;
+ box(frame,riderAccent,0,.427,-.66,.085,.024,.59).rotation.x=-.42;
+ box(frame,tire,0,.308,.22,.54,.13,.57);
+ box(frame,tire,0,.56,.45,.51,.54,.1).rotation.x=.22;
+ oval(frame,tire,0,.78,.50,.51,.12,.14);
+ box(frame,cockpitTrim,.3,.41,.72,.37,.33,.34);
+ for(let i=0;i<5;i++)box(frame,tire,.3,.32+i*.052,.72,.41,.023,.38);
+ rod(frame,hub,[-.51,.40,.77],[.02,.40,.77],.14);
+ rod(frame,tire,[-.39,.4,.76],[-.39,.4,.96],.068);
+ rod(frame,hub,[0,.22,-.48],[0,.59,-.22],.05);
+ kartWheel(frame,.59,-.22,.165);
+ if(!rider)return;
+ oval(frame,riderJacket,0,.59,.21,.46,.56,.39).rotation.x=-.15;
+ oval(frame,riderAccent,0,.977,.145,.43,.44,.44);
+ oval(frame,riderVisor,0,.965,.027,.407,.204,.27);
+ oval(frame,body,0,1.17,.145,.18,.065,.22);
+ for(const side of [-1,1]){
+  const x=.19*side;
+  rod(frame,riderJacket,[x,.735,.16],[side*.255,.53,.02],.13);
+  rod(frame,riderLeather,[side*.255,.53,.02],[side*.16,.61,-.22],.105);
+  oval(frame,tire,side*.16,.61,-.22,.13,.132,.12);
+  rod(frame,riderLeather,[x*.66,.4,.175],[x,.43,-.24],.157);
+  rod(frame,riderLeather,[x,.43,-.24],[x,.29,-.58],.131);
+  oval(frame,tire,x,.31,-.61,.16,.16,.26);
+ }
+}
 function buildCarModel(appearance,rider){
  const {body:style,paint}=appearance;
  const model=new T.Group(),wheeledTank=usesTankWheels(appearance),tracked=isTrackedCarBody(style)&&!wheeledTank;
@@ -1185,6 +1236,7 @@ function buildCarModel(appearance,rider){
   if(rider)addBikeRider(model,dimensions,mini);
   return model;
  }
+ if(style==='kart'){buildKart(model,body,rider,!!dimensions);return model;}
  if(style==='formula'){
   makeFormulaCar(model,body,dimensions??SHARED_FORMULA,!!dimensions);
   return model;
@@ -1308,6 +1360,7 @@ const formulaLeds=[0x4bdc9b,0x4bdc9b,0xa0e76b,0xfac658,0xff7b65].map(color=>new 
 const steeringRing=new T.TorusGeometry(1,.145,8,32);
 const bikeSteeringAxis=new T.Vector3(0,.925,.38).normalize();
 const DRIVER_SEATS={
+ kart:[0,1.16,.065,1],
  compact:[.30,.86,.10,1.47],sport:[.31,.83,.115,1.20],pickup:[.34,.91,-.042,1.81],
  truck:[.56,.76,-.322,2.72],carrier:[.44,.84,-.27,1.23],bike:[0,1.20,.083,1.12],
  bulldozer:[0,.80,.128,1.44],tank:[-.37,.60,-.28,1.24],tiger2:[-.43,.59,-.28,1.38],
@@ -1431,7 +1484,16 @@ export function makeDriverView(appearance=DEFAULT_CAR_APPEARANCE,{bodyLift=0}={}
  model.add(wheel);
  Object.assign(model.userData,{eye,wheel,bike,steeringScale:dozer||tank?0:1.85,
   turnLimit:tank?.60:1.05,lookDownLimit:bike||tank||dozer?.51:.66});
- if(bike){
+ if(style==='kart'){
+  wheel.position.set(0,-.31,-.52);
+  kartWheel(wheel,0,0,.167);
+  box(model,body,0,-.55,-.84,.4,.13,.63).rotation.x=-.42;
+  box(model,body,0,-.69,-1.1,1.17,.15,.16);
+  for(const side of [-1,1]){
+   oval(model,tire,side*.55,-.65,-.81,.21,.39,.39);
+   rod(model,hub,[0,-.7,-.79],[side*.56,-.65,-.81],.055);
+  }
+ }else if(bike){
   wheel.position.set(0,miniBike?-.45:-.39,miniBike?-.50:-.83);
   rod(wheel,cockpitTrim,[-.31,-.025,.02],[-.10,0,-.05],.031);
   rod(wheel,cockpitTrim,[-.10,0,-.05],[.10,0,-.05],.031);

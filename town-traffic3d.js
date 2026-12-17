@@ -1,7 +1,8 @@
-import {draftBoost,raceItems} from './race-play3d.js';
+import {performanceFor} from './vehicle3d.js';
+import {draftBoost,raceItems} from './race-play3d.js?v=20261218d';
 import {createRoadNetwork} from './road-network3d.js?v=20261216l';
 import {courseStart,createRoadFootprintQuery,cutRoadTerrain,nearestRoad,roadRepairEnds,roadRepairPlan,roadTerrainConflicts,savedRoadPath,validRoads} from './road3d.js?v=20261216l';
-import {lapCircuit,raceCourseGates,raceEndpoint,raceGateHeading,raceGateWidth,trafficSignalPhase} from './race3d.js?v=20261216l';
+import {lapCircuit,raceCourseGates,raceEndpoint,raceGateHeading,raceGateWidth,trafficSignalPhase} from './race3d.js?v=20261218d';
 import {AUTO_TOWN_DESTINATION,MAX_TOWN_CARS,TOWN_PARTS,townDrivewayProfile,townFleetSettings,townLocal,townParkingCapacity,townPlacementReason,visitorParking} from './town3d.js?v=20261216l';
 import {worldHalf} from './world3d.js?v=20261119d';
 import {DASH_PAD_ACCELERATION,DASH_PAD_SECONDS,collectRaceItem,dashPadBonus,dashPadCrossed,hitRaceSlick,itemBoxCrossed,itemBoxReady,raceSlickAmount,useRaceItem} from './road-part3d.js?v=20261218b';
@@ -441,7 +442,9 @@ export function createRaceGrid(project,network,car){
  const rivals=entrants.map((rival,i)=>{
   const index=i+1,line=lane(index);
   const distance=rowDistance(Math.floor(index/columns));
-  return {...vehicle(line,{speedFactor:rival.speed,corner:rival.corner,rival:true,laps:0,finishedAt:null,index:i+1}),
+  const tune=rival.ride&&performanceFor(rival.ride).tuning;
+  const corner=tune?rival.corner*Math.max(.7,Math.min(1.4,tune.steering*tune.grip/5)):rival.corner;
+  return {appearance:rival.ride?.carAppearance,customTune:tune,...vehicle(line,{speedFactor:rival.speed,corner,rival:true,laps:0,finishedAt:null,index:i+1}),
    ...sample(line,distance),distance};
  });
  return {launch:project.racePlay?.launch==='on',draft:project.racePlay?.draft==='on',path,lanes,laneHasApproach,pads,itemBoxes,powerupLines,checkpoints,player,playerDistance,rivals,startsAt:3,startedAt:null,playerFinishedAt:null,
@@ -733,7 +736,7 @@ export function stepRaceRivals(game,dt,time=game.time){
  for(const rival of moving){
   const now=sample(rival.path,rival.distance),ahead=sample(rival.path,Math.min(rival.path.length,rival.distance+5));
   const bend=Math.abs(angle(ahead.heading-now.heading));
-  const topSpeed=car.tuning.maxSpeed*rival.speedFactor;
+  const topSpeed=(rival.customTune??car.tuning).maxSpeed*rival.speedFactor;
   const speedForBend=topSpeed/(1+2*bend/rival.corner);
   const traffic=moving.filter(other=>other!==rival&&other.finishedAt===null).map(other=>({...other,body:RACE_BODY}));
   if(playerTraffic)traffic.push(playerTraffic);
@@ -761,7 +764,8 @@ export function stepRaceRivals(game,dt,time=game.time){
   }
   const boosting=rival.dashPadTime>0&&!slick;
   const limit=(speedForBend+(boosting?dashPadBonus(topSpeed):0))*(1-.45*slick);
-  const acceleration=boosting?DASH_PAD_ACCELERATION:4*(1-.65*slick);
+  const accel=rival.customTune?rival.customTune.acceleration/rival.customTune.mass*.65:4;
+  const acceleration=boosting?DASH_PAD_ACCELERATION:accel*(1-.65*slick);
   const following=raceMovement(rival,traffic,dt,acceleration,slick);
   const previous={x:rival.x,y:rival.y,z:rival.z};
   drive(rival,Math.min(limit,laneLimit),following.stop,dt,{brakeAt:Infinity,throughEnd:continues,

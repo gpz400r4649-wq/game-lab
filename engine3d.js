@@ -1,10 +1,11 @@
-import {validRacePlay,readyLaunch,draftBoost,raceItems} from './race-play3d.js';
+import {performanceFor,validRide} from './vehicle3d.js';
+import {validRacePlay,readyLaunch,draftBoost,raceItems} from './race-play3d.js?v=20261218d';
 import {createRoadNetwork} from './road-network3d.js?v=20261216l';
 import {SAND_HEIGHT,terrainHasWater,terrainHeight,validTerrain,WATER_LEVEL} from './terrain3d.js?v=20261216c';
 import {courseStart,createRoadBarrierQuery,createRoadFootprintQuery,createRoadSurfaceQuery,ROAD_DECK_DEPTH,validRoads} from './road3d.js?v=20261216l';
-import {carDimensions,carMotion,createCarRun,raceEndpoint,raceGateHeading,RACE_ENDPOINT_LABELS,DEFAULT_SIGNAL_GREEN,RACE_LAP_OPTIONS,SIGNAL_GREEN_TIMES,updateRaceGates,upgradeCarTuning,validCarAppearance,validCarTuning,validGateFit} from './race3d.js?v=20261216l';
+import {carDimensions,carMotion,createCarRun,raceEndpoint,raceGateHeading,RACE_ENDPOINT_LABELS,DEFAULT_SIGNAL_GREEN,RACE_LAP_OPTIONS,SIGNAL_GREEN_TIMES,updateRaceGates,upgradeCarTuning,validCarAppearance,validCarTuning,validGateFit} from './race3d.js?v=20261218d';
 import {configureTownPart,upgradeTownDriveway,validTownPart,townSolids,townRoadEntrances,validRivals} from './town3d.js?v=20261216l';
-import {createRaceGrid,createTownTraffic,launchRace,raceCarContact,stepRaceRivals,stepTownTraffic} from './town-traffic3d.js?v=20261218b';
+import {createRaceGrid,createTownTraffic,launchRace,raceCarContact,stepRaceRivals,stepTownTraffic} from './town-traffic3d.js?v=20261218d';
 import {canTextureBlock,validBlockTexture,validGroundTexture} from './block-textures3d.js?v=20261216l';
 import {validAssemblies} from './assembly3d.js?v=20261216l';
 import {validSupplyFlight,createSupplyFlight,updateSupplyFlight} from './supply3d.js?v=20261216l';
@@ -56,7 +57,9 @@ export function validate3D(data,skipShared=false){
   if(p.racePlay!==undefined&&(p.template!=='car'||!validRacePlay(p.racePlay)))throw Error('レースのあそびかたをたしかめてね');
   if(p.raceLaps!==undefined&&(p.template!=='car'||!RACE_LAP_OPTIONS.includes(p.raceLaps)))throw Error('レースのしゅうかいをたしかめてね');
   if(p.signalGreen!==undefined&&(p.template!=='car'||!SIGNAL_GREEN_TIMES.includes(p.signalGreen)))throw Error('青しんごうのながさをたしかめてね');
-  if(p.rivals!==undefined&&(p.template!=='car'||!validRivals(p.rivals)))throw Error('レースのあいてをたしかめてね');
+  if((p.handling!==undefined&&!['arcade','classic'].includes(p.handling))||
+     (p.cameraStyle!==undefined&&!['chase','steady'].includes(p.cameraStyle)))throw Error('はしりかたをたしかめてね');
+  if(p.rivals!==undefined&&(p.template!=='car'||!validRivals(p.rivals)||p.rivals.some(r=>r.ride!==undefined&&!validRide(r.ride))))throw Error('レースのあいてをたしかめてね');
   if(p.template==='car'&&p.carTuning&&typeof p.carTuning==='object')p.carTuning=upgradeCarTuning(p.carTuning);
   if(p.carTuning!==undefined&&(p.template!=='car'||!validCarTuning(p.carTuning)))throw Error('くるまのせっていをたしかめてね');
   if(p.carAppearance!==undefined&&(p.template!=='car'||!validCarAppearance(p.carAppearance)))throw Error('くるまのみためをたしかめてね');
@@ -357,7 +360,7 @@ function carPavementAt(game,{x,y,z}){
 function carSurfaceSpeed(game){
  const p=game.player;
  if(game.race?.startedAt==null||!game.carPavement||!p.grounded||p.supportId||carPavementAt(game,p))return 1;
- return p.y<SAND_HEIGHT ? .42 : .60;
+ return (p.y<SAND_HEIGHT ? .42 : .60)+(game.car.dirt||0);
 }
 
 function updateCarRecovery(game,before){
@@ -445,7 +448,7 @@ function moveCarWithRoad(game,terrain,dx,dz,dt){
    const opposingVelocity=-opponent.speed*(Math.sin(opponent.heading)*hit.nx+Math.cos(opponent.heading)*hit.nz);
    const closing=opposingVelocity-into/dt;
    if(closing>.65&&game.time-(car.raceBump?.time??-Infinity)>=.28){
-    const rebound=Math.min(3.5,1.15+closing*.14);
+    const rebound=Math.min(3.5,1.15+closing*.14)/(car.resistance||1);
     car.raceBump={x:hit.nx*rebound,z:hit.nz*rebound,time:game.time};
     car.speed*=1-Math.min(.28,.02+closing*.012);
    }
@@ -482,6 +485,7 @@ export function create3D(p,{testSpawn,observe=false,itemRandom=Math.random}={}){
   game.signalGreen=p.signalGreen??DEFAULT_SIGNAL_GREEN;
   const network=createRoadNetwork(p.roads);
   game.car=createCarRun(game.objects,start.heading,start,p.carTuning,p.raceLaps,p.roads,network);
+  if(p.handling==='arcade')Object.assign(game.car,performanceFor(p));
   const dimensions=game.car.dimensions=carDimensions(p.carAppearance);
   game.player.collisionRadius=dimensions?dimensions.width/2:.9;
   if(dimensions)game.player.collisionExtents=carCollisionExtents(dimensions,start.heading);

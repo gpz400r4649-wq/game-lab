@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#eff3f9"><title>つくるラボ — 3D FPS / TPS</title><link rel="stylesheet" href="3d.css?v=20261218c"></head><body>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#eff3f9"><title>つくるラボ — 3D FPS / TPS</title><link rel="stylesheet" href="3d.css?v=20261218d"></head><body>
 <header><a class="brand" href="./">✦ <b>つくるラボ</b></a><span class="badge" id="edition3">3Dゲームづくり</span><input id="title3" maxlength="40" aria-label="3D作品の名前"> <button type="button" id="header-menu3" aria-controls="header-menu-content3" aria-expanded="false">メニュー</button><div id="header-menu-content3"><nav class="edition-switch3" aria-label="ゲームの種類をきりかえる"><a id="template-link3" class="link" href="3d.html?template=car">くるま版へ</a><a href="./" class="link">2D版へ</a></nav><button id="help3">？ 使い方</button><button id="files3">保存・読込</button></div></header>
 <main><section class="view-column"><nav class="stage-toolbar" aria-label="ステージの操作"><div id="edit-primary-row3" class="toolbar-row"><div id="stage-mode3" class="seg"><button id="edit3" class="active">✎ つくる</button><button id="play3">▶ たしかめる</button><button id="town-watch3" type="button" hidden>まちをみる</button><button id="try-here3">ここからためす</button><button id="retry3" hidden>↻ やりなおす</button></div><button type="button" id="set-car-start3" hidden>くるまのしゅっぱつばしょ</button><button id="map3">▦ マップ</button><button id="reset-camera">⌖ 視点をもどす</button></div><div id="edit-secondary-row3" class="toolbar-row"><div id="editor-tools3" role="group" aria-label="編集の道具"><button data-editor-tool data-part="select" class="active" aria-pressed="true">↖ えらぶ</button><button data-editor-tool data-part="erase" aria-pressed="false">⌫ けす</button><button id="duplicate3" aria-label="えらんだパーツをもう1つ" disabled>＋ もう1つ</button></div><details id="parts-menu3"><summary>パーツ</summary><div class="parts-menu-panel3"><div class="seg" role="group" aria-label="パーツのしゅるい"><button type="button" data-part-category="palette3" aria-controls="palette3" aria-pressed="true">建築・しかけ</button><button type="button" data-part-category="palette-extra3" aria-controls="palette-extra3" aria-pressed="false">キャラ・アイテム</button></div><div id="palette3" class="toolbar-palette" role="group" aria-label="地形・しかけのパーツ"></div><div id="palette-extra3" hidden class="toolbar-palette" role="group" aria-label="キャラクター・アイテムのパーツ"></div></div></details><button type="button" id="game-settings3" aria-controls="workshop-sidebar3" aria-expanded="false">せってい</button><button type="button" id="city-tools-menu3" aria-controls="city-tools-panel3" aria-expanded="false">まちの見かた</button><div id="city-tools-panel3"><div class="city-camera3 seg" role="group" aria-label="まちの見かた"><button type="button" data-city-camera="top" aria-pressed="false">上から見る</button><button type="button" data-city-camera="angle" aria-pressed="false">ななめから見る</button></div><div id="town-time3" class="seg" role="group" aria-label="まちのじかん" hidden><button type="button" data-town-rate="0">とめる</button><button type="button" data-town-rate="1">1×</button><button type="button" data-town-rate="3">3×</button></div></div><div id="edit-history3" class="seg" aria-label="編集をもどす・やりなおす"><button id="undo3" disabled>↶ もどす</button><button id="redo3" disabled>↷ すすむ</button></div></div><details id="ally-range-toggle3" hidden class="range-view-menu"><summary>味方のはんい</summary><div class="play-range-options"><label class="range-master"><input id="ally-range-enabled3" type="checkbox">はんいを表示する</label><div class="choice-control-row">だれを見る？<div id="ally-range-target3" class="setting-choices" aria-label="はんいを見る味方"><button type="button" value="">自動でえらぶ</button></div></div><p>緑の円は、味方の銃がとどくはんいだよ。</p><button type="button" data-range-close>できた</button></div></details><button id="formation3" hidden>ならび：いちれつ</button><div id="common-preview-actions3" hidden><span>ぜんたい設定の見本</span><button id="common-preview-back3">設定にもどる</button><button id="common-preview-done3">ぜんたい設定をとじる</button></div><div id="town-watch-controls3" hidden><button type="button" id="town-traffic-map3" aria-controls="town-traffic-legend3" aria-pressed="false">こうつうをみる</button><button type="button" id="town-watch-unfollow3" hidden>車からはなれる</button></div><div id="perspective3" class="seg" role="group" aria-label="プレイの視点"><button id="tps3" class="active">TPS · うしろから</button><button id="fps3">FPS · じぶんの目</button></div><div id="range-actions3" hidden role="toolbar" aria-label="範囲の編集"></div><details id="play-ranges3" hidden class="range-view-menu"><summary>▦ はんいを見る</summary><div class="play-range-options"><label class="range-master"><input id="enemy-ranges-enabled3" type="checkbox">はんいを表示する</label><div class="choice-control-row">だれを見る？<div class="setting-choices" aria-label="はんいを見る敵"></div></div><div class="range-layer-choices"><label class="range-layer move"><input type="checkbox" data-range-layer checked><span>うごく</span></label><label class="range-layer search"><input type="checkbox" data-range-layer checked><span>気づく</span></label><label class="range-layer attack"><input type="checkbox" data-range-layer checked><span>こうげき</span></label></div><label><input id="enemy-messages-toggle3" type="checkbox" checked>動きのメッセージ</label><p></p><button type="button" data-range-close>できた</button></div></details></nav>
 
@@ -90,9 +90,28 @@
   </div>
 </dialog>
 <dialog id="town-traffic3" aria-labelledby="town-traffic-title3"><div class="player-rules-header"><h2 id="town-traffic-title3">車のせってい</h2><button type="button" data-close>とじる</button></div><div id="town-traffic-body3"></div></dialog>
+<dialog id="garage3" aria-label="マイガレージ">
+  <div class="player-rules-header"><h2>マイガレージ</h2><button data-close>とじる</button></div>
+  <div class="garage-layout">
+    <div>
+      <canvas width="600" height="340" id="garage-preview3" aria-label="えらんだくるま"></canvas>
+      <p></p>
+      <button data-current>いまのくるま</button>
+      <button data-use class="primary">これにのる・かいぞう</button>
+      <button data-favorite>☆</button>
+      <button data-delete>けす</button>
+    </div>
+    <div>
+      <input maxlength="28" aria-label="くるまのなまえ">
+      <button data-save class="primary">＋ べつのくるまとしてほぞん</button>
+      <section aria-label="ほぞんしたくるま"></section>
+    </div>
+  </div>
+</dialog>
 <dialog id="car-settings3" aria-labelledby="car-settings-title3">
   <div class="player-rules-header">
     <h2 id="car-settings-title3">くるまのせってい</h2>
+    <button id="garage-open3" type="button">マイガレージ</button>
     <button type="button" data-close>とじる</button>
   </div>
   <div class="car-settings-tabs3 seg" id="car-settings-tabs3" aria-label="くるまのせってい">
@@ -100,6 +119,11 @@
     <button type="button" value="appearance" aria-controls="car-appearance3">みため</button>
   </div>
   <div id="car-driving3">
+    <div class="ride-options">
+      <label class="ride-field">はしりかた<select id="handling3"><option value="classic">いつものはしり</option><option value="arcade">アーケード</option></select></label>
+      <label class="ride-field">カメラ<select id="chase3"><option value="chase">レース</option><option value="steady">おだやか</option></select></label>
+    </div>
+    <p id="handling-note3"></p>
     <div id="car-tuning3" class="car-tuning-grid3"></div>
     <p id="car-speed-note3" aria-live="polite" hidden></p>
     <section id="car-drift-settings3" aria-labelledby="car-drift-settings-title3">
@@ -111,6 +135,7 @@
     <div class="car-preview-column3">
       <canvas id="car-preview3" width="560" height="324" tabindex="0" role="img" aria-label="くるまのみため" aria-describedby="car-preview-hint3"></canvas>
       <p id="car-preview-hint3">なぞってカメラをまわす</p>
+      <p id="ride-stats3" aria-live="polite"></p>
       <div id="car-tire-options3">
         <div id="car-tire-axle3" aria-label="どのタイヤ・ホイールをかえる？"></div>
         <h3 id="car-tire-size-title3">タイヤのおおきさ</h3>
@@ -124,6 +149,7 @@
     <div class="car-appearance-choices3">
       <section>
         <h3 id="car-body-title3">くるまのかたち</h3>
+        <div id="car-families3" aria-label="くるまのしゅるい"></div>
         <div id="car-body3" aria-labelledby="car-body-title3"></div>
         <div id="car-compact-options3" hidden>
           <h3 id="car-compact-rear-title3">うしろのかたち</h3>
@@ -169,7 +195,7 @@
 <script type="module">
   const params=new URLSearchParams(location.search);
   const reload=params.get('reload3d');
-  const entry='./app3d.js?v=20261218c'+(reload?'&reload3d='+encodeURIComponent(reload):'');
+  const entry='./app3d.js?v=20261218d'+(reload?'&reload3d='+encodeURIComponent(reload):'');
   import(entry).catch(error=>{
     console.error('3D startup failed',error);
     const loading=document.querySelector('#loading');

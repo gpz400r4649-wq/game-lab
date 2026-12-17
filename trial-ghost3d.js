@@ -1,6 +1,6 @@
 import {MeshBasicMaterial} from './vendor/three.module.min.js';
-import {makeCarModel,disposeCarModel} from './race-model3d.js?v=20261216l';
-import {courseKey} from './race-play3d.js';
+import {makeCarModel,disposeCarModel} from './race-model3d.js?v=20261218d';
+import {courseKey} from './race-play3d.js?v=20261218d';
 
 // Keep one replay in memory. The project file and physics never contain the ghost.
 export function createTrialGhost(scene){
