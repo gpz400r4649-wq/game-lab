@@ -12,7 +12,7 @@ main{grid-template-columns:minmax(0,1fr) 310px}.starter-recipes{border:0;margin:
 /* Game touches belong to the controls, including simultaneous fingers in Safari. */
 #viewport,#viewport canvas,#controls3,#controls3 *,#buildbar3,#buildbar3 *,#play-hud,#play-hud *{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 
-html.playing3d,html.playing3d body,html.playing3d #viewport *{touch-action:none}
+html.playing3d #viewport *{touch-action:none}
 html.playing3d #viewport{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 
 /* Readable ruby in explanations, hiragana in compact controls. */
@@ -705,25 +705,21 @@ html:not(.car-workshop) .stage-toolbar:not(.is-playing)>.toolbar-row{align-items
 }
 
 /* Keep the stage flexible and put browsing controls over it only while open. */
-body { display:flex; flex-direction:column; height:100dvh; overflow:hidden; }
+body { display:flex; flex-direction:column; min-height:100dvh; }
 body>header { flex:none; }
 #header-menu3 { display:none; }
 #header-menu-content3 { display:contents; }
 #city-tools-menu3 { display:none; }
 #city-tools-panel3 { display:contents; }
 #edit-controls-menu3 { display:none; }
-body>main { flex:1; min-height:0; }
+body>main { flex:1 0 auto; min-height:0; }
 main>.view-column { min-height:0; }
 main>.view-column>nav { flex:none; }
-.stage-frame3 {
- flex:1 1 0; min-width:0; min-height:0;
- container-type:size; display:grid; place-items:center;
-}
-.stage-frame3>#viewport {
- width:min(100%,calc(100cqh * 16 / 9)); height:auto; min-height:0; aspect-ratio:16 / 9;
+main>.view-column>#viewport {
+ flex:none; width:100%; height:auto; min-height:0; aspect-ratio:16 / 9;
  border:0; outline:1px solid #cbd8e7; outline-offset:-1px;
 }
-main>aside { min-height:0; max-height:none; }
+main>aside { min-height:0; }
 #edit-secondary-row3 { position:relative; }
 #parts-menu3 { flex:none; margin:0; padding:0; border:0; }
 #parts-menu3>summary {
