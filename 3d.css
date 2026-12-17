@@ -715,7 +715,14 @@ body>header { flex:none; }
 body>main { flex:1; min-height:0; }
 main>.view-column { min-height:0; }
 main>.view-column>nav { flex:none; }
-main>.view-column>#viewport { flex:1 1 0; height:auto; min-height:0; }
+.stage-frame3 {
+ flex:1 1 0; min-width:0; min-height:0;
+ container-type:size; display:grid; place-items:center;
+}
+.stage-frame3>#viewport {
+ width:min(100%,calc(100cqh * 16 / 9)); height:auto; min-height:0; aspect-ratio:16 / 9;
+ border:0; outline:1px solid #cbd8e7; outline-offset:-1px;
+}
 main>aside { min-height:0; max-height:none; }
 #edit-secondary-row3 { position:relative; }
 #parts-menu3 { flex:none; margin:0; padding:0; border:0; }
