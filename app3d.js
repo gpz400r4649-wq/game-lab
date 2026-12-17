@@ -55,9 +55,9 @@ import * as T from './vendor/three.module.min.js';
 import {enemyWeapon,PARTS,BEHAVIORS,clamp,part,fresh3D,validate3D,create3D,step3D,solids,conditionMet,nearbyChair} from './engine3d.js?v=20261216l';
 import {TOWN_PARTS,addTownStroke,configureTownPart,fitTownPart,isTownLotKind,refitTownParts,townLots,townPlacementReason,townRoadEntrances} from './town3d.js?v=20261216l';
 import {createTownView,makeTownModel} from './town-model3d.js?v=20261216l';
-import {advanceTownPreview,createCourseHeadingQuery,planRaceRoadRepairs,refreshTownPreview,raceRoadBreak,raceStandings,townRaceRank} from './town-traffic3d.js?v=20261216l';
+import {advanceTownPreview,createCourseHeadingQuery,planRaceRoadRepairs,refreshTownPreview,raceRoadBreak,raceStandings,townRaceRank} from './town-traffic3d.js?v=20261218a';
 import {createTownTrafficMap} from './town-traffic-map3d.js?v=20261216l';
-import {installTownUI,renderRivalSettings} from './town-ui3d.js?v=20261216l';
+import {installTownUI,renderRivalSettings} from './town-ui3d.js?v=20261218a';
 import {createWorkshop,confirmReplace} from './workshop3d.js?v=20261216n';
 document.querySelectorAll('.setting-choices').forEach(enhanceChoiceControl);
 const $=s=>document.querySelector(s),view=$('#viewport');
@@ -464,9 +464,12 @@ raceGapJump.onclick=()=>{
  if(!points.length)return;
  if(gap.kind==='break')roadEditor?.repairGap(gap.ends);
  else closeLiveRangeEditor();
+ focusRoadBreak(points);
+};
+function focusRoadBreak(points){
  const focus=cityRouteView(points,camera.aspect,camera.fov,project);
  editTarget.set(focus.x,focus.y,focus.z);editDistance=focus.distance*1.1;editYaw=0;editPitch=CITY_TOP_PITCH;
-};
+}
 function tryCourse(){
  if(carTemplate&&!raceGapGuide.hidden){
   toast($('#race-gap-note3').textContent);
@@ -1829,6 +1832,7 @@ if(carTemplate)roadEditor=createRoadEditor({$,getProject:()=>project,save,rebuil
  closeStageExtra();resetGroupSelection();resetInput();selected=null;updateSelection();
 }});
 if(carTemplate)townUI=installTownUI({$,getProject:()=>project,getSelected:editedObject,save,view:townView,field,onClose:syncSelectedPartActions,toast,
+ showRoadBreak:ends=>{roadEditor.repairGap(ends);focusRoadBreak(ends.map(end=>end.point));},
  pickTownPart:event=>{
   if(!withinSurface(event))return null;
   const markers=townView.routeCandidateSurface;

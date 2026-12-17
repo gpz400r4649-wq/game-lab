@@ -3,7 +3,7 @@ import {createChoiceControl} from './choices3d.js?v=20261201k';
 import {mountLiveRangeEditor} from './range-panel3d.js?v=20261124a';
 import {setStageRangePainter} from './stage-range3d.js?v=20261216l';
 import {createRoadNetwork} from './road-network3d.js?v=20261216l';
-import {townRoute,raceRoute,resolveTownTrip,townConnectionPreview} from './town-traffic3d.js?v=20261216l';
+import {townRoute,raceRoute,resolveTownTrip,townConnectionPreview,townRoadBreak} from './town-traffic3d.js?v=20261218a';
 import {ARRIVAL_TYPES,AUTO_TOWN_DESTINATION,DEFAULT_RIVAL,MAX_RIVALS,MAX_TOWN_CARS,RIVAL_SPEEDS,RIVAL_CORNERS,TOWN_PARTS,townFleetSettings,townParkingCapacity} from './town3d.js?v=20261216l';
 
 function elem(tag,text,className){
@@ -20,10 +20,11 @@ function choices(parent,label,options,value,change){
  row.append(caption,control);parent.append(row);return control;
 }
 
-export function installTownUI({$,getProject,getSelected,save,view,pickTownPart,field,onClose,toast}){
+export function installTownUI({$,getProject,getSelected,save,view,pickTownPart,field,onClose,toast,showRoadBreak}){
  const dialog=$('#town-traffic3'),body=$('#town-traffic-body3'),opener=$('#town-traffic-open3');
  const actions=$('#town-selection-actions3'),vehicleOpener=$('#town-vehicle-open3');
  const closePreview=$('#town-route-close3'),previewCard=$('#town-connection3'),previewStatus=$('#town-connection-status3');
+ const repairButton=$('#town-route-repair3');
  let activeRoute=null,editorClose=null,renderMap=null,roadSnapshot,network;
  const places=()=>getProject().objects.filter(part=>part.type==='town'&&townParkingCapacity(part));
  const canStart=part=>part?.type==='town'&&!!TOWN_PARTS[part.townKind]?.capacity;
@@ -48,6 +49,24 @@ export function installTownUI({$,getProject,getSelected,save,view,pickTownPart,f
   if(townFleetSettings(part).targetId===targetId)return;
   const firstCar=!part.townFleet&&part.townKind!=='house'&&vehicleCount()<MAX_TOWN_CARS;
   update(part,firstCar?{targetId,count:1}:{targetId});save();
+ }
+ function disconnectedTarget(part,all,trip){
+  if(!part?.townAnchor||!part.townRoadId||trip)return null;
+  const {targetId}=townFleetSettings(part);
+  const targets=all.filter(place=>place.id!==part.id&&place.townAnchor&&place.townRoadId);
+  if(targetId!==AUTO_TOWN_DESTINATION)return targets.find(place=>place.id===targetId);
+  return targets.filter(place=>place.townKind==='shop').sort((a,b)=>
+   Math.hypot(a.x-part.x,a.z-part.z)-Math.hypot(b.x-part.x,b.z-part.z))[0];
+ }
+ function suggestRepair(part,target,report){
+  const missing=townRoadBreak(getProject(),part,target);
+  if(missing?.kind==='direction'){
+   report('道はつながっているよ。一方通行のむきをたしかめよう。');return;
+  }
+  if(!missing?.ends?.length){
+   report('つなげる道のはしが見つからないよ。建物の入口と道の高さをたしかめよう。');return;
+  }
+  clear();showRoadBreak(missing.ends);
  }
  function resetRoute(){
   activeRoute=null;view.showRoute(null);view.showRoutePlaces(null,null);view.showRouteCandidates([]);
@@ -84,7 +103,8 @@ export function installTownUI({$,getProject,getSelected,save,view,pickTownPart,f
   const hint=elem('p',null,'road-editor-hint');
   hint.setAttribute('role','status');
   const automatic=elem('button','おみせを自動でえらぶ');
-  heading.append(title,done);panel.append(heading,automatic,hint);
+  const repair=elem('button','とぎれた場所へ');
+  heading.append(title,done);panel.append(heading,automatic,repair,hint);
   let tap=null;
   const finish=mountLiveRangeEditor(panel,()=>{
    setStageRangePainter(null);editorClose=null;renderMap=null;
@@ -96,7 +116,7 @@ export function installTownUI({$,getProject,getSelected,save,view,pickTownPart,f
    toast('行き先をかえたよ。');
   }
   editorClose=finish;done.onclick=finish;opener.setAttribute('aria-expanded','true');
-  renderMap=(message=null)=>{
+  renderMap=(message=null,repairTarget=null)=>{
    const all=places(),names=labels(all),part=source();
    const fleet=part&&townFleetSettings(part),preview=part&&townConnectionPreview(roads(),part,all),trip=preview?.trip;
    const target=trip?.target;
@@ -107,6 +127,9 @@ export function installTownUI({$,getProject,getSelected,save,view,pickTownPart,f
    setReadingText(title,part?(names.get(part.id)+' → '+(names.get(target?.id)||names.get(fleet.targetId)||'行き先なし')+(trip?.auto?'（自動）':'')):'ルートのせってい');
    automatic.hidden=part?.townKind!=='house';
    automatic.setAttribute('aria-pressed',String(fleet?.targetId===AUTO_TOWN_DESTINATION));
+   const missingTarget=repairTarget||disconnectedTarget(part,all,trip);
+   repair.hidden=!missingTarget;
+   repair.onclick=()=>suggestRepair(part,missingTarget,text=>renderMap(text,missingTarget));
    setReadingText(hint,message||(!part?'車を出すパーツをえらぼう。':candidates.length?'むらさきのしるしをおすと、行き先になるよ。':
     trip?'ほかの建物まで道をつなぐと、行き先をふやせるよ。':'行き先にできる建物まで道をつなごう。'));
   };
@@ -122,7 +145,9 @@ export function installTownUI({$,getProject,getSelected,save,view,pickTownPart,f
    const part=source();
    if(!part)return true;
    if(!target||target.id===part.id){renderMap('ほかのいえ・おみせ・がっこうなどをおそう。');return true;}
-   if(!townRoute(roads(),part,target)){renderMap('この場所までは道がつながっていないよ。');return true;}
+   if(!townRoute(roads(),part,target)){
+    renderMap('この場所までは道がつながっていないよ。',target.townAnchor&&target.townRoadId?target:null);return true;
+   }
    applyDestination(part,target.id);
    return true;
   });
@@ -140,6 +165,9 @@ export function installTownUI({$,getProject,getSelected,save,view,pickTownPart,f
   const all=places(),part=all.find(part=>part.id===activeRoute);
   if(!part){resetRoute();return;}
   const {trip,destinations,spans,issues,count}=townConnectionPreview(roads(),part,all),names=labels(all);
+  const missingTarget=disconnectedTarget(part,all,trip);
+  repairButton.hidden=!missingTarget;
+  repairButton.onclick=()=>suggestRepair(part,missingTarget,text=>setReadingText(previewStatus,text));
   view.showRoute(trip?.path);view.showRoutePlaces(part,trip?.target);
   view.showRouteCandidates(destinations.filter(place=>place.id!==trip?.target.id));
   view.showConnectedRoads(spans);

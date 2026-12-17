@@ -1047,7 +1047,18 @@ main.range-editing #city-build3 { display:none; }
 #race-rivals3 { display:grid; gap:8px; padding-top:7px; }
 .town-rival { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); padding:8px; gap:5px 8px; background:#f6f5fc; border-radius:8px; }
 .town-rival > strong { grid-column:1/-1; }
-#town-connection3 { position:absolute; top:54px; right:18px; z-index:3; width:min(246px,calc(100% - 36px)); padding:6px 10px 9px; border:1px solid #ccd9ee; border-radius:12px; background:#f8fbfff2; color:#354965; }
+#town-connection3 {
+ --connection-top:max(54px,calc(var(--stage-toolbar-overlap,0px) + 8px));
+ position:absolute; top:var(--connection-top); right:18px; z-index:3;
+ width:min(246px,calc(100% - 36px)); max-height:calc(100% - var(--connection-top) - 4px); overflow:auto;
+ padding:6px 10px 9px; border:1px solid #ccd9ee; border-radius:12px; background:#f8fbfff2; color:#354965;
+}
+@media(max-width:450px) {
+ #town-connection3 { --connection-top:calc(var(--stage-toolbar-overlap,0px) + 8px); }
+}
+#town-route-repair3 { min-height:44px; margin-top:5px; }
+.car-workshop #editor-nav3 { pointer-events:none; }
+.car-workshop #editor-nav3 :is(#edit-stick3,button) { pointer-events:auto; }
 .town-connection-head3 { display:flex; align-items:center; justify-content:space-between; gap:6px; }
 #town-route-close3 { padding:6px 10px; }
 .town-connection-legend3 { display:flex; flex-wrap:wrap; gap:4px 8px; font-size:10px; font-weight:700; }

@@ -5,10 +5,11 @@ import {create3D,fresh3D,part,step3D,validate3D} from '../engine3d.js';
 import {createRoadNetwork} from '../road-network3d.js';
 import {createRoadView} from '../road-model3d.js';
 import {makeTownModel} from '../town-model3d.js';
-import {alignRoadEndpoints,createRoadFootprintQuery,reverseOpenRoad,roadArcPlacement,roadConnection,roadStartConnection,roadDemolitionSection,roadPiecePlacement,roadStrokeAim,roadStrokePlacement,sampleRoad,roadSections,roadVertex,splitRoadAt,splitRoadSection,traceRoadPoints,validRoads} from '../road3d.js';
+import {alignRoadEndpoints,createRoadFootprintQuery,reverseOpenRoad,roadArcPlacement,roadConnection,roadStartConnection,roadDemolitionSection,roadPiecePlacement,roadRepairPlan,roadStrokeAim,roadStrokePlacement,sampleRoad,roadSections,roadVertex,splitRoadAt,splitRoadSection,traceRoadPoints,validRoads} from '../road3d.js';
 import {fitRaceGate,SIGNAL_GREEN_TIMES,trafficSignalPhase} from '../race3d.js';
 import {DEFAULT_FLEET,configureTownPart,fitTownPart,houseGarage,refitTownParts,townLocal,townPlacementReason,townSolids,visitorParking} from '../town3d.js';
-import {advanceTownPreview,createTownTraffic,raceStandings,reachableTownDestinations,refreshTownPreview,resolveTownTrip,stepRaceRivals,stepTownTraffic,townConnectionPreview,townRaceRank,townRoute} from '../town-traffic3d.js';
+import {advanceTownPreview,createTownTraffic,raceStandings,reachableTownDestinations,refreshTownPreview,resolveTownTrip,stepRaceRivals,stepTownTraffic,townConnectionPreview,townRaceRank,townRoadBreak,townRoute} from '../town-traffic3d.js';
+import {createCarTemplate} from '../car-templates3d.js';
 import {createTownTrafficMap} from '../town-traffic-map3d.js';
 import {addTownStroke,townLots} from '../town-lots3d.js';
 
@@ -18,6 +19,25 @@ const advance=(g,p,seconds,input={coast:true})=>{
  for(let i=0;i<Math.round(seconds/.025);i++)step3D(g,p,input,.025);
 };
 const places=(roads,kind,x,z,roadId)=>fitTownPart(configureTownPart(part('town'),kind),roads.filter(r=>r.id===roadId),{x,y:0,z});
+
+test('レースがなくても家と行き先の間の切れ目を案内し、橋をつなぐと車で行ける',()=>{
+ const project=createCarTemplate('river-town');
+ const house=project.objects[0],school=project.objects.find(place=>place.id===house.townFleet.targetId);
+ const missing=townRoadBreak(project,house,school);
+ assert.equal(missing.kind,'break');
+ assert.deepEqual(missing.ends.map(end=>[end.id,end.point.x]),[['river-town-west',-8],['river-town-east',48]]);
+ const plan=roadRepairPlan(project,...missing.ends,'riverside-bridge');
+ assert.equal(plan.reason,undefined);
+ assert.ok(townRoute(createRoadNetwork(plan.roads),house,school));
+ assert.equal(townRoadBreak({...project,roads:plan.roads},house,school),null);
+});
+
+test('建物への道が一方通行で通れない場合は、切れ目を案内しない',()=>{
+ const project=fresh3D('car');
+ project.roads=[{...main,trafficDirection:'forward'}];
+ const house=places(project.roads,'house',20,10,main.id),shop=places(project.roads,'shop',-20,-10,main.id);
+ assert.deepEqual(townRoadBreak(project,house,shop),{kind:'direction'});
+});
 
 test('こうつう表示は通過を数え、駐車中の車や別の高さの道路を数えない',()=>{
  const lower=road('ground',0,-40,0,40),upper=road('upper',0,-40,0,40,6);

@@ -212,12 +212,24 @@ export function raceRoadBreak(project,{checkRepair=()=>true}={}){
  if(!start||!finish)return null;
  const roads=project.roads||[],network=createRoadNetwork(roads);
  if(raceRoute(project,network))return null;
+ return roadBreakBetween(project,network,start,finish,start.gateRoadId,finish.gateRoadId,checkRepair);
+}
+
+export function townRoadBreak(project,source,target){
+ if(!source?.townAnchor||!source.townRoadId||!target?.townAnchor||!target.townRoadId||source.id===target.id)return null;
+ const network=createRoadNetwork(project.roads||[]);
+ if(townRoute(network,source,target))return null;
+ return roadBreakBetween(project,network,townRoadAnchor(source),townRoadAnchor(target),source.townRoadId,target.townRoadId);
+}
+
+function roadBreakBetween(project,network,start,finish,fromRoad,toRoad,checkRepair=()=>true){
+ const roads=project.roads||[];
  const twoWay=roads.some(road=>road.trafficDirection)?createRoadNetwork(roads.map(road=>({...road,trafficDirection:undefined}))):network;
- const startSide=twoWay.connectedFrom(start,{fromRoad:start.gateRoadId});
+ const startSide=twoWay.connectedFrom(start,{fromRoad});
  if(!startSide.connected)return {kind:'start',point:start};
- const finishSide=twoWay.connectedFrom(finish,{fromRoad:finish.gateRoadId});
+ const finishSide=twoWay.connectedFrom(finish,{fromRoad:toRoad});
  if(!finishSide.connected)return {kind:'finish',point:finish};
- if(startSide.canReach(finish,finish.gateRoadId))return {kind:'direction'};
+ if(startSide.canReach(finish,toRoad))return {kind:'direction'};
  const ends=roadRepairEnds(roads),take=side=>ends.filter(end=>side.canReach(end.point,end.id));
  const groups=[take(startSide),take(finishSide)];
  if(groups.some(group=>!group.length))return {kind:'break',ends:[]};
