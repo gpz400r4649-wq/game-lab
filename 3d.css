@@ -620,6 +620,34 @@ html:not(.car-workshop) .stage-toolbar:not(.is-playing)>.toolbar-row{align-items
 .car-workshop #block-open3 { grid-column:1/-1; }
 
 #race-rules-open3[hidden] { display:none; }
+#courses-open3[hidden] { display:none; }
+#courses3 { width:min(940px,96vw); max-width:none; max-height:94dvh; padding:0; }
+#courses3[open] { display:flex; flex-direction:column; }
+#courses3 [role=status] { margin:8px 16px 0; color:#574395; overflow-wrap:anywhere; }
+.courses-body { display:flex; flex-direction:column; min-height:0; gap:10px; padding:10px 16px 16px; }
+.course-save,.cup-line>div,.cup-order>div,.courses-grid article>div,#cup-results3>div { display:flex; align-items:center; gap:6px; }
+.course-save input { min-width:0; flex:1; padding:10px; border:1px solid #ccd1e4; border-radius:9px; min-height:44px; }
+@media(max-width:530px){ .course-save { flex-wrap:wrap; } .course-save input { flex-basis:100%; } .course-save button { flex:1; } }
+.cup-line { padding:10px 12px; border-radius:14px; background:#efecfc; }
+.cup-line>div:first-child,#cup-results3>div { justify-content:space-between; }
+.cup-order { overflow:auto; margin:6px 0; }
+.cup-order>div { flex:none; padding:3px 4px 3px 10px; background:white; border-radius:10px; }
+.cup-order strong { max-width:150px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.cup-order button { min-width:42px; padding:4px; }
+.courses-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(242px,100%),1fr)); gap:12px; overflow:auto; }
+.courses-grid>p { grid-column:1/-1; text-align:center; }
+.courses-grid article { display:grid; gap:6px; padding:9px; border-radius:15px; border:1px solid #d9e0ee; min-width:0; }
+.courses-grid article:has([aria-pressed=true]) { border-color:#8461d3; background:#f6f2ff; }
+.courses-grid canvas { width:100%; height:98px; object-fit:contain; background:#233351; border-radius:10px; }
+.courses-grid strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.courses-grid button { padding:5px; flex:1; }
+.courses-grid [aria-pressed=true] { background:#7155c8; color:white; }
+#cup-results3 { text-align:center; overflow-wrap:anywhere; }
+#cup-results3 h2 { color:#50398b; margin-top:0; }
+#cup-results3 table { width:100%; margin:14px 0; border-collapse:collapse; }
+#cup-results3 :is(td,th) { padding:9px 2px; border-bottom:1px solid #ebe8f4; }
+.cup-me { background:#eee8ff; color:#56399b; font-weight:800; }
+@media(max-height:530px){ .courses-body { overflow:auto; } .courses-grid { overflow:visible; } }
 #race-rules3 { width:min(580px,calc(100% - 24px)); max-width:none; padding:0; }
 .race-rules-content { padding:12px 16px 16px; }
 .race-rules-content h3 { margin:0 0 8px; }
