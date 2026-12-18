@@ -1,4 +1,4 @@
-import {vehiclePicker} from './garage3d.js';
+import {vehiclePicker,showRideStats} from './garage3d.js?v=20261218h';
 import {courseInfo,openCollection,startCup,scoreRound,standings,points} from './grand-prix3d.js?v=20261218d';
 import {validate3D} from './engine3d.js?v=20261218d';
 
@@ -54,6 +54,7 @@ export function installCollection({current,edit,play,leave,confirmReplace}){
  })));
  body.append(controls,line,grid);
  let db,cards=[],ids=[],busy=false,cup=null,round=0;
+ const stats=el('div',null,'cup-ride-stats');
  const garageChoices=el("div",null,"ride-options");
  let driver,rides=[],firstId;
  const selected=()=>ids.map(id=>cards.find(c=>c.id===id));
@@ -132,10 +133,14 @@ export function installCollection({current,edit,play,leave,confirmReplace}){
   const count=chosen[0]?.project.rivals?.length||3;
   if(firstId!==ids[0]||!garageChoices.children.length){
    firstId=ids[0];rides=[];driver=null;
-   garageChoices.replaceChildren(vehiclePicker('あなた','いまのくるま',v=>driver=v));
+   stats.setAttribute('aria-live','polite');
+   showRideStats(stats,current());
+   garageChoices.replaceChildren(vehiclePicker('あなた','いまのくるま',v=>{
+    driver=v;showRideStats(stats,v??current());
+   }));
    for(let i=0;i<count;i++)garageChoices.append(vehiclePicker('あいて'+(i+1),'コースの車',v=>rides[i]=v));
   }
-  line.replaceChildren(summary,list,garageChoices,el('small','あいて'+count+'だい（さいしょのコースのせってい。なしなら3だい）　1〜5いは 10・7・5・3・1てん'));
+  line.replaceChildren(summary,list,garageChoices,stats,el('small','あいて'+count+'だい（さいしょのコースのせってい。なしなら3だい）　1〜5いは 10・7・5・3・1てん'));
   grid.replaceChildren();
   if(!cards.length)grid.append(el('p','ここに じぶんのコースが ならぶよ。まずは いまのコースに なまえをつけて ほぞんしよう！'));
   for(const c of cards){

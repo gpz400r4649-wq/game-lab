@@ -1,6 +1,6 @@
-import {installGarage,vehiclePicker} from './garage3d.js?v=20261218f';
+import {installGarage,vehiclePicker,showRideStats} from './garage3d.js?v=20261218h';
 import {chaseFrame,performanceFor,families} from './vehicle3d.js?v=20261218g';
-import {installCollection} from './collection-ui3d.js?v=20261218d';
+import {installCollection} from './collection-ui3d.js?v=20261218h';
 import {courseInfo} from './grand-prix3d.js?v=20261218d';
 import {createTrialGhost} from './trial-ghost3d.js?v=20261218d';
 import {raceOptions,bestRun} from './race-play3d.js?v=20261218d';
@@ -628,10 +628,7 @@ if(carTemplate){
  }
  function syncAppearance(){
   const look=project.carAppearance??DEFAULT_CAR_APPEARANCE;
-  const {tuning,dirt}=performanceFor(project);
-  $('#ride-stats3').textContent=project.handling==='arcade'?
-   'はやさ '+Math.round(tuning.maxSpeed*3.6)+' km/h　かそく '+(tuning.acceleration/tuning.mass).toFixed(1)+
-   '　まがり '+tuning.steering.toFixed(1)+'　あくろ +'+Math.round(dirt*100)+'%':'';
+  showRideStats($('#ride-stats3'),project);
   const compact=look.body==='compact';
   compactOptions.hidden=!compact;
   compactRear.value=look.compactRear??'hatchback';

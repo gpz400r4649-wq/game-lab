@@ -7,6 +7,35 @@ function entries(){
  if(!Array.isArray(data)||!data.every(e=>typeof e.name==='string'&&validRide(e.ride)))throw Error('garage');
  return data;
 }
+// Compare bodies and tyres at the same driving settings.
+export function rideRatings(ride){
+ const {tuning:t,dirt}=performanceFor({carAppearance:ride.carAppearance,handling:'arcade'});
+ const {tuning:b}=performanceFor({carAppearance:{body:'compact'},handling:'arcade'});
+ const stars=(value,steps)=>1+steps.filter(n=>value>=n).length;
+ return [
+  ['はやさ',stars(t.maxSpeed/b.maxSpeed,[.89,.97,1.04,1.10])],
+  ['かそく',stars((t.acceleration/t.mass)/(b.acceleration/b.mass),[.74,.91,1.1,1.5])],
+  ['まがりやすさ',stars(t.steering/b.steering,[.92,.98,1.035,1.13])],
+  ['あくろにつよい',stars(dirt,[.1,.16,.24,.32])]
+ ];
+}
+export function showRideStats(node,ride){
+ const grid=document.createElement('span');
+ grid.className='ride-stars';
+ for(const [label,n] of rideRatings(ride)){
+  const row=document.createElement('span'),rating=document.createElement('b');
+  rating.textContent='★'.repeat(n)+'☆'.repeat(5-n);
+  rating.setAttribute('aria-hidden','true');
+  row.setAttribute('role','img');
+  row.setAttribute('aria-label',label+' 星'+n+'つ、5つ満点');
+  row.append(label,rating);
+  grid.append(row);
+ }
+ const hint=document.createElement('span');
+ hint.textContent='さいこうそく '+Math.round(performanceFor(ride).tuning.maxSpeed*3.6)+' km/h'+(ride.handling==='arcade'?'':' ・「はやさも かわる」で★のさがでるよ');
+ node.replaceChildren(hint,grid);
+}
+
 export function vehiclePicker(label,initial,onchange){
  const field=document.createElement('label'),select=document.createElement('select');
  field.className='ride-field';
@@ -28,8 +57,8 @@ export function installGarage(current,apply,draw){
  let cars,chosen;
  const preview=ride=>{
   draw(ride.carAppearance);
-  const {tuning}=performanceFor(ride);
-  note.textContent=CAR_BODY_STYLES[ride.carAppearance.body]+' ・ '+Math.round(tuning.maxSpeed*3.6)+' km/h ・ '+(ride.handling==='arcade'?'はやさも かわる':'はやさは おなじ');
+  showRideStats(note,ride);
+  note.prepend(CAR_BODY_STYLES[ride.carAppearance.body]+' ・ ');
  };
  function render(){
   list.replaceChildren();

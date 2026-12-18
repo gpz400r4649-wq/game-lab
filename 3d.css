@@ -1227,3 +1227,9 @@ main.range-editing #city-build3 { display:none; }
  .car-land-templates3 button { grid-template-columns:72px minmax(0,1fr);column-gap:10px;row-gap:3px; }
  .car-land-preview3 { height:46px;grid-row:span 2; }
 }
+
+.ride-stars { display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:3px 10px;margin-top:4px; }
+.ride-stars>span { display:flex;align-items:center;justify-content:space-between;color:#394761;font-size:12px; }
+.ride-stars b { color:#7144be;font:14px/1.3 sans-serif;white-space:nowrap; }
+.cup-line .cup-ride-stats { display:block;margin-top:5px; }
+.cup-ride-stats,#garage3 p:has(.ride-stars) { font-size:12px;color:#574590; }

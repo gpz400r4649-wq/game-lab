@@ -7,7 +7,7 @@ import {makeCarModel,makeDriverView,updateDriverView} from '../race-model3d.js';
 import {createTownView} from '../town-model3d.js';
 import {startCup} from '../grand-prix3d.js';
 import {chaseFrame,rideOf,performanceFor,validRide} from '../vehicle3d.js';
-import {vehiclePicker} from '../garage3d.js';
+import {vehiclePicker,rideRatings} from '../garage3d.js';
 
 const kart={body:'kart',paint:'#7563db',size:'vehicle'};
 const ride=rideOf({carAppearance:kart,handling:'arcade'});
@@ -85,4 +85,13 @@ test('追従カメラがスタート、加速、ドリフト、ジャンプ、�
  g.race.playerFinishedAt=5;
  chaseFrame(g,false,5);
  assert.ok(chaseFrame(g,false,7).angle<0);
+});
+
+test('車の星は同じ設定で比べ、タイヤの効果も反映する',()=>{
+ const ratings=(body,extra={})=>rideRatings({carAppearance:{...kart,body,...extra}}).map(([,n])=>n);
+ assert.deepEqual(ratings('compact'),[3,3,3,1]);
+ assert.equal(ratings('formula')[0],5);
+ assert.deepEqual(ratings('kart'),[2,5,5,1]);
+ assert.equal(ratings('tank')[3],5);
+ assert.deepEqual(rideRatings(ride),rideRatings({...ride,handling:'classic'}));
 });
