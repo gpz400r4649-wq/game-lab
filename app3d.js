@@ -1,5 +1,5 @@
 import {installGarage,vehiclePicker} from './garage3d.js';
-import {chaseFrame,performanceFor,families} from './vehicle3d.js';
+import {chaseFrame,performanceFor,families} from './vehicle3d.js?v=20261218e';
 import {installCollection} from './collection-ui3d.js?v=20261218d';
 import {courseInfo} from './grand-prix3d.js?v=20261218d';
 import {createTrialGhost} from './trial-ghost3d.js?v=20261218d';
@@ -547,7 +547,7 @@ if(carTemplate){
  const pages=enhanceChoiceControl($('#car-settings-tabs3'));
  const appearancePanel=$('#car-appearance3'),preview=$('#car-preview3');
  const drawCarPreview=createCarPreview(renderer,preview,()=>renderer.render(scene,camera));
- const lookControls={body:enhanceChoiceControl($('#car-body3')),paint:enhanceChoiceControl($('#car-paint3')),size:enhanceChoiceControl($('#car-size3'))};
+ const lookControls={paint:enhanceChoiceControl($('#car-paint3')),size:enhanceChoiceControl($('#car-size3'))};
  const compactOptions=$('#car-compact-options3');
  const compactRear=enhanceChoiceControl($('#car-compact-rear3'));
  for(const [id,label] of Object.entries(COMPACT_REAR_STYLES))compactRear.add(new Option(label,id));
@@ -608,19 +608,19 @@ if(carTemplate){
   }
   button.prepend(icon);
  }
- const family=enhanceChoiceControl($('#car-families3'));
- for(const label of ['ぜんぶ',...Object.keys(families)])family.add(new Option(label,label));
- family.value='ぜんぶ';
- family.onchange=()=>{
-  for(const b of lookControls.body.children)b.hidden=family.value!=='ぜんぶ'&&!families[family.value].includes(b.value);
-  const visible=lookControls.body.options.filter(b=>!b.hidden);
-  if(visible.length===1)visible[0].click();
- };
- const bodyCategories=Object.fromEntries(Object.entries(CAR_BODY_STYLES).filter(([id])=>id!=='tiger2'&&id!=='carrier'));
- for(const [key,options] of [['body',bodyCategories],['paint',CAR_PAINTS],['size',{shared:'おなじおおきさ',vehicle:'ほんものにちかい'}]]){
+ const bodyGroups=Object.entries(families).map(([label,ids])=>{
+  const title=document.createElement('h4'),group=createChoiceControl();
+  title.textContent=label;
+  group.setAttribute('aria-label',label);
+  for(const id of ids)group.add(new Option(CAR_BODY_STYLES[id],id));
+  group.onchange=()=>updateCarLook('body',group.value==='tank'?tankStyles.value:group.value);
+  $('#car-body3').append(title,group);
+  return group;
+ });
+ for(const [key,options] of [['paint',CAR_PAINTS],['size',{shared:'おなじおおきさ',vehicle:'ほんものにちかい'}]]){
   const choice=lookControls[key];
   for(const [value,name] of Object.entries(options))choice.add(new Option(name,value));
-  choice.onchange=()=>updateCarLook(key,key==='body'&&choice.value==='tank'?tankStyles.value:choice.value);
+  choice.onchange=()=>updateCarLook(key,choice.value);
  }
  function updateCarLook(key,value){
   project.carAppearance={...DEFAULT_CAR_APPEARANCE,...project.carAppearance,[key]:value};
@@ -642,7 +642,8 @@ if(carTemplate){
    tankStyles.value=look.body;
    tankRunningGear.value=wheeledTank?'wheels':'tracks';
   }
-  lookControls.body.value=isTank?'tank':look.body;lookControls.paint.value=look.paint;
+  for(const group of bodyGroups)group.value=isTank?'tank':look.body;
+  lookControls.paint.value=look.paint;
   lookControls.size.value=look.size??'shared';
   const front=carTireAppearance(look,'front'),rear=carTireAppearance(look,'rear');
   for(const [key,control] of Object.entries(tireControls)){
@@ -689,7 +690,20 @@ if(carTemplate){
   ['driftTurboPower','ダッシュのつよさ',['なし','よわい','ふつう','つよい','とてもつよい']],
   ['driftTurboSeconds','ダッシュのながさ',CAR_TUNING.driftTurboSeconds.map(seconds=>seconds+'びょう')]
  ];
- const handling=$('#handling3'),chase=$('#chase3');
+ const handling=enhanceChoiceControl($('#handling3')),chase=enhanceChoiceControl($('#chase3'));
+ const classes=createChoiceControl(),speeds=document.createElement('details'),more=document.createElement('summary');
+ classes.id='speed-classes3';
+ classes.setAttribute('aria-label','スピードのクラス');
+ for(const [cc,pace,kmh] of [[50,'ゆっくり',45],[100,'ふつう',65],[150,'はやい',120]]){
+  classes.add(new Option(cc+'cc',String(kmh/3.6)));
+  const label=document.createElement('small');
+  label.textContent=pace;
+  classes.lastElementChild.append(label);
+ }
+ classes.onchange=()=>{
+  controls.maxSpeed.value=classes.value;
+  controls.maxSpeed.onchange();
+ };
  handling.onchange=()=>{project.handling=handling.value;save();sync();};
  chase.onchange=()=>{project.cameraStyle=chase.value;save();};
  const sync=()=>{
@@ -698,9 +712,12 @@ if(carTemplate){
   const base={...DEFAULT_CAR_TUNING,...project.carTuning};
   const {tuning}=performanceFor(project);
   $('#handling-note3').textContent=handling.value==='arcade'?
-   'いまのくるま 約'+Math.round(tuning.maxSpeed*3.6)+' km/h。車体とタイヤで はしりがかわるよ。小さいと かそく、大きいと はやさ、オフロードは くさに つよいよ。':
+   'いまのくるま 約'+Math.round(tuning.maxSpeed*3.6)+' km/h。くるまのかたちとタイヤで はしりがかわるよ。小さいと かそく、大きいと はやさ、オフロードは くさに つよいよ。':
    'くるまやタイヤをかえても、下のせっていで はしるよ。';
   for(const [key,control] of Object.entries(controls))control.value=base[key];
+  classes.value=base.maxSpeed;
+  const custom=!classes.options.some(button=>button.value===classes.value);
+  more.textContent=(custom?'✓ こまかいせってい':'こまかくえらぶ')+'（'+Math.round(base.maxSpeed*3.6)+' km/h）';
   reset.disabled=Object.keys(controls).every(key=>base[key]===DEFAULT_CAR_TUNING[key]);
   note.hidden=tuning.maxSpeed<=CAR_TUNING.maxSpeed[2];
   if(!note.hidden){
@@ -732,7 +749,11 @@ if(carTemplate){
    sync();
   };
   controls[key]=choice;
-  card.append(title,choice);
+  if(key==='maxSpeed'){
+   title.textContent='スピードのクラス';
+   speeds.append(more,choice);
+   card.append(title,classes,speeds);
+  }else card.append(title,choice);
   if(description){
    const hint=document.createElement('p');
    hint.className='car-setting-note';
@@ -742,10 +763,10 @@ if(carTemplate){
   (key.startsWith('drift')?$('#car-drift-tuning3'):panel).append(card);
  }
  opener.hidden=false;
- function resetFamily(){family.value='ぜんぶ';family.onchange();}
- opener.onclick=()=>{resetFamily();dialog.showModal();syncPage();};
+
+ opener.onclick=()=>{dialog.showModal();syncPage();};
  installGarage(()=>project,ride=>{
-  Object.assign(project,ride);resetFamily();save();syncPage();
+  Object.assign(project,ride);save();syncPage();
  },createCarPreview(renderer,$('#garage-preview3'),()=>renderer.render(scene,camera)));
  reset.onclick=()=>{delete project.carTuning;save();sync();};
  $('#car-tuning-try3').onclick=()=>{dialog.close();tryCourse();};

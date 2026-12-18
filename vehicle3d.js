@@ -1,8 +1,9 @@
 import {DEFAULT_CAR_APPEARANCE,DEFAULT_CAR_TUNING,carTireAppearance,isTrackedCarBody,usesTankWheels,validCarAppearance,validCarTuning} from './race3d.js?v=20261218d';
 
 export const families={
- 'カート':['kart'],'まちのくるま':['compact','pickup','truck'],'レース':['sport','formula'],
- 'バイク':['bike'],'はたらくくるま':['bulldozer','tank','tiger2','carrier']
+ 'まちのくるま':['compact','sport','pickup'],
+ 'カート・レース・バイク':['kart','formula','bike'],
+ 'はたらくくるま':['truck','bulldozer','tank']
 };
 // Top speed, acceleration, steering, mass. Colours and wheels are cosmetic.
 const specs={
