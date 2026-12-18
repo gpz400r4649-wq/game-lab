@@ -708,8 +708,10 @@ if(carTemplate){
   chase.value=project.cameraStyle??'chase';
   const base={...DEFAULT_CAR_TUNING,...project.carTuning};
   const {tuning}=performanceFor(project);
-  $('#handling-note3').textContent='いまのくるまの さいこうそくは 約'+Math.round(tuning.maxSpeed*3.6)+' km/h だよ。'+
-   (handling.value==='arcade'?' タイヤを ちいさくすると、スタートで すぐに スピードが あがるよ。':'');
+  const overview=$('#handling-note3');
+  showRideStats(overview,project);
+  overview.prepend('くるまと タイヤの とくちょう　');
+  if(handling.value==='arcade')overview.append('タイヤを ちいさくすると、スタートで すぐに スピードが あがるよ。');
   for(const [key,control] of Object.entries(controls))control.value=base[key];
   classes.value=base.maxSpeed;
   const custom=!classes.options.some(button=>button.value===classes.value);
