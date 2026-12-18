@@ -57,6 +57,20 @@ test('グランプリで車両を固定し、CPUも指定したモデルと性�
  assert.throws(()=>validate3D(cup.rounds[0]));
 });
 
+test('標準車の追従視点は路面から2.7mで、ダッシュ時は後ろに引いて広く映す',()=>{
+ const g={time:0,car:{speed:0,steering:0,tuning:ride.carTuning},player:{grounded:true}};
+ const rest=chaseFrame(g,false);
+ assert.ok(Math.abs(rest.targetHeight+rest.rise-2.7)<.001);
+ assert.equal(rest.distance,4.65);
+ g.time=1;g.car.speed=20;
+ const cruise=chaseFrame(g,false);
+ g.time=2;g.car.dashPadTime=.5;
+ const dash=chaseFrame(g,false);
+ assert.ok(dash.distance>cruise.distance+.5&&dash.fov>cruise.fov+8);
+ g.time=4;g.car.dashPadTime=0;
+ assert.ok(chaseFrame(g,false).distance<dash.distance-.5);
+});
+
 test('追従カメラがスタート、加速、ドリフト、ジャンプ、ゴールに反応する',()=>{
  const g={time:0,car:{speed:0,steering:0,tuning:ride.carTuning},race:{startedAt:null},player:{grounded:true}};
  const a=chaseFrame(g,false,0);

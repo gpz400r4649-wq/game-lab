@@ -56,6 +56,8 @@ export function chaseFrame(game,manual,now=performance.now()/1000){
  const size=car.dimensions;
  const scale=size?Math.max(.8,size.length/3.9,size.width/1.95,size.height/1.85):1;
  return {fov:65+pace*6+boost*9,angle:turn+intro*1.55-finish*1.2,
-  distance:scale*(5.4+pace*.45+boost*.55-intro*.6),rise:scale*(2.22+intro-.85*lift-.28*landing),
-  focus:scale*(1.75+pace*.85),ahead:-turn*.65};
+  targetHeight:size?Math.max(1.16,size.height*.88):1.22,
+  distance:scale*(4.65+pace*.45+boost*.55-intro*.35),
+  rise:scale*(1.48+pace*.18+intro-.55*lift-.22*landing),
+  focus:scale*(2+pace*.85),ahead:-turn*.65};
 }

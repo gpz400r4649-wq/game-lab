@@ -1,5 +1,5 @@
 import {installGarage,vehiclePicker} from './garage3d.js?v=20261218f';
-import {chaseFrame,performanceFor,families} from './vehicle3d.js?v=20261218e';
+import {chaseFrame,performanceFor,families} from './vehicle3d.js?v=20261218g';
 import {installCollection} from './collection-ui3d.js?v=20261218d';
 import {courseInfo} from './grand-prix3d.js?v=20261218d';
 import {createTrialGhost} from './trial-ghost3d.js?v=20261218d';
@@ -1497,10 +1497,11 @@ function positionCarCamera(){
  const zoom=car.dimensions?Math.max(1,car.dimensions.length/4):1;
  const chase=project.cameraStyle==='steady'?null:chaseFrame(game,!!look||Math.abs(yaw)>.15);
  if(chase)setCarFov(chase.fov);
- const target=new T.Vector3(position.x,position.y+height,position.z),viewHeading=car.heading+yaw+(chase?.angle??0);
+ const target=new T.Vector3(position.x,position.y+(chase?.targetHeight??height),position.z),viewHeading=car.heading+yaw+(chase?.angle??0);
  const behind=new T.Vector3(Math.sin(viewHeading)*6,2.5+clamp(-pitch,-.85,1.2)*1.5,Math.cos(viewHeading)*6).multiplyScalar(zoom);
  if(chase){
-  behind.set(Math.sin(viewHeading)*chase.distance,chase.rise+clamp(-pitch,-.85,1.2)*1.5,Math.cos(viewHeading)*chase.distance);
+  const tilt=clamp(DEFAULT_PLAY_PITCH-pitch,-.85,1.2);
+  behind.set(Math.sin(viewHeading)*chase.distance,Math.max(.18,chase.rise+tilt*1.5),Math.cos(viewHeading)*chase.distance);
   forward.applyAxisAngle(new T.Vector3(0,1,0),chase.ahead);
  }
  const distance=behind.length();ray.set(target,behind.normalize());
