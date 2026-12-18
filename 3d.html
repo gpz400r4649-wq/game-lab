@@ -120,13 +120,13 @@
   </div>
   <div id="car-driving3">
     <div class="ride-options">
-      <section><h3>はしりかた</h3><div id="handling3" aria-label="はしりかた">
-        <button value="classic">いつものはしり<small>下のせっていで はしる</small></button>
-        <button value="arcade">アーケード<small>くるまのかたちとタイヤで かわる</small></button>
+      <section><h3 id="handling-title3">くるまや タイヤを かえたら？</h3><div id="handling3" aria-labelledby="handling-title3">
+        <button value="classic">はやさは おなじ<small>どのくるまも<br>えらんだ はやさで はしる</small></button>
+        <button value="arcade">はやさも かわる<small>タイヤを おおきくすると<br>もっと はやく はしれる</small></button>
       </div></section>
-      <section><h3>カメラ</h3><div id="chase3" aria-label="カメラ">
-        <button value="chase">レース<small>ダッシュやカーブで うごく</small></button>
-        <button value="steady">おだやか<small>きょりと ひろさをキープ</small></button>
+      <section><h3 id="chase-title3">うしろから みるときの カメラは？</h3><div id="chase3" aria-labelledby="chase-title3">
+        <button value="chase">くるまに あわせてうごく<small>ダッシュで ひろく うつる<br>カーブで ゆくさきが みえる</small></button>
+        <button value="steady">うしろから ついてくる<small>ダッシュしても<br>みえる ひろさは おなじ</small></button>
       </div></section>
     </div>
     <p id="handling-note3"></p>
@@ -200,7 +200,7 @@
 <script type="module">
   const params=new URLSearchParams(location.search);
   const reload=params.get('reload3d');
-  const entry='./app3d.js?v=20261218e'+(reload?'&reload3d='+encodeURIComponent(reload):'');
+  const entry='./app3d.js?v=20261218f'+(reload?'&reload3d='+encodeURIComponent(reload):'');
   import(entry).catch(error=>{
     console.error('3D startup failed',error);
     const loading=document.querySelector('#loading');

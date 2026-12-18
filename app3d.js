@@ -1,4 +1,4 @@
-import {installGarage,vehiclePicker} from './garage3d.js';
+import {installGarage,vehiclePicker} from './garage3d.js?v=20261218f';
 import {chaseFrame,performanceFor,families} from './vehicle3d.js?v=20261218e';
 import {installCollection} from './collection-ui3d.js?v=20261218d';
 import {courseInfo} from './grand-prix3d.js?v=20261218d';
@@ -711,9 +711,8 @@ if(carTemplate){
   chase.value=project.cameraStyle??'chase';
   const base={...DEFAULT_CAR_TUNING,...project.carTuning};
   const {tuning}=performanceFor(project);
-  $('#handling-note3').textContent=handling.value==='arcade'?
-   'いまのくるま 約'+Math.round(tuning.maxSpeed*3.6)+' km/h。くるまのかたちとタイヤで はしりがかわるよ。小さいと かそく、大きいと はやさ、オフロードは くさに つよいよ。':
-   'くるまやタイヤをかえても、下のせっていで はしるよ。';
+  $('#handling-note3').textContent='いまのくるまの さいこうそくは 約'+Math.round(tuning.maxSpeed*3.6)+' km/h だよ。'+
+   (handling.value==='arcade'?' タイヤを ちいさくすると、スタートで すぐに スピードが あがるよ。':'');
   for(const [key,control] of Object.entries(controls))control.value=base[key];
   classes.value=base.maxSpeed;
   const custom=!classes.options.some(button=>button.value===classes.value);

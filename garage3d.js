@@ -29,7 +29,7 @@ export function installGarage(current,apply,draw){
  const preview=ride=>{
   draw(ride.carAppearance);
   const {tuning}=performanceFor(ride);
-  note.textContent=CAR_BODY_STYLES[ride.carAppearance.body]+' ・ '+Math.round(tuning.maxSpeed*3.6)+' km/h ・ '+(ride.handling==='arcade'?'アーケード':'いつものはしり');
+  note.textContent=CAR_BODY_STYLES[ride.carAppearance.body]+' ・ '+Math.round(tuning.maxSpeed*3.6)+' km/h ・ '+(ride.handling==='arcade'?'はやさも かわる':'はやさは おなじ');
  };
  function render(){
   list.replaceChildren();
